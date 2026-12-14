@@ -1,0 +1,10 @@
+{
+  "name": "GharTak",
+  "short_name": "GharTak",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#16a34a",
+  "description": "हर जरूरत, घर तक!",
+  "icons": []
+}
