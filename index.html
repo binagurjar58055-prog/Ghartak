@@ -117,10 +117,10 @@ footer{text-align:center;color:#888;font-size:11px;padding:25px 0}
 </main>
 
 <nav class="bottomnav">
-<button class="navbtn active" id="homeNav" onclick="showAll()"><b>⌂</b>Home</button>
-<button class="navbtn" id="catNav" onclick="goCategories()"><b>▦</b>Categories</button>
-<button class="navbtn" id="cartNav" onclick="openCart()"><b>🛒</b>Cart</button>
-<button class="navbtn" id="profileNav" onclick="showProfile()"><b>👤</b>Profile</button>
+<button class="navbtn active" id="homeNav" onclick="showAll()"><b>⌂</b>होम</button>
+<button class="navbtn" id="catNav" onclick="goCategories()"><b>▦</b>श्रेणियाँ</button>
+<button class="navbtn" id="cartNav" onclick="openCart()"><b>🛒</b>कार्ट</button>
+<button class="navbtn" id="profileNav" onclick="showProfile()"><b>👤</b>प्रोफ़ाइल</button>
 </nav>
 
 <div class="overlay" id="overlay" onclick="if(event.target===this)closeCart()">
@@ -142,7 +142,7 @@ footer{text-align:center;color:#888;font-size:11px;padding:25px 0}
 <script>
 const img=id=>id.startsWith('http')?id:'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w=450&q=80';
 
-const emoji={"आलू":"🥔","प्याज":"🧅","ब्रेड":"🍞","सैंडविच":"🥪"};
+const emoji={"सेब":"🍎","केला":"🍌","संतरा":"🍊","अंगूर":"🍇","आलू":"🥔","प्याज":"🧅","टमाटर":"🍅","गाजर":"🥕","दूध":"🥛","दही":"🥣","पनीर":"🧀","चावल":"🍚","आटा":"🌾","दाल":"🫘","खाने का तेल":"🫒","देसी घी":"🧈","हल्दी पाउडर":"🟡","लाल मिर्च":"🌶️","पारले-G बिस्कुट":"🍪","क्रीम बिस्कुट":"🍪","चिप्स":"🥔","नमकीन":"🥨","ब्रेड":"🍞","बन":"🥯","रस्क":"🍞","सैंडविच":"🥪","कोला ड्रिंक":"🥤","लेमन ड्रिंक":"🍋","बादाम":"🌰","काजू":"🥜","शैम्पू":"🧴","साबुन":"🧼","फ्लोर क्लीनर":"🧹","डिटर्जेंट":"🫧","अगरबत्ती":"🪔","कपूर":"⚪","दीया":"🪔","बेबी वाइप्स":"🧻","बेबी साबुन":"🧼"};
 function photoError(el,name){el.outerHTML=`<div class="photo-fallback">${emoji[name]||"🛍️"}</div>`;}
 const cats=[
 ['फल','fruit','photo-1619566636858-adf3ef46400b'],
@@ -209,7 +209,7 @@ let cart={};
 function renderCats(){
 document.getElementById('cats').innerHTML=cats.map(c=>
 `<button class="category ${active===c[1]?'active':''}" onclick="selectCat('${c[1]}')">
-<img src="${img(c[2])}" alt="${c[0]}">
+<img src="${img(c[2])}" alt="${c[0]}" onerror='photoError(this,"${c[0]}")'>
 <span>${c[0]}</span>
 </button>`).join('');
 }
