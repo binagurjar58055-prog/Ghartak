@@ -1,7 +1,7 @@
 {
   "name": "GharTak",
   "short_name": "GharTak",
-  "start_url": "./",
+  "start_url": "./login.html",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#16a34a",
