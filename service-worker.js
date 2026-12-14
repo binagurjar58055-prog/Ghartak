@@ -1,4 +1,4 @@
-const CACHE_NAME = "ghartak-v2";
+const CACHE_NAME = "ghartak-v3";
 const ASSETS = [
   "./",
   "./login.html",
