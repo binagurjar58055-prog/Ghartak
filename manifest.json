@@ -1,15 +1,17 @@
 {
   "name": "GharTak",
   "short_name": "GharTak",
+  "id": "./",
   "start_url": "./login.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#16a34a",
+  "theme_color": "#16803d",
   "description": "हर जरूरत, घर तक!",
   "icons": [
     {
       "src": "./icon.svg",
-      "sizes": "any",
+      "sizes": "192x192 512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
