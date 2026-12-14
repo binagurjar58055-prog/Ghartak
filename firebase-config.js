@@ -1,12 +1,21 @@
-// Firebase Web App configuration.
-// Create a Firebase project, register a Web App, then replace these placeholders.
-// Never put Firebase Admin SDK service-account keys in this file.
+// GharTak Firebase Web App configuration.
+// This browser config is public by design. Protect data with Firebase Security Rules.
+// Never add Firebase Admin SDK service-account keys or private credentials here.
 export const firebaseConfig = {
-  apiKey: "YOUR_FIREBASE_WEB_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  appId: "YOUR_FIREBASE_APP_ID"
+  apiKey: "AIzaSyABTFCgCKnmDYvahMqyoMS9xHA6K_yAfUk",
+  authDomain: "ghartak-4ddd5.firebaseapp.com",
+  projectId: "ghartak-4ddd5",
+  storageBucket: "ghartak-4ddd5.firebasestorage.app",
+  messagingSenderId: "352165395011",
+  appId: "1:352165395011:web:f4e1c9ac3da42d22b0f2f6",
+  measurementId: "G-XS87TC7LRL"
 };
-export const firebaseConfigured = !Object.values(firebaseConfig).some(value =>
-  typeof value !== "string" || value.startsWith("YOUR_") || !value
+
+export const firebaseConfigured = Boolean(
+  firebaseConfig.apiKey &&
+  firebaseConfig.authDomain &&
+  firebaseConfig.projectId &&
+  firebaseConfig.appId &&
+  !firebaseConfig.apiKey.startsWith("YOUR_") &&
+  !firebaseConfig.projectId.startsWith("YOUR_")
 );
