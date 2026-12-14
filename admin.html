@@ -123,10 +123,7 @@
  <div class="record"><div class="person">स</div><div class="recordmain"><strong>सीमा यादव</strong><small>+91 87654 32109 · ग्राहक</small><span class="pill">सक्रिय</span></div><button class="btn neutral" onclick="toggleBlock(this)">ब्लॉक</button></div>
  <div class="record"><div class="person">प</div><div class="recordmain"><strong>पूजा देवी</strong><small>+91 76543 21098 · ग्राहक</small><span class="pill blocked">ब्लॉक</span></div><button class="btn neutral" onclick="toggleBlock(this)">अनब्लॉक</button></div>
  </div></section>
-<section class="screen" id="shops"><div class="sectionhead"><h2>🏪 दुकानदार अप्रूवल</h2><span class="pill pending">2 लंबित</span></div><input class="search" placeholder="दुकान या मालिक का नाम खोजें..." data-search="shopList"><div class="panel" id="shopList">
- <div class="record"><div class="person">शि</div><div class="recordmain"><strong>शिव किराना स्टोर</strong><small>मालिक: मोहन लाल · जयपुर</small><span class="pill pending">अप्रूवल बाकी</span><div class="actions"><button class="btn approve" onclick="decide(this,'अप्रूव')">अप्रूव करें</button><button class="btn reject" onclick="decide(this,'रिजेक्ट')">रिजेक्ट</button></div></div></div>
- <div class="record"><div class="person">गु</div><div class="recordmain"><strong>गुरु जनरल स्टोर</strong><small>मालिक: सुरेश कुमार · जयपुर</small><span class="pill pending">अप्रूवल बाकी</span><div class="actions"><button class="btn approve" onclick="decide(this,'अप्रूव')">अप्रूव करें</button><button class="btn reject" onclick="decide(this,'रिजेक्ट')">रिजेक्ट</button></div></div></div>
- </div><div class="notice">असली अप्रूवल से पहले दुकान के दस्तावेज़, पहचान और बैंक विवरण सर्वर पर सत्यापित करें।</div></section>
+<section class="screen" id="shops"><div class="sectionhead"><h2>🏪 दुकानदार अप्रूवल</h2><span class="pill pending" id="pendingShopCount">लोड हो रहा है…</span></div><input class="search" placeholder="दुकान या मालिक का नाम खोजें..." data-search="shopList"><div class="panel" id="shopList"><div class="empty">दुकानदार आवेदन लोड हो रहे हैं…</div></div><div class="notice">यहाँ Firebase में आए असली आवेदन दिखेंगे। अप्रूवल के बाद दुकानदार का पैनल सक्रिय होगा।</div></section>
 <section class="screen" id="orders"><div class="sectionhead"><h2>🛒 ऑर्डर मैनेजमेंट</h2><span class="muted">डेमो सूची</span></div><input class="search" placeholder="ऑर्डर ID खोजें..." data-search="orderList"><div class="tabs"><button class="tab active">सभी</button><button class="tab">नए</button><button class="tab">चल रहे</button><button class="tab">पूरे</button></div><div class="panel" id="orderList">
  <div class="record"><div class="dot">📦</div><div class="recordmain"><strong>ऑर्डर #GT1024</strong><small>राहुल शर्मा · 3 आइटम · ₹450</small></div><span class="pill pending">नया</span></div>
  <div class="record"><div class="dot">🛍️</div><div class="recordmain"><strong>ऑर्डर #GT1023</strong><small>सीमा यादव · 2 आइटम · ₹280</small></div><span class="pill">तैयार</span></div>
@@ -139,31 +136,63 @@
 <nav class="bottom nav"><button class="active" data-go="dashboard"><b>⌂</b>डैशबोर्ड</button><button data-go="users"><b>♙</b>यूज़र</button><button data-go="shops"><b>▣</b>दुकानें</button><button data-go="settings"><b>⚙</b>सेटिंग</button></nav>
 <div class="toast" id="toast"></div>
 </div>
-<script>
-const screens=[...document.querySelectorAll('.screen')];
-function show(id){screens.forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('active',b.dataset.go===id));window.scrollTo({top:0,behavior:'smooth'});}
-document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
-function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2300);}
-function decide(btn,action){const row=btn.closest('.record');const label=row.querySelector('.pill');label.textContent=action==='अप्रूव'?'अप्रूव हो गया':'रिजेक्ट किया';label.className='pill '+(action==='अप्रूव'?'':'blocked');row.querySelector('.actions').remove();toast('डेमो: दुकान '+action+' हुई');}
-function toggleBlock(btn){const row=btn.closest('.record');const pill=row.querySelector('.pill');const blocked=pill.classList.contains('blocked');pill.textContent=blocked?'सक्रिय':'ब्लॉक';pill.className='pill '+(blocked?'':'blocked');btn.textContent=blocked?'ब्लॉक':'अनब्लॉक';toast('डेमो: यूज़र स्टेटस बदला');}
-document.querySelectorAll('[data-search]').forEach(input=>input.addEventListener('input',()=>{const target=document.getElementById(input.dataset.search);const q=input.value.toLowerCase();target.querySelectorAll('.record').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'flex':'none');}));
-document.querySelectorAll('.tabs').forEach(group=>group.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{group.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');toast('डेमो फ़िल्टर: '+tab.textContent);})));
-</script>
-
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
-if(!firebaseConfigured){ alert("Firebase setup पूरा होने तक यह पैनल लॉक है।"); window.location.replace("login.html"); }
-else {
- const auth=getAuth(initializeApp(firebaseConfig));
+
+const screens=[...document.querySelectorAll('.screen')];
+function show(id){screens.forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('active',b.dataset.go===id));window.scrollTo({top:0,behavior:'smooth'});}
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';window.setTimeout(()=>t.style.display='none',2600);}
+document.querySelectorAll('[data-search]').forEach(input=>input.addEventListener('input',()=>{const target=document.getElementById(input.dataset.search);const q=input.value.toLowerCase();target.querySelectorAll('.record').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'flex':'none');}));
+function showApplications(applications){
+ const list=document.getElementById('shopList');list.replaceChildren();
+ document.getElementById('pendingShopCount').textContent=applications.length+' लंबित';
+ if(!applications.length){list.innerHTML='<div class="empty">अभी कोई लंबित दुकानदार आवेदन नहीं है।</div>';return;}
+ applications.forEach(application=>{
+  const row=document.createElement('div');row.className='record';
+  const avatar=document.createElement('div');avatar.className='person';avatar.textContent=(application.shopName||'दुकान').slice(0,2);
+  const main=document.createElement('div');main.className='recordmain';
+  const name=document.createElement('strong');name.textContent=application.shopName||'दुकान का नाम नहीं';
+  const details=document.createElement('small');details.textContent=(application.ownerName||'मालिक का नाम नहीं')+' · '+(application.email||application.phoneNumber||'संपर्क उपलब्ध नहीं');
+  const status=document.createElement('span');status.className='pill pending';status.textContent='अप्रूवल बाकी';
+  const actions=document.createElement('div');actions.className='actions';
+  const approve=document.createElement('button');approve.className='btn approve';approve.textContent='अप्रूव करें';
+  const reject=document.createElement('button');reject.className='btn reject';reject.textContent='रिजेक्ट';
+  async function decide(decision,button){
+   approve.disabled=true;reject.disabled=true;
+   try{
+    await httpsCallable(functions,'reviewShopkeeperApplication')({uid:application.uid,decision});
+    toast(decision==='approve'?'दुकानदार अप्रूव हो गया।':'आवेदन रिजेक्ट हो गया।');
+   }catch(error){toast('कार्रवाई नहीं हुई: '+(error.code||error.message));approve.disabled=false;reject.disabled=false;}
+  }
+  approve.addEventListener('click',()=>decide('approve',approve));
+  reject.addEventListener('click',()=>decide('reject',reject));
+  actions.append(approve,reject);main.append(name,details,status,actions);row.append(avatar,main);list.append(row);
+ });
+}
+let functions=null;
+if(!firebaseConfigured){alert('Firebase setup पूरा नहीं है।');window.location.replace('login.html');}
+else{
+ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);functions=getFunctions(app);
  onAuthStateChanged(auth,async user=>{
-  if(!user){window.location.replace("login.html");return;}
-  const token=await user.getIdTokenResult(true);
-  if(token.claims.admin!==true){alert("इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।");window.location.replace("login.html");}
+  if(!user){window.location.replace('login.html');return;}
+  try{
+   const token=await user.getIdTokenResult(true);
+   if(token.claims.admin!==true){alert('इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।');window.location.replace('login.html');return;}
+   onSnapshot(query(collection(db,'shopkeeperApplications'),where('status','==','pending')),snapshot=>{
+    const applications=snapshot.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    showApplications(applications);
+   },error=>{document.getElementById('shopList').textContent='आवेदन लोड नहीं हुए: '+(error.code||error.message);});
+  }catch(error){toast('एडमिन जाँच नहीं हो सकी: '+(error.code||error.message));}
  });
 }
 </script>
+
+
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
