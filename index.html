@@ -46,7 +46,7 @@ h2{font-size:22px;margin:20px 0 14px;font-weight:900}
 .offerstrip{display:none}
 .products{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 1px 10px}.product{flex:0 0 32%;scroll-snap-align:start}
 .product{background:white;border:1px solid #e6e9e6;border-radius:17px;padding:11px;min-width:0;box-shadow:0 2px 9px #0000000b}
-.product img{width:100%;height:145px;object-fit:contain;border-radius:12px;background:#fff}
+.product img{width:100%;height:145px;object-fit:contain;border-radius:12px;background:linear-gradient(180deg,#fff,#f8faf8);padding:5px}
 .photo-fallback{width:100%;height:145px;display:flex;align-items:center;justify-content:center;background:#f2f7f1;font-size:64px;border-radius:12px}
 .product h3{font-size:16px;margin:9px 0 4px;min-height:19px}
 .muted{font-size:13px;color:#69736c}
@@ -192,18 +192,18 @@ h2{font-size:19px;margin:13px 0 9px}
 const img=id=>id.startsWith('http')?id:'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w=450&q=80';
 
 const emoji={"सेब":"🍎","केला":"🍌","संतरा":"🍊","अंगूर":"🍇","आलू":"🥔","प्याज":"🧅","टमाटर":"🍅","गाजर":"🥕","दूध":"🥛","दही":"🥣","पनीर":"🧀","चावल":"🍚","आटा":"🌾","दाल":"🫘","खाने का तेल":"🫒","देसी घी":"🧈","हल्दी पाउडर":"🟡","लाल मिर्च":"🌶️","पारले-G बिस्कुट":"🍪","क्रीम बिस्कुट":"🍪","चिप्स":"🥔","नमकीन":"🥨","ब्रेड":"🍞","बन":"🥯","रस्क":"🍞","सैंडविच":"🥪","कोला ड्रिंक":"🥤","लेमन ड्रिंक":"🍋","बादाम":"🌰","काजू":"🥜","शैम्पू":"🧴","साबुन":"🧼","फ्लोर क्लीनर":"🧹","डिटर्जेंट":"🫧","अगरबत्ती":"🪔","कपूर":"⚪","दीया":"🪔","बेबी वाइप्स":"🧻","बेबी साबुन":"🧼"};
-function photoError(el,name){el.outerHTML=`<div class="photo-fallback">${emoji[name]||"🛍️"}</div>`;}
+function photoError(el,name){el.outerHTML=`<div class="photo-fallback" role="img" aria-label="${name} की फोटो उपलब्ध नहीं">${name}<small style="display:block;font-size:11px;font-weight:500">फोटो उपलब्ध नहीं</small></div>`;}
 const cats=[
-['फल','fruit','photo-1619566636858-adf3ef46400b'],
-['सब्जियां','veg','photo-1540420773420-3366772f4999'],
-['दूध और डेयरी','dairy','photo-1563636619-e9143da7973b'],
-['किराना','grocery','photo-1586201375761-83865001e31c'],
+['फल','fruit','photo-1610832958506-aa56368176cf'],
+['सब्जियां','veg','photo-1597362925123-77861d3fbac7'],
+['दूध और डेयरी','dairy','photo-1550583724-b2692b85b150'],
+['किराना','grocery','photo-1574323347407-f5e1ad6d020b'],
 ['तेल और घी','oil','photo-1474979266404-7eaacbcd87c5'],
 ['मसाले','spice','photo-1596040033229-a9821ebd058d'],
 ['बिस्कुट और स्नैक्स','snack','photo-1558961363-fa8fdf82db35'],
 ['ब्रेड और बेकरी','bakery','photo-1509440159596-0249088772ff'],
-['कोल्ड ड्रिंक्स','drink','photo-1629203851122-3726ecdf080e'],
-['ड्राई फ्रूट्स','dry','photo-1508061253366-f7da158b6d46'],
+['कोल्ड ड्रिंक्स','drink','photo-1532634896-26909d0d4b6b'],
+['ड्राई फ्रूट्स','dry','photo-1608797178974-15b35a64ede9'],
 ['पर्सनल केयर','care','photo-1608248543803-ba4f8c70ae0b'],
 ['घर की सफाई','clean','photo-1585421514738-01798e348b17'],
 ['पूजा सामग्री','puja','photo-1603006905003-be475563bc59'],
@@ -264,7 +264,7 @@ function toggleAllCats(){
 function renderCats(){
 document.getElementById('cats').innerHTML=cats.map(c=>
 `<button class="category ${active===c[1]?'active':''}" onclick="selectCat('${c[1]}')">
-<img src="${img(c[2])}" alt="${c[0]}" onerror='photoError(this,"${c[0]}")'>
+<img loading="lazy" decoding="async" src="${img(c[2])}" alt="${c[0]}" onerror='photoError(this,"${c[0]}")'>
 <span>${c[0]}</span>
 </button>`).join('');
 }
@@ -277,7 +277,7 @@ document.getElementById('heading').textContent=active==='all'?'आज के ख
 document.getElementById('products').innerHTML=list.length?list.map(x=>{
 let i=p.indexOf(x),n=cart[i]||0;
 return `<div class="product">
-<img src="${img(x[4])}" alt="${x[0]}" onerror='photoError(this,"${x[0]}")'>
+<img loading="lazy" decoding="async" src="${img(x[4])}" alt="${x[0]}" onerror='photoError(this,"${x[0]}")'>
 <h3>${x[0]}</h3>
 <div class="muted">${x[3]}</div>
 <div class="productbottom">
