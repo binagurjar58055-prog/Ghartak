@@ -1,7 +1,10 @@
-const CACHE_NAME = "ghartak-v1";
+const CACHE_NAME = "ghartak-v2";
 const ASSETS = [
   "./",
+  "./login.html",
   "./index.html",
+  "./shopkeeper.html",
+  "./admin.html",
   "./manifest.json"
 ];
 
@@ -25,6 +28,7 @@ self.addEventListener("activate", event => {
 });
 
 self.addEventListener("fetch", event => {
+  if (event.request.method !== "GET") return;
   event.respondWith(
     caches.match(event.request).then(response =>
       response || fetch(event.request)
