@@ -47,7 +47,7 @@ h2{font-size:22px;margin:20px 0 14px;font-weight:900}
 .products{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 1px 10px}.product{flex:0 0 32%;scroll-snap-align:start}
 .product{background:white;border:1px solid #e6e9e6;border-radius:17px;padding:11px;min-width:0;box-shadow:0 2px 9px #0000000b}
 .product img{width:100%;height:145px;object-fit:contain;border-radius:12px;background:linear-gradient(180deg,#fff,#f8faf8);padding:5px}
-.photo-fallback{width:100%;height:145px;display:flex;align-items:center;justify-content:center;background:#f2f7f1;font-size:64px;border-radius:12px}
+.photo-fallback{width:100%;height:145px;display:flex;align-items:center;justify-content:center;text-align:center;background:#f2f7f1;color:#65736a;font-size:12px;font-weight:600;border-radius:12px;padding:6px;line-height:1.25}.category .photo-fallback{width:100%;max-width:54px;height:auto;aspect-ratio:1;margin:0 auto;border-radius:50%;font-size:8px;padding:3px}.product .photo-fallback{height:112px;font-size:11px}
 .product h3{font-size:16px;margin:9px 0 4px;min-height:19px}
 .muted{font-size:13px;color:#69736c}
 .price{font-size:21px;font-weight:900;margin-top:5px}
@@ -192,7 +192,7 @@ h2{font-size:19px;margin:13px 0 9px}
 const img=id=>id.startsWith('http')?id:'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w=450&q=80';
 
 const emoji={"सेब":"🍎","केला":"🍌","संतरा":"🍊","अंगूर":"🍇","आलू":"🥔","प्याज":"🧅","टमाटर":"🍅","गाजर":"🥕","दूध":"🥛","दही":"🥣","पनीर":"🧀","चावल":"🍚","आटा":"🌾","दाल":"🫘","खाने का तेल":"🫒","देसी घी":"🧈","हल्दी पाउडर":"🟡","लाल मिर्च":"🌶️","पारले-G बिस्कुट":"🍪","क्रीम बिस्कुट":"🍪","चिप्स":"🥔","नमकीन":"🥨","ब्रेड":"🍞","बन":"🥯","रस्क":"🍞","सैंडविच":"🥪","कोला ड्रिंक":"🥤","लेमन ड्रिंक":"🍋","बादाम":"🌰","काजू":"🥜","शैम्पू":"🧴","साबुन":"🧼","फ्लोर क्लीनर":"🧹","डिटर्जेंट":"🫧","अगरबत्ती":"🪔","कपूर":"⚪","दीया":"🪔","बेबी वाइप्स":"🧻","बेबी साबुन":"🧼"};
-function photoError(el,name){el.outerHTML=`<div class="photo-fallback" role="img" aria-label="${name} की फोटो उपलब्ध नहीं">${name}<small style="display:block;font-size:11px;font-weight:500">फोटो उपलब्ध नहीं</small></div>`;}
+function photoError(el,name){if(el.dataset.fallbackShown)return;el.dataset.fallbackShown='1';el.outerHTML=`<div class="photo-fallback" role="img" aria-label="${name} की फोटो उपलब्ध नहीं">फोटो उपलब्ध नहीं</div>`;}
 const cats=[
 ['फल','fruit','photo-1610832958506-aa56368176cf'],
 ['सब्जियां','veg','photo-1597362925123-77861d3fbac7'],
@@ -202,7 +202,7 @@ const cats=[
 ['मसाले','spice','photo-1596040033229-a9821ebd058d'],
 ['बिस्कुट और स्नैक्स','snack','photo-1558961363-fa8fdf82db35'],
 ['ब्रेड और बेकरी','bakery','photo-1509440159596-0249088772ff'],
-['कोल्ड ड्रिंक्स','drink','photo-1532634896-26909d0d4b6b'],
+['कोल्ड ड्रिंक्स','drink','photo-1629203851122-3726ecdf080e'],
 ['ड्राई फ्रूट्स','dry','photo-1608797178974-15b35a64ede9'],
 ['पर्सनल केयर','care','photo-1608248543803-ba4f8c70ae0b'],
 ['घर की सफाई','clean','photo-1585421514738-01798e348b17'],
@@ -223,22 +223,22 @@ const p=[
 ['दही','dairy',35,'400 g','photo-1488477181946-6428a0291777'],
 ['पनीर','dairy',90,'200 g','photo-1631452180519-c014fe946bc7'],
 ['चावल','grocery',320,'5 kg','photo-1586201375761-83865001e31c'],
-['आटा','grocery',260,'5 kg','photo-1627485937980-221c88aba9f0'],
+['आटा','grocery',260,'5 kg','https://hindusthansupermart.com/cdn/shop/files/AmulWholeWheatAtta.png?v=1746379373'],
 ['दाल','grocery',120,'1 kg','https://tecksangonline.com/cdn/shop/files/loose-moong-dal-1-kg-0-20210702.jpg?v=1737554512&width=1445'],
 ['खाने का तेल','oil',145,'1 L','photo-1474979266404-7eaacbcd87c5'],
 ['देसी घी','oil',280,'500 ml','https://dukaan.b-cdn.net/700x700/webp/media/753c28eb-c4c3-4728-ad8c-f28bf32b8b12.webp'],
 ['हल्दी पाउडर','spice',35,'100 g','https://www.jiomart.com/images/product/original/490070031/mdh-haldi-turmeric-powder-100-g-product-images-o490070031-p490070031-0-202502271042.jpg?im=Resize%3D%281000%2C1000%29'],
 ['लाल मिर्च','spice',45,'100 g','https://cdn.grofers.com/cdn-cgi/image/f%3Dauto%2Cfit%3Dscale-down%2Cq%3D85%2Cmetadata%3Dnone%2Cw%3D480%2Ch%3D480/da/cms-assets/cms/product/rc-upload-1771991783673-991.jpg'],
-['पारले-G बिस्कुट','snack',10,'पैक','https://services.kpnfarmfresh.com/media/v1/products/images/dc380bb5-142e-482e-a5a8-1e92ed1f2767/parleg-glucose-biscuits-super-save-pack.webp?c_type=C1'],
+['पारले-G बिस्कुट','snack',10,'पैक','https://cdn.dotpe.in/longtail/item_thumbnails/9367125/esQk4lsh-800-800.webp'],
 ['क्रीम बिस्कुट','snack',30,'पैक','photo-1499636136210-6f4ee915583e'],
-['चिप्स','snack',20,'पैक','https://www.jiomart.com/images/product/original/490115585/bingo-masala-potato-chips-61-g-product-images-o490115585-p590333757-0-202307142034.jpg?im=Resize%3D%281000%2C1000%29'],
+['चिप्स','snack',20,'पैक','https://cdn.dotpe.in/longtail/store-items/8782576/4InaRvlX.jpeg'],
 ['नमकीन','snack',35,'पैक','https://www.bbassets.com/media/uploads/p/xl/40113476_4-haldirams-namkeen-khatta-meetha-del-horeca.jpg'],
 ['ब्रेड','bakery',40,'पैक','https://tiimg.tistatic.com/fp/1/008/276/100-fresh-plain-white-bread-for-break-fast-985.jpg'],
 ['सैंडविच','bakery',60,'पैक','photo-1528735602780-2552fd46c7af'],
 ['बन','bakery',30,'पैक','photo-1589367920969-ab8e050bbb04'],
 ['रस्क','bakery',45,'पैक','photo-1684081856144-34619da21d0c'],
 ['कोला ड्रिंक','drink',40,'750 ml','photo-1629203851122-3726ecdf080e'],
-['लेमन ड्रिंक','drink',40,'750 ml','photo-1532634896-26909d0d4b6b'],
+['लेमन ड्रिंक','drink',40,'750 ml','https://www.bbassets.com/media/uploads/p/xl/40366981_1-bombay-banta-lemon-soda.jpg'],
 ['बादाम','dry',180,'250 g','https://2.wlimg.com/product_images/bc-full/2024/7/3850032/natural-almond-nuts-1721293925-7526619.jpeg'],
 ['काजू','dry',220,'250 g','https://www.nutandme.com/cdn/shop/files/SNK000026_02.png?v=1753785274'],
 ['शैम्पू','care',120,'180 ml','https://cavinkart.com/cdn/shop/files/ad-340ml_front_1200x1200.png?v=1753159838'],
@@ -246,7 +246,7 @@ const p=[
 ['फ्लोर क्लीनर','clean',110,'1 L','https://static.wixstatic.com/media/e1e9e8_78b92c148d0b4f1fa760e4e7e34215ca~mv2.jpg/v1/fill/w_1000%2Ch_1000%2Cal_c%2Cq_85%2Cenc_avif%2Cquality_auto/e1e9e8_78b92c148d0b4f1fa760e4e7e34215ca~mv2.jpg'],
 ['डिटर्जेंट','clean',110,'1 kg','photo-1563453392212-326f5e854473'],
 ['अगरबत्ती','puja',35,'पैक','photo-1603006905003-be475563bc59'],
-['कपूर','puja',45,'पैक','photo-1606293926075-69a00dbdde81'],
+['कपूर','puja',45,'पैक','https://www.bbassets.com/media/uploads/p/l/40128571_1-ambica-pure-camphor-block.jpg'],
 ['दीया','puja',25,'पैक','photo-1572798089532-487718bc9d26'],
 ['बेबी वाइप्स','baby',90,'पैक','photo-1515488042361-ee00e0ddd4e4'],
 ['बेबी साबुन','baby',65,'पैक','https://cdn.fcglcdn.com/brainbees/images/products/583x720/13364340a.webp']
