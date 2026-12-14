@@ -3,47 +3,92 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#087f45">
-<title>GharTak Login</title>
+<meta name="theme-color" content="#39833c">
+<title>GharTak | Login</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(145deg,#eaf8ef,#fff 55%,#fff9d9);font-family:Arial,sans-serif;color:#173326;display:flex;align-items:center;justify-content:center;padding:22px}
-.wrap{width:100%;max-width:430px}.brand{text-align:center;margin-bottom:20px}.mark{width:76px;height:76px;margin:auto auto 10px;border-radius:24px;background:#087f45;color:#ffe500;display:grid;place-items:center;font-size:40px;box-shadow:0 10px 25px #087f4530}.brand h1{margin:0;color:#087f45;font-size:34px}.brand p{margin:5px 0;color:#66766c;font-size:13px}
-.panel{background:#fff;border:1px solid #e4eee7;border-radius:24px;padding:24px;box-shadow:0 16px 45px #164b2a12}.panel h2{font-size:23px;margin:0 0 5px}.sub{font-size:13px;color:#718078;margin:0 0 20px}
-.roles{display:grid;gap:10px}.role{display:flex;align-items:center;gap:13px;padding:13px;border:1.5px solid #e4eae5;border-radius:15px;background:#fff;text-align:left;width:100%;color:#173326}.role.selected{border-color:#087f45;background:#f0faf3;box-shadow:0 0 0 2px #087f4510}.emoji{width:43px;height:43px;display:grid;place-items:center;border-radius:12px;background:#eaf6ed;font-size:23px}.role strong{display:block;font-size:15px}.role small{display:block;color:#78847c;margin-top:3px;font-size:11px}.role .tick{margin-left:auto;color:#087f45;font-size:20px}
-label{display:block;font-size:13px;font-weight:bold;margin:20px 0 8px}.phone{width:100%;border:1.5px solid #dce6df;border-radius:13px;padding:15px;font-size:16px;outline:none}.phone:focus{border-color:#087f45}.primary{width:100%;border:0;border-radius:14px;background:#087f45;color:white;padding:15px;font-weight:bold;font-size:16px;margin-top:15px}.hint{font-size:11px;color:#78847c;text-align:center;line-height:1.5;margin:14px 0 0}.notice{display:none;margin-top:12px;padding:11px;border-radius:10px;background:#fff7d6;color:#675100;font-size:12px;line-height:1.5}.foot{text-align:center;color:#819087;font-size:11px;margin-top:18px}
+*{box-sizing:border-box}
+:root{--green:#39833c;--dark:#286b32;--pale:#e5f2d9;--ink:#243b25;--muted:#687568}
+body{margin:0;min-height:100vh;padding:24px 16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#edf6e9,#f8fbf5 55%,#fffbea);font-family:Arial,sans-serif;color:var(--ink)}
+.wrap{width:100%;max-width:390px}
+.brand{text-align:center;margin-bottom:19px}
+.logo{width:78px;height:78px;margin:0 auto 9px;border-radius:25px;background:var(--pale);display:grid;place-items:center;font-size:37px;box-shadow:0 8px 22px #286b3214}
+.brand h1{margin:0;color:var(--dark);font-size:32px;letter-spacing:.2px}
+.brand p{margin:5px 0 0;color:var(--muted);font-size:13px}
+.panel{background:#fff;border:1px solid #e4eee0;border-radius:25px;padding:23px 20px;box-shadow:0 16px 42px #234d2512}
+h2{font-size:23px;text-align:center;margin:0 0 6px}
+.sub{text-align:center;color:var(--muted);font-size:13px;margin:0 0 19px}
+.roles{display:grid;gap:10px}
+.role{width:100%;display:flex;align-items:center;gap:12px;padding:13px;border:1.5px solid #dce8d8;border-radius:15px;background:#fff;text-align:left;color:var(--ink);cursor:pointer;transition:.15s}
+.role.selected{border-color:var(--green);background:#f2f9ee;box-shadow:0 0 0 2px #39833c12}
+.role-icon{width:43px;height:43px;flex:0 0 43px;border-radius:13px;background:#edf6e8;display:grid;place-items:center;font-size:22px}
+.role-copy{min-width:0}.role-copy strong{display:block;font-size:14px}.role-copy small{display:block;color:var(--muted);font-size:11px;margin-top:4px;line-height:1.35}
+.tick{margin-left:auto;color:var(--green);font-size:20px;font-weight:bold}
+label{display:block;font-size:13px;font-weight:bold;margin:19px 0 8px}
+.phone{width:100%;padding:14px;border:1.5px solid #dce6df;border-radius:13px;font-size:16px;outline:none;color:var(--ink);background:#fff}
+.phone:focus{border-color:var(--green);box-shadow:0 0 0 3px #39833c14}
+.primary{width:100%;border:0;border-radius:13px;background:var(--green);color:white;padding:15px;font-size:15px;font-weight:bold;margin-top:14px;cursor:pointer}
+.primary:active{transform:scale(.99)}
+.notice{display:none;margin-top:12px;padding:11px 12px;border-radius:11px;background:#fff7d9;color:#665100;font-size:12px;line-height:1.5}
+.hint{text-align:center;color:#788578;font-size:11px;line-height:1.5;margin:14px 0 0}
+.foot{text-align:center;color:#829080;font-size:11px;margin-top:17px}
+@media(max-height:700px){body{align-items:flex-start}.brand{margin-bottom:13px}.logo{width:62px;height:62px;font-size:30px}.panel{padding:18px}}
 </style>
 </head>
 <body>
-<div class="wrap">
- <div class="brand"><div class="mark">⌂🛒</div><h1>GharTak</h1><p>हर जरूरत, घर तक!</p></div>
- <section class="panel">
-  <h2>आपका स्वागत है!</h2><p class="sub">जारी रखने के लिए अपना अकाउंट चुनें</p>
-  <div class="roles">
-   <button class="role selected" type="button" data-role="customer"><span class="emoji">🛍️</span><span><strong>Customer · ग्राहक</strong><small>सामान खरीदें और ऑर्डर ट्रैक करें</small></span><span class="tick">✓</span></button>
-   <button class="role" type="button" data-role="shopkeeper"><span class="emoji">🏪</span><span><strong>Shopkeeper · दुकानदार</strong><small>दुकान, सामान और ऑर्डर संभालें</small></span><span class="tick"></span></button>
-   <button class="role" type="button" data-role="admin"><span class="emoji">🔐</span><span><strong>Admin · एडमिन</strong><small>केवल अधिकृत एडमिन के लिए</small></span><span class="tick"></span></button>
+<main class="wrap">
+ <header class="brand">
+  <div class="logo" aria-hidden="true">🏠🛒</div>
+  <h1>GharTak</h1>
+  <p>आपकी खरीदारी, आपके घर तक</p>
+ </header>
+ <section class="panel" aria-labelledby="login-title">
+  <h2 id="login-title">Login करें</h2>
+  <p class="sub">अपना अकाउंट चुनें और आगे बढ़ें</p>
+  <div class="roles" role="group" aria-label="अकाउंट का प्रकार">
+   <button class="role selected" type="button" data-role="customer" aria-pressed="true">
+    <span class="role-icon">🛍️</span><span class="role-copy"><strong>Customer · ग्राहक</strong><small>सामान खरीदें और ऑर्डर ट्रैक करें</small></span><span class="tick">✓</span>
+   </button>
+   <button class="role" type="button" data-role="shopkeeper" aria-pressed="false">
+    <span class="role-icon">🏪</span><span class="role-copy"><strong>Shopkeeper · दुकानदार</strong><small>अपनी दुकान और ऑर्डर संभालें</small></span><span class="tick"></span>
+   </button>
+   <button class="role" type="button" data-role="admin" aria-pressed="false">
+    <span class="role-icon">🔐</span><span class="role-copy"><strong>Admin · एडमिन</strong><small>ऐप का प्रबंधन · केवल अधिकृत एडमिन</small></span><span class="tick"></span>
+   </button>
   </div>
   <label for="mobile">मोबाइल नंबर</label>
-  <input class="phone" id="mobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
-  <button class="primary" id="continue">OTP प्राप्त करें →</button>
-  <div class="notice" id="notice"></div>
-  <p class="hint">आगे बढ़ने पर आप हमारी नियम और गोपनीयता नीति से सहमत होंगे।</p>
+  <input class="phone" id="mobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="अपना 10 अंकों का मोबाइल नंबर">
+  <button class="primary" id="continue" type="button">आगे बढ़ें →</button>
+  <div class="notice" id="notice" role="status" aria-live="polite"></div>
+  <p class="hint">सुरक्षित लॉगिन · आपकी जानकारी सुरक्षित रखने के लिए सत्यापन आवश्यक है।</p>
  </section>
- <div class="foot">GharTak · सुरक्षित और आसान खरीदारी</div>
-</div>
+ <footer class="foot">GharTak · हर जरूरत, घर तक!</footer>
+</main>
 <script>
 let selectedRole='customer';
-document.querySelectorAll('.role').forEach(btn=>btn.addEventListener('click',()=>{
- selectedRole=btn.dataset.role;
- document.querySelectorAll('.role').forEach(item=>{item.classList.toggle('selected',item===btn);item.querySelector('.tick').textContent=item===btn?'✓':'';});
+const roleButtons=document.querySelectorAll('.role');
+roleButtons.forEach(button=>button.addEventListener('click',()=>{
+ selectedRole=button.dataset.role;
+ roleButtons.forEach(item=>{
+  const active=item===button;
+  item.classList.toggle('selected',active);
+  item.setAttribute('aria-pressed',String(active));
+  item.querySelector('.tick').textContent=active?'✓':'';
+ });
+ document.getElementById('notice').style.display='none';
 }));
 document.getElementById('continue').addEventListener('click',()=>{
  const mobile=document.getElementById('mobile').value.trim();
  const notice=document.getElementById('notice');
  notice.style.display='block';
- if(!/^\\d{10}$/.test(mobile)){notice.textContent='कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें।';return;}
- if(selectedRole==='admin'){notice.textContent='Admin लॉगिन केवल सर्वर द्वारा अधिकृत अकाउंट से होगा। अभी Admin authentication कनेक्ट नहीं है।';return;}
- notice.textContent='लॉगिन स्क्रीन तैयार है, लेकिन OTP भेजने और अकाउंट सत्यापन के लिए अभी सुरक्षित backend जोड़ना बाकी है। अभी कोई OTP नहीं भेजा गया।';
+ if(!/^\d{10}$/.test(mobile)){
+  notice.textContent='कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें।';
+  return;
+ }
+ if(selectedRole==='admin'){
+  notice.textContent='Admin लॉगिन केवल सर्वर द्वारा अधिकृत अकाउंट से होगा। अभी Admin authentication कनेक्ट नहीं है।';
+  return;
+ }
+ notice.textContent='डिज़ाइन तैयार है। OTP भेजने और अकाउंट सत्यापन के लिए सुरक्षित backend अभी जोड़ना बाकी है। अभी कोई OTP नहीं भेजा गया।';
 });
 </script>
 </body>
