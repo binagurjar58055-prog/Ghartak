@@ -3,79 +3,261 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#16a34a">
-<meta name="description" content="GharTak - हर जरूरत, घर तक!">
 <link rel="manifest" href="manifest.json">
 <title>GharTak - हर जरूरत, घर तक!</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f4f7f4;color:#222}
-header{background:#16a34a;color:white;padding:22px 15px;text-align:center}
-header h1{margin:0;font-size:30px}
-header p{margin:7px 0 0}
-.container{max-width:500px;margin:22px auto;padding:15px}
-.card{background:white;padding:22px;border-radius:15px;box-shadow:0 3px 12px #0001;margin-bottom:18px}
-h2{text-align:center;color:#16803d}
-button{width:100%;padding:14px;border:0;border-radius:9px;background:#16a34a;color:white;font-size:16px;margin-top:12px}
-input{width:100%;padding:13px;margin:8px 0;border:1px solid #ccc;border-radius:8px}
+body{margin:0;background:#f4f7f4;font-family:Arial;color:#222}
+header{background:#16a34a;color:white;padding:18px;text-align:center}
+header h1{margin:0}
+.container{max-width:650px;margin:auto;padding:14px}
+.card,.product{background:white;padding:15px;margin:12px 0;border-radius:13px;box-shadow:0 2px 8px #0001}
+.products{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.product{text-align:center;margin:0}
+.emoji{font-size:38px}
+.price{color:#16803d;font-weight:bold}
+button{background:#16a34a;color:white;border:0;padding:11px;border-radius:8px;cursor:pointer}
+.product button{width:100%;margin-top:8px}
+input,select{width:100%;padding:11px;margin:7px 0;border:1px solid #ccc;border-radius:7px}
+.nav{display:flex;gap:8px}
+.nav button{flex:1}
 .hidden{display:none}
-.back{background:#555}
-footer{text-align:center;padding:20px;color:#666}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #ddd}
+.item button{padding:7px 10px}
+.total{font-size:20px;font-weight:bold;color:#16803d}
 </style>
 </head>
 <body>
+
 <header>
 <h1>🏠 GharTak</h1>
 <p>हर जरूरत, घर तक!</p>
 </header>
 
 <div class="container">
-<section id="home" class="card">
-<h2>GharTak में आपका स्वागत है</h2>
-<button onclick="show('customer')">🛍️ ग्राहक लॉगिन</button>
-<button onclick="show('shopkeeper')">🏪 दुकानदार लॉगिन</button>
-<button onclick="show('admin')">🔐 Admin लॉगिन</button>
+<div class="card">
+<h3>नमस्ते! GharTak में आपका स्वागत है 🛍️</h3>
+<div class="nav">
+<button onclick="show('shop')">सामान खरीदें</button>
+<button onclick="show('cart')">🛒 Cart (<span id="count">0</span>)</button>
+</div>
+</div>
+
+<section id="shop">
+<h2>सामान की कैटेगरी</h2>
+<select id="category" onchange="renderProducts()">
+<option value="all">सभी सामान</option>
+<option value="किराना">किराना</option>
+<option value="फल">फल</option>
+<option value="सब्जी">सब्जी</option>
+<option value="दूध">दूध और डेयरी</option>
+</select>
+<div class="products" id="products"></div>
 </section>
 
-<section id="customer" class="card hidden">
-<h2>ग्राहक लॉगिन</h2>
-<input placeholder="आपका नाम">
-<input placeholder="मोबाइल नंबर" type="tel">
-<button onclick="alert('ग्राहक लॉगिन सिस्टम अभी तैयार किया जाना है')">आगे बढ़ें</button>
-<button class="back" onclick="show('home')">वापस जाएँ</button>
+<section id="cart" class="hidden">
+<div class="card">
+<h2>🛒 आपका Cart</h2>
+<div id="cartItems"></div>
+<p class="total">कुल: ₹<span id="total">0.00</span></p>
+<button onclick="show('checkout')">ऑर्डर आगे बढ़ाएँ</button>
+<button onclick="show('shop')">और सामान खरीदें</button>
+</div>
 </section>
 
-<section id="shopkeeper" class="card hidden">
-<h2>दुकानदार लॉगिन</h2>
-<input placeholder="दुकान का नाम">
-<input placeholder="मोबाइल नंबर" type="tel">
-<input placeholder="पासवर्ड" type="password">
-<button onclick="alert('दुकानदार लॉगिन सिस्टम अभी तैयार किया जाना है')">लॉगिन करें</button>
-<button class="back" onclick="show('home')">वापस जाएँ</button>
+<section id="checkout" class="hidden">
+<div class="card">
+<h2>ऑर्डर की जानकारी</h2>
+<input id="customer" placeholder="आपका पूरा नाम">
+<input id="mobile" placeholder="10 अंकों का मोबाइल नंबर" type="tel">
+<textarea id="address" placeholder="पूरा डिलीवरी पता" style="width:100%;height:85px;padding:10px"></textarea>
+<h3>पेमेंट का तरीका</h3>
+<label><input type="radio" name="payment" value="COD" checked style="width:auto"> Cash on Delivery</label>
+<br><br>
+<label><input type="radio" name="payment" value="Prepaid" style="width:auto"> Prepaid (ऑनलाइन भुगतान)</label>
+<p class="total">कुल बिल: ₹<span id="checkoutTotal">0.00</span></p>
+<button onclick="placeOrder()" style="width:100%">ऑर्डर करें</button>
+</div>
 </section>
 
-<section id="admin" class="card hidden">
-<h2>Admin लॉगिन</h2>
-<input placeholder="Admin यूजरनेम">
-<input placeholder="पासवर्ड" type="password">
-<button onclick="alert('Admin लॉगिन सिस्टम अभी तैयार किया जाना है')">लॉगिन करें</button>
-<button class="back" onclick="show('home')">वापस जाएँ</button>
+<section id="success" class="hidden">
+<div class="card">
+<h2>धन्यवाद! 🎉</h2>
+<p id="orderMessage"></p>
+<button onclick="show('shop')">और खरीदारी करें</button>
+</div>
 </section>
 </div>
 
-<footer>© 2026 GharTak | हर जरूरत, घर तक!</footer>
+<script>
+// कीमतें उदाहरण के लिए हैं।
+// दुकानदार को बाद में अपनी कीमतें तय करने की सुविधा मिलेगी।
+
+const weightOptions=[
+["100 ग्राम",0.1],["200 ग्राम",0.2],
+["250 ग्राम",0.25],["500 ग्राम",0.5],
+["750 ग्राम",0.75],["900 ग्राम",0.9],
+["1 किलो",1],["2 किलो",2],
+["5 किलो",5],["10 किलो",10]
+];
+
+const liquidOptions=[
+["100 ml",0.1],["200 ml",0.2],
+["250 ml",0.25],["500 ml",0.5],
+["750 ml",0.75],["900 ml",0.9],
+["1 लीटर",1],["2 लीटर",2],["5 लीटर",5]
+];
+
+const pieceOptions=[
+["1 पीस",1/12],["2 पीस",2/12],
+["3 पीस",3/12],["6 पीस",0.5],
+["1 दर्जन",1]
+];
+
+const productsData=[
+{name:"चावल",price:60,category:"किराना",emoji:"🍚",options:weightOptions},
+{name:"आटा",price:40,category:"किराना",emoji:"🌾",options:weightOptions},
+{name:"चीनी",price:45,category:"किराना",emoji:"🍬",options:weightOptions},
+{name:"दाल",price:110,category:"किराना",emoji:"🥣",options:weightOptions},
+{name:"सेब",price:140,category:"फल",emoji:"🍎",options:weightOptions},
+{name:"केला",price:50,category:"फल",emoji:"🍌",options:pieceOptions},
+{name:"आलू",price:30,category:"सब्जी",emoji:"🥔",options:weightOptions},
+{name:"टमाटर",price:40,category:"सब्जी",emoji:"🍅",options:weightOptions},
+{name:"प्याज",price:35,category:"सब्जी",emoji:"🧅",options:weightOptions},
+{name:"दूध",price:60,category:"दूध",emoji:"🥛",options:liquidOptions}
+];
+
+let cart={};
+
+function show(id){
+document.querySelectorAll('#shop,#cart,#checkout,#success')
+.forEach(x=>x.classList.add('hidden'));
+document.getElementById(id).classList.remove('hidden');
+if(id==='cart')renderCart();
+if(id==='checkout')updateTotal();
+}
+
+function renderProducts(){
+let category=document.getElementById('category').value;
+let list=productsData.map((p,i)=>({...p,index:i}))
+.filter(p=>category==='all'||p.category===category);
+
+document.getElementById('products').innerHTML=list.map(p=>`
+<div class="product">
+<div class="emoji">${p.emoji}</div>
+<b>${p.name}</b>
+<p>मूल कीमत: ₹${p.price}</p>
+<select id="unit-${p.index}" onchange="updatePrice(${p.index})">
+${p.options.map((o,j)=>`<option value="${j}">${o[0]}</option>`).join('')}
+</select>
+<p class="price" id="price-${p.index}">₹${(p.price*p.options[0][1]).toFixed(2)}</p>
+<button onclick="add(${p.index})">Add to Cart</button>
+</div>
+`).join('');
+}
+
+function updatePrice(i){
+let p=productsData[i];
+let j=Number(document.getElementById('unit-'+i).value);
+let amount=p.price*p.options[j][1];
+document.getElementById('price-'+i).textContent='₹'+amount.toFixed(2);
+}
+
+function add(i){
+let p=productsData[i];
+let j=Number(document.getElementById('unit-'+i).value);
+let key=i+'-'+j;
+if(!cart[key])cart[key]=0;
+cart[key]++;
+updateCount();
+alert(p.name+' '+p.options[j][0]+' Cart में जुड़ गया!');
+}
+
+function updateCount(){
+document.getElementById('count').textContent=
+Object.values(cart).reduce((a,b)=>a+b,0);
+}
+
+function renderCart(){
+let html='',sum=0;
+Object.keys(cart).forEach(key=>{
+let [i,j]=key.split('-').map(Number);
+let p=productsData[i],option=p.options[j];
+let amount=p.price*option[1];
+let q=cart[key];
+sum+=amount*q;
+
+html+=`<div class="item">
+<span>${p.emoji} ${p.name}<br>
+${option[0]} × ${q}<br>
+₹${(amount*q).toFixed(2)}</span>
+<span>
+<button onclick="changeQty('${key}',-1)">−</button>
+${q}
+<button onclick="changeQty('${key}',1)">+</button>
+</span>
+</div>`;
+});
+document.getElementById('cartItems').innerHTML=
+html||'आपका Cart खाली है।';
+document.getElementById('total').textContent=sum.toFixed(2);
+updateCount();
+}
+
+function changeQty(key,n){
+cart[key]+=n;
+if(cart[key]<=0)delete cart[key];
+renderCart();
+}
+
+function getTotal(){
+return Object.keys(cart).reduce((s,key)=>{
+let [i,j]=key.split('-').map(Number);
+return s+productsData[i].price*productsData[i].options[j][1]*cart[key];
+},0);
+}
+
+function updateTotal(){
+document.getElementById('checkoutTotal').textContent=getTotal().toFixed(2);
+}
+
+function placeOrder(){
+if(!Object.keys(cart).length){
+alert('पहले सामान Cart में जोड़ें');return;
+}
+let name=document.getElementById('customer').value.trim();
+let mobile=document.getElementById('mobile').value.trim();
+let address=document.getElementById('address').value.trim();
+let payment=document.querySelector('input[name="payment"]:checked').value;
+
+if(!name||!mobile||!address){
+alert('कृपया सभी जानकारी भरें');return;
+}
+if(!/^[6-9][0-9]{9}$/.test(mobile)){
+alert('सही 10 अंकों का मोबाइल नंबर डालें');return;
+}
+if(payment==='Prepaid'){
+alert('ऑनलाइन पेमेंट के लिए Payment Gateway जोड़ना बाकी है। अभी भुगतान नहीं लिया जाएगा।');
+return;
+}
+
+let amount=getTotal();
+document.getElementById('orderMessage').textContent=
+`धन्यवाद ${name}! आपका ₹${amount.toFixed(2)} का COD डेमो ऑर्डर दर्ज हुआ है। वास्तविक ऑर्डर भेजने के लिए सर्वर जोड़ना बाकी है।`;
+
+cart={};
+updateCount();
+show('success');
+}
+
+renderProducts();
+</script>
 
 <script>
-function show(id){
-document.querySelectorAll('.container section').forEach(s=>s.classList.add('hidden'));
-document.getElementById(id).classList.remove('hidden');
-}
 if('serviceWorker' in navigator){
-window.addEventListener('load',()=>{
-navigator.serviceWorker.register('./service-worker.js')
-.catch(error=>console.log('Service Worker Error:',error));
-});
+navigator.serviceWorker.register('./service-worker.js').catch(console.error);
 }
 </script>
 </body>
