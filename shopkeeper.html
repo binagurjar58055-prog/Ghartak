@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#39833c">
+<meta name="theme-color" content="#087f3d">
 <title>GharTak | दुकानदार पैनल</title>
 <style>
 *{box-sizing:border-box} :root{--green:#087f3d;--dark:#075f30;--pale:#e8f4e8;--yellow:#ffdf00;--ink:#183323;--muted:#687568}
@@ -13,7 +13,7 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}.stat{background:white;border-radius:15px;padding:14px;min-height:104px}.stat .ico{font-size:19px}.stat b{display:block;font-size:22px;margin:7px 0 3px}.stat small{color:var(--muted);font-size:11px}
 .sectionhead{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 10px}.sectionhead h2{font-size:16px;margin:0}.sectionhead span{font-size:11px;color:var(--green)}
 .quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.quick button{border:1px solid #e7eee6;background:white;border-radius:15px;padding:16px 10px;text-align:center;color:var(--ink);font-weight:bold;font-size:13px}.quick i{display:block;font-style:normal;font-size:25px;margin-bottom:7px;color:var(--green)}.quick small{display:block;color:var(--muted);font-size:10px;font-weight:normal;margin-top:4px}
-.orders{background:white;border-radius:15px;padding:4px 14px}.order{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #edf1eb;gap:10px}.order:last-child{border:0}.order b{font-size:13px}.order small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.tag{font-size:10px;border-radius:20px;padding:6px 9px;background:#fff4d7;color:#805e00;white-space:nowrap}.tag.ready{background:#e6f4e7;color:#286b32}
+.orders{background:white;border-radius:15px;padding:4px 14px}.order{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #edf1eb;gap:10px}.order:last-child{border:0}.order b{font-size:13px}.order small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.tag{font-size:10px;border-radius:20px;padding:6px 9px;background:#fff4d7;color:#805e00;white-space:nowrap}.tag.ready{background:#e6f4e7;color:#075f30}
 .bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e6ece3;display:flex;justify-content:center;z-index:5}.nav{max-width:520px;width:100%;display:flex;justify-content:space-around;padding:10px 4px 8px}.nav button{border:0;background:none;color:#748072;font-size:10px;min-width:60px}.nav button span{display:block;font-size:19px;margin-bottom:3px}.nav button.active{color:var(--green);font-weight:bold}
 .modal{display:none;position:fixed;inset:0;background:#14251588;z-index:10;align-items:flex-end;justify-content:center;padding:12px}.modal.show{display:flex}.sheet{background:white;border-radius:20px 20px 14px 14px;padding:20px;width:100%;max-width:500px}.sheet h2{font-size:18px;margin:0 0 14px}.field{margin:10px 0}.field label{display:block;font-size:12px;font-weight:bold;margin-bottom:6px}.field input{width:100%;padding:12px;border:1px solid #dce6d9;border-radius:10px;font-size:15px}.actions{display:flex;gap:8px;margin-top:15px}.actions button{flex:1;padding:13px;border:0;border-radius:11px;font-weight:bold}.save{background:var(--green);color:white}.cancel{background:#eef2ec;color:var(--ink)}
 @media(min-width:560px){body{padding-top:28px}.modal{align-items:center}.sheet{border-radius:20px}}
@@ -38,6 +38,29 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
 .sf-cat img{width:100%;max-width:58px;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#eef5ec;border:2px solid white;box-shadow:0 2px 8px #0002}
 .sf-cat span{display:block;margin-top:4px;line-height:1.15}
 @media(min-width:560px){.sf-banner{min-height:190px}.sf-banner img{min-height:190px}.sf-banner h2{font-size:30px}.sf-cat{font-size:12px}.sf-cat img{max-width:78px}}
+
+
+/* Shared compact GharTak mobile home styling */
+.storefront{margin:0 0 12px;font-family:Arial,sans-serif}
+.sf-head{padding:9px 10px;border-radius:16px}
+.sf-top{grid-template-columns:minmax(0,1.1fr) minmax(92px,.9fr) minmax(82px,.72fr);gap:6px}
+.sf-brand{gap:5px;font-size:22px}
+.sf-brand>span:first-child{font-size:25px!important}
+.sf-brand small{font-size:9px;margin-top:4px}
+.sf-loc{font-size:9px;line-height:1.2}
+.sf-loc b{font-size:12px}
+.sf-delivery{margin-top:8px;padding:8px 5px;font-size:10px;border-radius:12px}
+.sf-search{margin-top:8px;padding:11px 13px;font-size:14px}
+.sf-banner{margin-top:10px;min-height:145px;border-radius:16px}
+.sf-banner-copy{padding:13px 10px}
+.sf-banner h2{font-size:21px;margin:0 0 8px}
+.sf-banner p{font-size:11px;padding:6px}
+.sf-banner img{min-height:145px}
+.sf-cats{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px 3px;margin:12px 0}
+.sf-cat{font-size:9px}
+.sf-cat img{max-width:54px}
+.sf-rolebar{margin:10px 0 12px;padding:9px 10px;font-size:12px}
+@media(min-width:560px){.sf-top{grid-template-columns:1.2fr 1fr auto}.sf-brand{font-size:25px}.sf-brand small{font-size:10px}.sf-loc{font-size:10px}.sf-delivery{font-size:12px}.sf-cat{font-size:11px}.sf-cat img{max-width:76px}}
 
 </style>
   <link rel="manifest" href="./manifest.json">
