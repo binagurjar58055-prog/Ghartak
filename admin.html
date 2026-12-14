@@ -70,5 +70,20 @@ function toggleBlock(btn){const row=btn.closest('.record');const pill=row.queryS
 document.querySelectorAll('[data-search]').forEach(input=>input.addEventListener('input',()=>{const target=document.getElementById(input.dataset.search);const q=input.value.toLowerCase();target.querySelectorAll('.record').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'flex':'none');}));
 document.querySelectorAll('.tabs').forEach(group=>group.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{group.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');toast('डेमो फ़िल्टर: '+tab.textContent);})));
 </script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
+if(!firebaseConfigured){ alert("Firebase setup पूरा होने तक यह पैनल लॉक है।"); window.location.replace("login.html"); }
+else {
+ const auth=getAuth(initializeApp(firebaseConfig));
+ onAuthStateChanged(auth,async user=>{
+  if(!user){window.location.replace("login.html");return;}
+  const token=await user.getIdTokenResult(true);
+  if(token.claims.admin!==true){alert("इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।");window.location.replace("login.html");}
+ });
+}
+</script>
 </body>
 </html>
