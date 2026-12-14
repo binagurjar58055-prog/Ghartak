@@ -1,4 +1,4 @@
-const CACHE_NAME = "ghartak-v11";
+const CACHE_NAME = "ghartak-v12";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -7,6 +7,8 @@ const APP_SHELL = [
   "./admin.html",
   "./manifest.json",
   "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png",
   "./firebase-config.js"
 ];
 
