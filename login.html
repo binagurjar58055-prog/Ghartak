@@ -127,11 +127,18 @@ document.getElementById('verifyOtp').addEventListener('click',async()=>{
    const shopName=prompt('अपनी दुकान का नाम लिखें:');
    if(!shopName){message('दुकानदार आवेदन पूरा करने के लिए दुकान का नाम ज़रूरी है।');return;}
    const ownerName=prompt('दुकान के मालिक का नाम लिखें:')||'';
-   await setDoc(doc(db,'shopkeeperApplications',user.uid),{
-    uid:user.uid,phoneNumber:user.phoneNumber,shopName:shopName.trim(),ownerName:ownerName.trim(),
-    status:'pending',createdAt:serverTimestamp()
-   });
-   message('दुकानदार आवेदन भेज दिया गया है। Admin की मंज़ूरी मिलने के बाद दुकानदार पैनल खुलेगा।');
+   const applicationRef=doc(db,'shopkeeperApplications',user.uid);
+   const existingApplication=await getDoc(applicationRef);
+   if(!existingApplication.exists()){
+    await setDoc(applicationRef,{
+     uid:user.uid,phoneNumber:user.phoneNumber,shopName:shopName.trim(),ownerName:ownerName.trim(),
+     status:'pending',createdAt:serverTimestamp()
+    });
+    message('दुकानदार आवेदन भेज दिया गया है। Admin की मंज़ूरी मिलने के बाद दुकानदार पैनल खुलेगा।');
+   }else{
+    const status=existingApplication.data().status;
+    message(status==='pending'?'आपका दुकानदार आवेदन अभी Admin की मंज़ूरी का इंतज़ार कर रहा है।':'आपके आवेदन का स्टेटस: '+status);
+   }
    return;
   }
   const profileRef=doc(db,'users',user.uid);
