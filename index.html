@@ -1,118 +1,197 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#087f45">
 <title>GharTak - हर जरूरत, घर तक!</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f5f7f5;font-family:Arial;color:#222}
-header{background:#087f45;color:white;padding:15px;position:sticky;top:0}
-.logo{font-size:26px;font-weight:bold}
-input{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;margin-top:12px}
-main{padding:13px;max-width:1000px;margin:auto}
-h2{font-size:19px;margin-top:22px}
-.categories{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.cat,.product{background:white;border-radius:12px;padding:8px;text-align:center;box-shadow:0 1px 5px #ddd}
-.cat img{width:100%;height:75px;object-fit:cover;border-radius:9px}
-.cat p{font-size:12px;font-weight:bold;margin:6px 0}
-.products{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.product img{width:100%;height:125px;object-fit:cover;border-radius:9px}
-.product h3{font-size:14px;margin:8px 0}
-.price{font-weight:bold;color:#087f45}
-button{background:#087f45;color:white;border:0;padding:9px 16px;border-radius:8px}
-.cart{background:white;padding:12px;margin-top:15px;border-radius:12px}
+body{margin:0;background:#f5f7f5;font-family:Arial;color:#17251d}
+header{position:sticky;top:0;background:white;padding:12px;z-index:3;box-shadow:0 2px 8px #0001}
+.head,main{max-width:1050px;margin:auto}
+.head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.logo{font-size:24px;font-weight:bold;color:#087f45}
+input{padding:12px;border:1px solid #ddd;border-radius:10px;flex:1;min-width:130px}
+.btn{background:#087f45;color:white;border:0;border-radius:9px;padding:11px}
+main{padding:14px}
+.hero{padding:20px;border-radius:16px;background:#e5f5e9;display:flex;justify-content:space-between;align-items:center}
+.hero h1{margin:0 0 8px}
+.hero img{width:100px;height:85px;object-fit:cover;border-radius:10px}
+h2{font-size:19px;margin:22px 0 12px}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.cat,.prod{background:white;border:1px solid #e7ece8;border-radius:12px;padding:8px;text-align:center}
+.cat{cursor:pointer;font-size:12px;font-weight:bold}
+.cat.active{outline:2px solid #087f45}
+.pics{display:flex;gap:4px}
+.pics img{width:50%;height:65px;object-fit:cover;border-radius:8px}
+.products{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.prod img{width:100%;height:125px;object-fit:cover;border-radius:8px}
+.prod h3{font-size:14px;margin:8px 0 4px}
+.muted{font-size:12px;color:#718077}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.price{font-weight:bold}
+.add{background:#effaf2;color:#087f45;border:1px solid #087f45;padding:7px 12px;border-radius:8px}
+.qty button{background:#087f45;color:white;border:0;border-radius:5px;padding:4px 9px}
+.overlay{display:none;position:fixed;inset:0;background:#0006;z-index:5}
+.drawer{background:white;position:absolute;right:0;top:0;height:100%;width:min(400px,95vw);padding:16px;overflow:auto}
+.line{padding:10px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between}
+@media(min-width:650px){
+.products{grid-template-columns:repeat(4,1fr)}
+.cats{grid-template-columns:repeat(5,1fr)}
+}
 </style>
 </head>
 <body>
 <header>
-<div class="logo">🛒 GharTak</div>
-हर जरूरत, घर तक!
-<input id="search" placeholder="सामान खोजें..." oninput="showProducts()">
-</header>
-<main>
-<h2>शॉप बाय कैटेगरी</h2>
-<div class="categories" id="categories"></div>
-<h2>सभी सामान</h2>
-<div class="products" id="products"></div>
-<div class="cart">
-<h2>🛒 आपका कार्ट: <span id="count">0</span></h2>
-<div id="cartItems"></div>
-<h3>कुल: ₹<span id="total">0</span></h3>
-<button onclick="alert('ऑर्डर सुविधा अभी सेटअप हो रही है')">ऑर्डर करें</button>
+<div class="head">
+<div class="logo">GharTak</div>
+<div>10–30 मिनट डिलीवरी</div>
+<input id="search" placeholder="सामान खोजें..." oninput="renderProducts()">
+<button class="btn" onclick="openCart()">🛒 <span id="count">0</span></button>
 </div>
+</header>
+
+<main>
+<section class="hero">
+<div>
+<h1>हर जरूरत, घर तक!</h1>
+<div>रोज़मर्रा का सामान आपके दरवाज़े पर।</div>
+</div>
+<img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=400" alt="सब्जियां">
+</section>
+
+<h2>कैटेगरी</h2>
+<div class="cats" id="cats"></div>
+<h2 id="heading">सभी सामान</h2>
+<div class="products" id="products"></div>
 </main>
+
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeCart()">
+<div class="drawer">
+<button onclick="closeCart()">बंद करें ✕</button>
+<h2>आपका कार्ट</h2>
+<div id="cart"></div>
+<h3>कुल ₹<span id="total">0</span></h3>
+<p>
+<label><input type="radio" name="pay" checked> Cash on Delivery</label>
+<label><input type="radio" name="pay"> Online</label>
+</p>
+<button class="btn" onclick="alert('डेमो: ऑर्डर सर्वर अभी कनेक्ट नहीं है')">ऑर्डर करें</button>
+</div>
+</div>
+
 <script>
-const base="https://images.unsplash.com/";
-const categories=[
-["फल","fruit","photo-1619566636858-adf3ef46400b"],
-["सब्जियां","veg","photo-1540420773420-3366772f4999"],
-["दूध और डेयरी","dairy","photo-1563636619-e9143da7973b"],
-["किराना","grocery","photo-1586201375761-83865001e31c"],
-["तेल और घी","oil","photo-1474979266404-7eaacbcd87c5"],
-["मसाले","spice","photo-1596040033229-a9821ebd058d"],
-["बिस्कुट","biscuit","photo-1558961363-fa8fdf82db35"],
-["कोल्ड ड्रिंक","drink","photo-1629203851122-3726ecdf080e"],
-["ब्रेड","bread","photo-1509440159596-0249088772ff"],
-["ड्राई फ्रूट्स","dry","photo-1508061253366-f7da158b6d46"],
-["पर्सनल केयर","care","photo-1608248543803-ba4f8c70ae0b"],
-["सफाई","clean","photo-1585421514738-01798e348b17"]
+const img=id=>'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w=450&q=80';
+
+const cats=[
+['फल','fruit','photo-1619566636858-adf3ef46400b','photo-1547514701-42782101795e'],
+['सब्जियां','veg','photo-1540420773420-3366772f4999','photo-1518977676601-b53f82aba655'],
+['दूध और डेयरी','dairy','photo-1563636619-e9143da7973b','photo-1488477181946-6428a0291777'],
+['किराना','grocery','photo-1586201375761-83865001e31c','photo-1627485937980-221c88ac04f9'],
+['तेल और घी','oil','photo-1474979266404-7eaacbcd87c5','photo-1608198093002-ad4e0054849d'],
+['मसाले','spice','photo-1596040033229-a9821ebd058d','photo-1615485500704-8e990f9900f5'],
+['बिस्कुट और स्नैक्स','snack','photo-1558961363-fa8fdf82db35','photo-1566478989037-eec170784d0b'],
+['ब्रेड और बेकरी','bakery','photo-1509440159596-0249088772ff','photo-1589367920969-ab8e050bbb04'],
+['कोल्ड ड्रिंक्स','drink','photo-1629203851122-3726ecdf080e','photo-1532634896-26909d0d4b6b'],
+['ड्राई फ्रूट्स','dry','photo-1508061253366-f7da158b6d46','photo-1563412885-139e4045b7a5'],
+['पर्सनल केयर','care','photo-1608248543803-ba4f8c70ae0b','photo-1608571423902-eed4a5ad8108'],
+['घर की सफाई','clean','photo-1585421514738-01798e348b17','photo-1563453392212-326f5e854473'],
+['पूजा सामग्री','puja','photo-1603006905003-be475563bc59','photo-1606293926075-69a00dbdde81'],
+['बेबी केयर','baby','photo-1515488042361-ee00e0ddd4e4','photo-1604917877934-07d8d248d396']
 ];
-const products=[
-["सेब","fruit",140,"1 kg","photo-1560806887-1e4cd0b6cbd6"],
-["केला","fruit",50,"1 dozen","photo-1571771894821-ce9b6c11b08e"],
-["संतरा","fruit",80,"1 kg","photo-1547514701-42782101795e"],
-["अंगूर","fruit",100,"500 g","photo-1537640538966-79f369143f8f"],
-["आलू","veg",30,"1 kg","photo-1518977676601-b53f82aba655"],
-["टमाटर","veg",40,"1 kg","photo-1546094096-0df4bcaaa337"],
-["प्याज","veg",35,"1 kg","photo-1518977676601-b53f82aba655"],
-["गाजर","veg",40,"500 g","photo-1445282768818-728615cc910a"],
-["दूध","dairy",30,"500 ml","photo-1563636619-e9143da7973b"],
-["दही","dairy",35,"400 g","photo-1488477181946-6428a0291777"],
-["पनीर","dairy",90,"200 g","photo-1631452180519-c014fe946bc7"],
-["चावल","grocery",320,"5 kg","photo-1586201375761-83865001e31c"],
-["आटा","grocery",260,"5 kg","photo-1627485937980-221c88ac04f9"],
-["चीनी","grocery",48,"1 kg","photo-1581441363689-1f3c3c414635"],
-["खाने का तेल","oil",145,"1 L","photo-1474979266404-7eaacbcd87c5"],
-["हल्दी","spice",35,"100 g","photo-1615485500704-8e990f9900f5"],
-["बिस्कुट","biscuit",30,"पैक","photo-1558961363-fa8fdf82db35"],
-["कुकीज","biscuit",50,"पैक","photo-1499636136210-6f4ee915583e"],
-["कोल्ड ड्रिंक","drink",40,"750 ml","photo-1629203851122-3726ecdf080e"],
-["सोडा ड्रिंक","drink",45,"750 ml","photo-1532634896-26909d0d4b6b"],
-["ब्रेड","bread",40,"पैक","photo-1509440159596-0249088772ff"],
-["बादाम","dry",180,"250 g","photo-1508061253366-f7da158b6d46"],
-["शैम्पू","care",120,"180 ml","photo-1608248543803-ba4f8c70ae0b"],
-["डिटर्जेंट","clean",110,"1 kg","photo-1585421514738-01798e348b17"]
+
+const p=[
+['सेब','fruit',140,'1 kg','photo-1560806887-1e4cd0b6cbd6'],
+['केला','fruit',50,'1 dozen','photo-1571771894821-ce9b6c11b08e'],
+['संतरा','fruit',80,'1 kg','photo-1547514701-42782101795e'],
+['अंगूर','fruit',100,'500 g','photo-1537640538966-79f369143f8f'],
+['आलू','veg',30,'1 kg','photo-1518977676601-b53f82aba655'],
+['प्याज','veg',35,'1 kg','photo-1518977676601-b53f82aba655'],
+['टमाटर','veg',40,'1 kg','photo-1546094096-0df4bcaaa337'],
+['गाजर','veg',40,'500 g','photo-1445282768818-728615cc910a'],
+['दूध','dairy',30,'500 ml','photo-1563636619-e9143da7973b'],
+['दही','dairy',35,'400 g','photo-1488477181946-6428a0291777'],
+['पनीर','dairy',90,'200 g','photo-1631452180519-c014fe946bc7'],
+['चावल','grocery',320,'5 kg','photo-1586201375761-83865001e31c'],
+['आटा','grocery',260,'5 kg','photo-1627485937980-221c88aba9f0'],
+['दाल','grocery',120,'1 kg','photo-1515543904379-3d7577557c69'],
+['खाने का तेल','oil',145,'1 L','photo-1474979266404-7eaacbcd87c5'],
+['देसी घी','oil',280,'500 ml','photo-1608198093002-ad4e0054849d'],
+['हल्दी पाउडर','spice',35,'100 g','photo-1615485500704-8e990f9900f5'],
+['लाल मिर्च','spice',45,'100 g','photo-1596040033229-a9821ebd058d'],
+['पारले-G बिस्कुट','snack',10,'पैक','photo-1558961363-fa8fdf82db35'],
+['क्रीम बिस्कुट','snack',30,'पैक','photo-1499636136210-6f4ee915583e'],
+['चिप्स','snack',20,'पैक','photo-1566478989037-eec170784d0b'],
+['नमकीन','snack',35,'पैक','photo-1601050690597-df0568f70950'],
+['ब्रेड','bakery',40,'पैक','photo-1509440159596-0249088772ff'],
+['बन','bakery',30,'पैक','photo-1589367920969-ab8e050bbb04'],
+['रस्क','bakery',45,'पैक','photo-1608198093002-ad4e0054849d'],
+['कोला ड्रिंक','drink',40,'750 ml','photo-1629203851122-3726ecdf080e'],
+['लेमन ड्रिंक','drink',40,'750 ml','photo-1532634896-26909d0d4b6b'],
+['बादाम','dry',180,'250 g','photo-1508061253366-f7da158b6d46'],
+['काजू','dry',220,'250 g','photo-1563412885-139e4045b7a5'],
+['शैम्पू','care',120,'180 ml','photo-1608248543803-ba4f8c70ae0b'],
+['साबुन','care',35,'पैक','photo-1608571423902-eed4a5ad8108'],
+['फ्लोर क्लीनर','clean',110,'1 L','photo-1585421514738-01798e348b17'],
+['डिटर्जेंट','clean',110,'1 kg','photo-1563453392212-326f5e854473'],
+['अगरबत्ती','puja',35,'पैक','photo-1603006905003-be475563bc59'],
+['कपूर','puja',45,'पैक','photo-1606293926075-69a00dbdde81'],
+['दीया','puja',25,'पैक','photo-1606293926075-69a00dbdde81'],
+['बेबी वाइप्स','baby',90,'पैक','photo-1515488042361-ee00e0ddd4e4'],
+['बेबी साबुन','baby',65,'पैक','photo-1604917877934-07d8d248d396']
 ];
-let active="all",cart={};
-function photo(id){return base+id+"?auto=format&fit=crop&w=450&q=80"}
-function showCategories(){
-document.getElementById("categories").innerHTML=categories.map(c=>
-`<div class="cat" onclick="active='${c[1]}';showProducts()">
-<img src="${photo(c[2])}"><p>${c[0]}</p></div>`).join("");
+
+let active='all',cart={};
+
+function renderCats(){
+document.getElementById('cats').innerHTML=cats.map(c=>
+`<div class="cat ${active===c[1]?'active':''}" onclick="active='${c[1]}';render()">
+<div class="pics">
+<img src="${img(c[2])}" alt="${c[0]}">
+<img src="${img(c[3])}" alt="${c[0]}">
+</div><div style="padding:6px 0">${c[0]}</div></div>`).join('');
 }
-function showProducts(){
-let q=document.getElementById("search").value.toLowerCase();
-let list=products.filter(p=>(active==="all"||p[1]===active)&&p[0].toLowerCase().includes(q));
-document.getElementById("products").innerHTML=list.map(p=>{
-let i=products.indexOf(p);
-return `<div class="product">
-<img src="${photo(p[4])}" alt="${p[0]}">
-<h3>${p[0]}</h3><p>${p[3]}</p>
-<div class="price">₹${p[2]}</div>
-<button onclick="add(${i})">ADD</button>
-</div>`}).join("");
+
+function renderProducts(){
+let q=document.getElementById('search').value.toLowerCase();
+let list=p.filter(x=>(active==='all'||x[1]===active)&&x[0].toLowerCase().includes(q));
+document.getElementById('heading').textContent=active==='all'?'सभी सामान':cats.find(c=>c[1]===active)[0]+' के सामान';
+document.getElementById('products').innerHTML=list.length?list.map(x=>{
+let i=p.indexOf(x),n=cart[i]||0;
+return `<div class="prod">
+<img src="${img(x[4])}" alt="${x[0]}">
+<h3>${x[0]}</h3><div class="muted">${x[3]}</div>
+<div class="row"><span class="price">₹${x[2]}</span>
+${n?`<span class="qty"><button onclick="change(${i},-1)">−</button> ${n} <button onclick="change(${i},1)">+</button></span>`:`<button class="add" onclick="change(${i},1)">ADD</button>`}
+</div></div>`}).join(''):'<p>इस कैटेगरी में सामान नहीं है।</p>';
 }
-function add(i){
-cart[i]=(cart[i]||0)+1;
-let count=Object.values(cart).reduce((a,b)=>a+b,0);
-let total=Object.keys(cart).reduce((a,k)=>a+cart[k]*products[k][2],0);
-document.getElementById("count").innerText=count;
-document.getElementById("total").innerText=total;
-document.getElementById("cartItems").innerHTML=Object.keys(cart).map(k=>
-products[k][0]+" × "+cart[k]).join("<br>");
+
+function render(){
+renderCats();renderProducts();
+document.getElementById('count').textContent=Object.values(cart).reduce((a,b)=>a+b,0);
 }
-showCategories();showProducts();
+
+function change(i,d){
+cart[i]=(cart[i]||0)+d;
+if(cart[i]<=0)delete cart[i];
+render();
+}
+
+function openCart(){
+document.getElementById('overlay').style.display='block';
+let ks=Object.keys(cart);
+document.getElementById('cart').innerHTML=ks.length?ks.map(k=>
+`<div class="line">${p[k][0]} × ${cart[k]} <b>₹${p[k][2]*cart[k]}</b></div>`).join(''):'कार्ट खाली है';
+document.getElementById('total').textContent=ks.reduce((s,k)=>s+p[k][2]*cart[k],0);
+}
+
+function closeCart(){
+document.getElementById('overlay').style.display='none';
+}
+
+render();
 </script>
 </body>
 </html>
