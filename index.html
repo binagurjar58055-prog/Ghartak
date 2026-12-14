@@ -3,210 +3,280 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#087f45">
-<title>GharTak - हर जरूरत, घर तक!</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GharTak - Jaipur</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f5f7f5;font-family:Arial;color:#17251d}
-header{position:sticky;top:0;background:white;padding:12px;z-index:3;box-shadow:0 2px 8px #0001}
-.head,main{max-width:1050px;margin:auto}
-.head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.logo{font-size:24px;font-weight:bold;color:#087f45}
-input{padding:12px;border:1px solid #ddd;border-radius:10px;flex:1;min-width:130px}
-.btn{background:#087f45;color:white;border:0;border-radius:9px;padding:11px}
-main{padding:14px}
-.hero{padding:20px;border-radius:16px;background:#e5f5e9;display:flex;justify-content:space-between;align-items:center}
-.hero h1{margin:0 0 8px}
-.hero img{width:100px;height:85px;object-fit:cover;border-radius:10px}
-h2{font-size:19px;margin:22px 0 12px}
-.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
-.cat,.prod{background:white;border:1px solid #e7ece8;border-radius:12px;padding:8px;text-align:center}
-.cat{cursor:pointer;font-size:12px;font-weight:bold}
-.cat.active{outline:2px solid #087f45}
-.pics{display:flex;gap:4px}
-.pics img{width:50%;height:65px;object-fit:cover;border-radius:8px}
-.products{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.prod img{width:100%;height:125px;object-fit:cover;border-radius:8px}
-.prod h3{font-size:14px;margin:8px 0 4px}
-.muted{font-size:12px;color:#718077}
-.row{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
-.price{font-weight:bold}
-.add{background:#effaf2;color:#087f45;border:1px solid #087f45;padding:7px 12px;border-radius:8px}
-.qty button{background:#087f45;color:white;border:0;border-radius:5px;padding:4px 9px}
-.overlay{display:none;position:fixed;inset:0;background:#0006;z-index:5}
-.drawer{background:white;position:absolute;right:0;top:0;height:100%;width:min(400px,95vw);padding:16px;overflow:auto}
-.line{padding:10px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between}
-@media(min-width:650px){
-.products{grid-template-columns:repeat(4,1fr)}
-.cats{grid-template-columns:repeat(5,1fr)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f4f6f8;color:#222}
+header{background:#fff;padding:14px 5%;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px #ddd}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{font-size:27px;font-weight:900;color:#16833b}
+.logo span{color:#f28b19}
+.location{font-size:13px;color:#555}
+.location b{display:block;color:#222;font-size:15px;margin-top:4px}
+.search{flex:1;min-width:180px;max-width:500px;padding:12px;border:1px solid #ddd;border-radius:9px;background:#f5f5f5}
+.header-btn{border:0;background:#16833b;color:white;padding:11px 15px;border-radius:8px;cursor:pointer}
+main{max-width:1250px;margin:auto;padding:18px}
+.delivery{background:#e7f6eb;padding:12px;border-radius:9px;color:#176b35;margin-bottom:17px;font-size:14px}
+.banner{background:linear-gradient(110deg,#123e28,#299c53);border-radius:16px;padding:28px;color:white;display:flex;align-items:center;justify-content:space-between;min-height:175px;overflow:hidden}
+.banner h1{font-size:30px;margin-bottom:9px}
+.banner p{font-size:15px;line-height:1.5}
+.banner img{width:155px;height:130px;object-fit:contain}
+.section{margin-top:25px}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+.section h2{font-size:21px}
+.categories{display:grid;grid-template-columns:repeat(6,1fr);gap:13px}
+.category{background:white;border-radius:12px;padding:13px 5px;text-align:center;cursor:pointer;border:1px solid #eee}
+.category img{width:70px;height:65px;object-fit:contain}
+.category p{font-size:13px;margin-top:7px;font-weight:600}
+.products{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.product{background:white;border:1px solid #eee;border-radius:12px;padding:12px;position:relative}
+.product img{width:100%;height:135px;object-fit:contain}
+.product h3{font-size:14px;margin:9px 0;min-height:34px}
+.price{font-weight:bold;font-size:17px;color:#222}
+.unit{font-size:12px;color:#777;margin-top:5px}
+.add{background:#e8f5eb;color:#16833b;border:1px solid #16833b;border-radius:7px;padding:8px 17px;font-weight:bold;cursor:pointer}
+.product-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.nav{display:flex;justify-content:space-around;background:white;padding:13px;position:sticky;bottom:0;border-top:1px solid #ddd}
+.nav button{border:0;background:none;font-size:13px;cursor:pointer;color:#333}
+#cartCount{background:#f28b19;color:white;border-radius:20px;padding:2px 7px}
+.panel{display:none;background:white;padding:20px;border-radius:12px;margin-top:20px}
+.panel input,.panel select{padding:11px;border:1px solid #ccc;border-radius:7px;margin:6px 0;width:100%}
+.panel button{padding:10px 15px;background:#16833b;color:white;border:0;border-radius:7px;margin-top:8px;cursor:pointer}
+.cart-row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eee}
+footer{text-align:center;padding:25px;color:#777;font-size:13px}
+@media(max-width:800px){
+.categories{grid-template-columns:repeat(3,1fr)}
+.products{grid-template-columns:repeat(2,1fr)}
+.banner h1{font-size:23px}
+.banner img{width:100px}
+}
+@media(max-width:400px){
+main{padding:12px}
+header{padding:12px}
+.logo{font-size:23px}
+.product img{height:110px}
 }
 </style>
 </head>
+
 <body>
+
 <header>
-<div class="head">
-<div class="logo">GharTak</div>
-<div>10–30 मिनट डिलीवरी</div>
-<input id="search" placeholder="सामान खोजें..." oninput="renderProducts()">
-<button class="btn" onclick="openCart()">🛒 <span id="count">0</span></button>
-</div>
+ <div class="top">
+  <div>
+   <div class="logo">Ghar<span>Tak</span></div>
+   <div class="location">आपकी लोकेशन <b>Jaipur, Rajasthan ▼</b></div>
+  </div>
+  <input class="search" id="search" placeholder="यहाँ सामान खोजें..." oninput="searchProducts()">
+  <button class="header-btn" onclick="showPanel('cartPanel')">🛒 Cart <span id="cartCount">0</span></button>
+ </div>
 </header>
 
 <main>
-<section class="hero">
-<div>
-<h1>हर जरूरत, घर तक!</h1>
-<div>रोज़मर्रा का सामान आपके दरवाज़े पर।</div>
-</div>
-<img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=400" alt="सब्जियां">
-</section>
+ <div class="delivery">📍 Jaipur में अपने आसपास की दुकानों से सामान ऑर्डर करें</div>
 
-<h2>कैटेगरी</h2>
-<div class="cats" id="cats"></div>
-<h2 id="heading">सभी सामान</h2>
-<div class="products" id="products"></div>
+ <section class="banner">
+  <div>
+   <h1>GharTak पर आपका स्वागत है!</h1>
+   <p>रोजमर्रा का सामान अब आपके घर के पास की दुकानों से।<br>आसान ऑर्डर, भरोसेमंद दुकानें।</p>
+  </div>
+  <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=300" alt="Grocery">
+ </section>
+
+ <section class="section">
+  <div class="section-head"><h2>Shop by Category</h2></div>
+  <div class="categories">
+   <div class="category" onclick="filterCategory('Grocery')"><img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=150"><p>किराना</p></div>
+   <div class="category" onclick="filterCategory('Fruits')"><img src="https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=150"><p>फल</p></div>
+   <div class="category" onclick="filterCategory('Vegetables')"><img src="https://images.unsplash.com/photo-1540420773420-3366772f4999?w=150"><p>सब्जियाँ</p></div>
+   <div class="category" onclick="filterCategory('Dairy')"><img src="https://images.unsplash.com/photo-1550583724-b2692b85b150?w=150"><p>डेयरी</p></div>
+   <div class="category" onclick="filterCategory('Snacks')"><img src="https://images.unsplash.com/photo-1621939514649-280e2aa2f3f9?w=150"><p>स्नैक्स</p></div>
+   <div class="category" onclick="filterCategory('Personal Care')"><img src="https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=150"><p>पर्सनल केयर</p></div>
+  </div>
+ </section>
+
+ <section class="section">
+  <div class="section-head"><h2 id="productHeading">आपके लिए सामान</h2><button class="add" onclick="filterCategory('All')">सभी देखें</button></div>
+  <div class="products" id="products"></div>
+ </section>
+
+ <section class="panel" id="cartPanel">
+  <h2>🛒 आपका Cart</h2>
+  <div id="cartItems"></div>
+  <h3 id="total" style="margin-top:15px">कुल: ₹0</h3>
+  <button onclick="placeOrder()">ऑर्डर करें</button>
+  <button onclick="showPanel('')">वापस जाएँ</button>
+ </section>
+
+ <section class="panel" id="sellerPanel">
+  <h2>🏪 Seller Dashboard</h2>
+  <p style="margin:10px 0;color:#666">अपनी दुकान का सामान जोड़ें</p>
+  <input id="sellerName" placeholder="प्रोडक्ट का नाम">
+  <input id="sellerPrice" type="number" placeholder="कीमत ₹">
+  <input id="sellerImage" placeholder="प्रोडक्ट फोटो का URL">
+  <select id="sellerCategory">
+   <option value="Grocery">किराना</option>
+   <option value="Fruits">फल</option>
+   <option value="Vegetables">सब्जियाँ</option>
+   <option value="Dairy">डेयरी</option>
+   <option value="Snacks">स्नैक्स</option>
+   <option value="Personal Care">पर्सनल केयर</option>
+  </select>
+  <button onclick="addSellerProduct()">प्रोडक्ट जोड़ें</button>
+  <h3 style="margin-top:20px">आपके प्रोडक्ट</h3>
+  <div id="sellerProducts"></div>
+ </section>
+
+ <section class="panel" id="ordersPanel">
+  <h2>📦 मेरे ऑर्डर</h2>
+  <div id="ordersList">अभी कोई ऑर्डर नहीं है।</div>
+ </section>
 </main>
 
-<div class="overlay" id="overlay" onclick="if(event.target===this)closeCart()">
-<div class="drawer">
-<button onclick="closeCart()">बंद करें ✕</button>
-<h2>आपका कार्ट</h2>
-<div id="cart"></div>
-<h3>कुल ₹<span id="total">0</span></h3>
-<p>
-<label><input type="radio" name="pay" checked> Cash on Delivery</label>
-<label><input type="radio" name="pay"> Online</label>
-</p>
-<button class="btn" onclick="alert('डेमो: ऑर्डर सर्वर अभी कनेक्ट नहीं है')">ऑर्डर करें</button>
+<div class="nav">
+ <button onclick="showPanel('')">🏠<br>Home</button>
+ <button onclick="showPanel('cartPanel')">🛒<br>Cart</button>
+ <button onclick="showPanel('ordersPanel')">📦<br>Orders</button>
+ <button onclick="showPanel('sellerPanel')">🏪<br>Seller</button>
 </div>
-</div>
+
+<footer>© 2026 GharTak | Jaipur</footer>
 
 <script>
-const img=id=>id.startsWith('http')?id:'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w=450&q=80';
-
-const cats=[
-['फल','fruit','photo-1619566636858-adf3ef46400b','photo-1547514701-42782101795e'],
-['सब्जियां','veg','photo-1540420773420-3366772f4999','photo-1518977676601-b53f82aba655'],
-['दूध और डेयरी','dairy','photo-1563636619-e9143da7973b','photo-1488477181946-6428a0291777'],
-['किराना','grocery','photo-1586201375761-83865001e31c','photo-1627485937980-221c88ac04f9'],
-['तेल और घी','oil','photo-1474979266404-7eaacbcd87c5','photo-1608198093002-ad4e0054849d'],
-['मसाले','spice','photo-1596040033229-a9821ebd058d','photo-1615485500704-8e990f9900f5'],
-['बिस्कुट और स्नैक्स','snack','photo-1558961363-fa8fdf82db35','photo-1566478989037-eec170784d0b'],
-['ब्रेड और बेकरी','bakery','photo-1509440159596-0249088772ff','photo-1589367920969-ab8e050bbb04'],
-['कोल्ड ड्रिंक्स','drink','photo-1629203851122-3726ecdf080e','photo-1532634896-26909d0d4b6b'],
-['ड्राई फ्रूट्स','dry','photo-1508061253366-f7da158b6d46','photo-1563412885-139e4045b7a5'],
-['पर्सनल केयर','care','photo-1608248543803-ba4f8c70ae0b','photo-1608571423902-eed4a5ad8108'],
-['घर की सफाई','clean','photo-1585421514738-01798e348b17','photo-1563453392212-326f5e854473'],
-['पूजा सामग्री','puja','photo-1603006905003-be475563bc59','photo-1606293926075-69a00dbdde81'],
-['बेबी केयर','baby','photo-1515488042361-ee00e0ddd4e4','photo-1604917877934-07d8d248d396']
+const productsData=[
+ {id:1,name:"ताजा टमाटर",price:30,unit:"500 ग्राम",category:"Vegetables",image:"https://images.unsplash.com/photo-1546094096-0df4bcaaa337?w=300"},
+ {id:2,name:"ताजा सेब",price:120,unit:"1 किलो",category:"Fruits",image:"https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=300"},
+ {id:3,name:"दूध",price:30,unit:"500 ml",category:"Dairy",image:"https://images.unsplash.com/photo-1550583724-b2692b85b150?w=300"},
+ {id:4,name:"आलू",price:25,unit:"1 किलो",category:"Vegetables",image:"https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=300"},
+ {id:5,name:"केला",price:50,unit:"1 दर्जन",category:"Fruits",image:"https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=300"},
+ {id:6,name:"ब्रेड",price:40,unit:"1 पैकेट",category:"Grocery",image:"https://images.unsplash.com/photo-1509440159596-0249088772ff?w=300"},
+ {id:7,name:"बिस्कुट",price:20,unit:"1 पैकेट",category:"Snacks",image:"https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=300"},
+ {id:8,name:"हरी सब्जियाँ",price:35,unit:"500 ग्राम",category:"Vegetables",image:"https://images.unsplash.com/photo-1566385101042-1a0aa0c1268c?w=300"},
+ {id:9,name:"संतरा",price:70,unit:"1 किलो",category:"Fruits",image:"https://images.unsplash.com/photo-1547514701-42782101795e?w=300"},
+ {id:10,name:"किराना सामान",price:90,unit:"1 पैकेट",category:"Grocery",image:"https://images.unsplash.com/photo-1604719312566-8912e9c8a213?w=300"}
 ];
 
-const p=[
-['सेब','fruit',140,'1 kg','photo-1560806887-1e4cd0b6cbd6'],
-['केला','fruit',50,'1 dozen','photo-1571771894821-ce9b6c11b08e'],
-['संतरा','fruit',80,'1 kg','photo-1547514701-42782101795e'],
-['अंगूर','fruit',100,'500 g','photo-1537640538966-79f369143f8f'],
-['आलू','veg',30,'1 kg','photo-1518977676601-b53f82aba655'],
-['प्याज','veg',35,'1 kg','photo-1518977676601-b53f82aba655'],
-['टमाटर','veg',40,'1 kg','photo-1546094096-0df4bcaaa337'],
-['गाजर','veg',40,'500 g','photo-1445282768818-728615cc910a'],
-['दूध','dairy',30,'500 ml','photo-1563636619-e9143da7973b'],
-['दही','dairy',35,'400 g','photo-1488477181946-6428a0291777'],
-['पनीर','dairy',90,'200 g','photo-1631452180519-c014fe946bc7'],
-['चावल','grocery',320,'5 kg','photo-1586201375761-83865001e31c'],
-['आटा','grocery',260,'5 kg','photo-1627485937980-221c88aba9f0'],
-['दाल','grocery',120,'1 kg','photo-1515543904379-3d7577557c69'],
+let cart=[];
+let orders=[];
+let currentCategory="All";
 
-['सरसों तेल','oil',145,'1 L','photo-1474979266404-7eaacbcd87c5'],
-['कृष्णा घी','oil',280,'500 ml','photo-1608198093002-ad4e0054849d'],
-
-['हल्दी पाउडर','spice',35,'100 g','photo-1615485500704-8e990f9900f5'],
-['लाल मिर्च','spice',45,'100 g','photo-1596040033229-a9821ebd058d'],
-
-['पारले-G बिस्कुट','snack',10,'पैक','photo-1558961363-fa8fdf82db35'],
-['क्रीम बिस्कुट','snack',30,'पैक','photo-1499636136210-6f4ee915583e'],
-['चिप्स','snack',20,'पैक','photo-1566478989037-eec170784d0b'],
-['नमकीन','snack',35,'पैक','photo-1601050690597-df0568f70950'],
-
-['ब्रेड','bakery',40,'पैक','photo-1509440159596-0249088772ff'],
-['बन','bakery',30,'पैक','photo-1589367920969-ab8e050bbb04'],
-['टोस्ट','bakery',45,'पैक','photo-1608198093002-ad4e0054849d'],
-['रस्क','bakery',45,'पैक','photo-1608198093002-ad4e0054849d'],
-
-['कोला ड्रिंक','drink',40,'750 ml','photo-1629203851122-3726ecdf080e'],
-['लेमन ड्रिंक','drink',40,'750 ml','photo-1532634896-26909d0d4b6b'],
-['माउंटेन ड्यू','drink',40,'750 ml','photo-1629203851122-3726ecdf080e'],
-
-['बादाम','dry',180,'250 g','photo-1508061253366-f7da158b6d46'],
-['काजू','dry',220,'250 g','photo-1563412885-139e4045b7a5'],
-['किशमिश','dry',120,'250 g','photo-1508061253366-f7da158b6d46'],
-['पिस्ता','dry',250,'250 g','photo-1563412885-139e4045b7a5'],
-['अखरोट','dry',200,'250 g','photo-1508061253366-f7da158b6d46'],
-
-['शैम्पू','care',120,'180 ml','photo-1608248543803-ba4f8c70ae0b'],
-['साबुन','care',35,'पैक','photo-1608571423902-eed4a5ad8108'],
-['फ्लोर क्लीनर','clean',110,'1 L','photo-1585421514738-01798e348b17'],
-['डिटर्जेंट','clean',110,'1 kg','photo-1563453392212-326f5e854473'],
-['अगरबत्ती','puja',35,'पैक','photo-1603006905003-be475563bc59'],
-['कपूर','puja',45,'पैक','photo-1606293926075-69a00dbdde81'],
-['दीया','puja',25,'पैक','photo-1606293926075-69a00dbdde81'],
-['बेबी वाइप्स','baby',90,'पैक','photo-1515488042361-ee00e0ddd4e4'],
-['बेबी साबुन','baby',65,'पैक','photo-1604917877934-07d8d248d396']
-];
-
-let active='all',cart={};
-
-function renderCats(){
-document.getElementById('cats').innerHTML=cats.map(c=>
-`<div class="cat ${active===c[1]?'active':''}" onclick="active='${c[1]}';render()">
-<div class="pics">
-<img src="${img(c[2])}" alt="${c[0]}">
-<img src="${img(c[3])}" alt="${c[0]}">
-</div><div style="padding:6px 0">${c[0]}</div></div>`).join('');
+function renderProducts(list=productsData){
+ const area=document.getElementById("products");
+ area.innerHTML="";
+ list.forEach(p=>{
+  area.innerHTML+=`
+   <div class="product">
+    <img src="${p.image}" alt="${p.name}">
+    <h3>${p.name}</h3>
+    <div class="price">₹${p.price}</div>
+    <div class="unit">${p.unit||""}</div>
+    <div class="product-bottom">
+     <small>${p.category}</small>
+     <button class="add" onclick="addToCart(${p.id})">ADD +</button>
+    </div>
+   </div>`;
+ });
 }
 
-function renderProducts(){
-let q=document.getElementById('search').value.toLowerCase();
-let list=p.filter(x=>(active==='all'||x[1]===active)&&x[0].toLowerCase().includes(q));
-document.getElementById('heading').textContent=active==='all'?'सभी सामान':cats.find(c=>c[1]===active)[0]+' के सामान';
-document.getElementById('products').innerHTML=list.length?list.map(x=>{
-let i=p.indexOf(x),n=cart[i]||0;
-return `<div class="prod">
-<img src="${img(x[4])}" alt="${x[0]}">
-<h3>${x[0]}</h3><div class="muted">${x[3]}</div>
-<div class="row"><span class="price">₹${x[2]}</span>
-${n?`<span class="qty"><button onclick="change(${i},-1)">−</button> ${n} <button onclick="change(${i},1)">+</button></span>`:`<button class="add" onclick="change(${i},1)">ADD</button>`}
-</div></div>`}).join(''):'<p>इस कैटेगरी में सामान नहीं है।</p>';
+function addToCart(id){
+ const p=productsData.find(x=>x.id===id);
+ if(!p)return;
+ const item=cart.find(x=>x.id===id);
+ if(item)item.qty++;
+ else cart.push({...p,qty:1});
+ updateCart();
 }
 
-function render(){
-renderCats();renderProducts();
-document.getElementById('count').textContent=Object.values(cart).reduce((a,b)=>a+b,0);
+function updateCart(){
+ document.getElementById("cartCount").innerText=cart.reduce((s,p)=>s+p.qty,0);
+ let total=0;
+ document.getElementById("cartItems").innerHTML=cart.map(p=>{
+  total+=p.price*p.qty;
+  return `<div class="cart-row">
+   <span>${p.name} × ${p.qty}</span>
+   <b>₹${p.price*p.qty}</b>
+   <button onclick="removeCart(${p.id})">✕</button>
+  </div>`;
+ }).join("")||"आपका Cart खाली है।";
+ document.getElementById("total").innerText="कुल: ₹"+total;
 }
 
-function change(i,d){
-cart[i]=(cart[i]||0)+d;
-if(cart[i]<=0)delete cart[i];
-render();
+function removeCart(id){
+ cart=cart.filter(p=>p.id!==id);
+ updateCart();
 }
 
-function openCart(){
-document.getElementById('overlay').style.display='block';
-let ks=Object.keys(cart);
-document.getElementById('cart').innerHTML=ks.length?ks.map(k=>
-`<div class="line">${p[k][0]} × ${cart[k]} <b>₹${p[k][2]*cart[k]}</b></div>`).join(''):'कार्ट खाली है';
-document.getElementById('total').textContent=ks.reduce((s,k)=>s+p[k][2]*cart[k],0);
+function searchProducts(){
+ const q=document.getElementById("search").value.toLowerCase();
+ renderProducts(productsData.filter(p=>p.name.toLowerCase().includes(q)));
 }
 
-function closeCart(){
-document.getElementById('overlay').style.display='none';
+function filterCategory(category){
+ currentCategory=category;
+ document.getElementById("productHeading").innerText=category==="All"?"आपके लिए सामान":category+" के प्रोडक्ट";
+ renderProducts(category==="All"?productsData:productsData.filter(p=>p.category===category));
+ window.scrollTo({top:300,behavior:"smooth"});
 }
 
-render();
+function showPanel(id){
+ document.querySelectorAll(".panel").forEach(p=>p.style.display="none");
+ if(id)document.getElementById(id).style.display="block";
+ if(id==="cartPanel")updateCart();
+ if(id==="sellerPanel")renderSellerProducts();
+ if(id==="ordersPanel")renderOrders();
+}
+
+function addSellerProduct(){
+ const name=document.getElementById("sellerName").value.trim();
+ const price=Number(document.getElementById("sellerPrice").value);
+ const image=document.getElementById("sellerImage").value.trim();
+ const category=document.getElementById("sellerCategory").value;
+ if(!name||price<=0){alert("प्रोडक्ट का नाम और सही कीमत भरें");return}
+ productsData.unshift({
+  id:Date.now(),name,price,unit:"",category,
+  image:image||"https://images.unsplash.com/photo-1542838132-92c53300491e?w=300"
+ });
+ document.getElementById("sellerName").value="";
+ document.getElementById("sellerPrice").value="";
+ document.getElementById("sellerImage").value="";
+ renderProducts();
+ renderSellerProducts();
+ alert("प्रोडक्ट जोड़ दिया गया");
+}
+
+function renderSellerProducts(){
+ document.getElementById("sellerProducts").innerHTML=productsData.map(p=>
+ `<div class="cart-row"><span>${p.name} - ₹${p.price}</span><button onclick="deleteProduct(${p.id})">हटाएँ</button></div>`
+ ).join("");
+}
+
+function deleteProduct(id){
+ const i=productsData.findIndex(p=>p.id===id);
+ if(i>=0)productsData.splice(i,1);
+ renderProducts();
+ renderSellerProducts();
+}
+
+function placeOrder(){
+ if(!cart.length){alert("पहले Cart में सामान जोड़ें");return}
+ const order={id:Date.now(),items:cart.map(p=>({...p})),status:"ऑर्डर मिला"};
+ orders.unshift(order);
+ cart=[];
+ updateCart();
+ alert("आपका डेमो ऑर्डर बन गया!");
+ showPanel("ordersPanel");
+}
+
+function renderOrders(){
+ document.getElementById("ordersList").innerHTML=orders.map(o=>
+ `<div class="cart-row"><span>ऑर्डर #${String(o.id).slice(-6)}<br>${o.items.map(p=>p.name+" × "+p.qty).join(", ")}</span><b>${o.status}</b></div>`
+ ).join("")||"अभी कोई ऑर्डर नहीं है।";
+}
+
+renderProducts();
+updateCart();
 </script>
 </body>
 </html>
-```
-
-**नोट:** फोटो लिंक सामान्य उत्पाद तस्वीरों के हैं; कृष्णा घी के असली डिब्बे और Due की ब्रांड वाली बोतल की तस्वीर अभी सत्यापित नहीं है।
