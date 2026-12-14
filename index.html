@@ -3,196 +3,258 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#16a34a">
 <link rel="manifest" href="manifest.json">
 <title>GharTak - हर जरूरत, घर तक!</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f4f7f4;font-family:Arial;color:#222}
-header{background:#16a34a;color:white;padding:18px;text-align:center}
-header h1{margin:0}
-.container{max-width:650px;margin:auto;padding:14px}
-.card,.product{background:white;padding:15px;margin:12px 0;border-radius:13px;box-shadow:0 2px 8px #0001}
-.products{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.product{text-align:center;margin:0}
-.emoji{font-size:38px}
-.price{color:#16803d;font-weight:bold}
-button{background:#16a34a;color:white;border:0;padding:11px;border-radius:8px;cursor:pointer}
-.product button{width:100%;margin-top:8px}
-input,select{width:100%;padding:11px;margin:7px 0;border:1px solid #ccc;border-radius:7px}
-.nav{display:flex;gap:8px}
-.nav button{flex:1}
-.hidden{display:none}
-.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #ddd}
-.item button{padding:7px 10px}
-.total{font-size:20px;font-weight:bold;color:#16803d}
+body{margin:0;background:#f5f7f5;color:#202820;font-family:Arial,sans-serif}
+header{background:#fff;padding:13px 15px;position:sticky;top:0;z-index:5;box-shadow:0 2px 8px #0001}
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:bold;color:#159447}
+.location{font-size:12px;color:#555;margin-top:5px}
+.search{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;margin-top:12px;background:#f6f6f6}
+main{max-width:850px;margin:auto;padding:12px}
+.banner{background:linear-gradient(110deg,#126d35,#29b45c);color:white;border-radius:15px;padding:20px;margin:8px 0 18px}
+.banner h2{margin:0 0 8px;font-size:23px}
+.banner p{margin:0}
+.heading{font-size:19px;margin:20px 0 12px}
+.categories{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.category{background:white;border-radius:12px;padding:7px 5px;text-align:center;border:1px solid #eee;cursor:pointer}
+.category img{width:100%;height:75px;object-fit:cover;border-radius:9px}
+.category span{display:block;font-size:12px;font-weight:bold;margin:7px 0 3px}
+.products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.product{background:white;border:1px solid #eee;border-radius:13px;padding:9px;min-width:0}
+.product img{width:100%;height:125px;object-fit:cover;border-radius:9px}
+.product h3{font-size:14px;margin:9px 0}
+.product .price{color:#16823c;font-weight:bold;font-size:16px}
+.product select{width:100%;padding:9px;border:1px solid #ddd;border-radius:7px;background:white}
+.product button,.mainbtn{width:100%;border:0;background:#159447;color:white;border-radius:8px;padding:11px;margin-top:8px;font-weight:bold}
+.cartbar{position:sticky;bottom:10px;background:#159447;color:white;padding:14px;border-radius:12px;margin-top:18px;display:flex;justify-content:space-between;align-items:center}
+.cartbar button{background:white;color:#159447;border:0;border-radius:7px;padding:10px;font-weight:bold}
+.card{background:white;padding:16px;border-radius:12px;margin:12px 0}
+.hidden{display:none!important}
+.item{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #eee;padding:12px 0;font-size:14px}
+.item button{padding:5px 10px;border:0;border-radius:5px;background:#159447;color:white}
+input,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8px}
+.total{font-size:20px;font-weight:bold;color:#159447}
+footer{text-align:center;color:#777;padding:25px;font-size:12px}
+@media(min-width:600px){
+.categories{grid-template-columns:repeat(7,1fr)}
+.products{grid-template-columns:repeat(4,1fr)}
+}
 </style>
 </head>
 <body>
 
 <header>
-<h1>🏠 GharTak</h1>
-<p>हर जरूरत, घर तक!</p>
+<div class="top">
+<div>
+<div class="logo">🏠 GharTak</div>
+<div class="location">📍 आपके घर तक डिलीवरी</div>
+</div>
+<button onclick="openCart()">🛒 <span id="count">0</span></button>
+</div>
+<input class="search" id="search" placeholder="🔍 सामान खोजें जैसे दूध, आटा, फल..." oninput="renderProducts()">
 </header>
 
-<div class="container">
-<div class="card">
-<h3>नमस्ते! GharTak में आपका स्वागत है 🛍️</h3>
-<div class="nav">
-<button onclick="show('shop')">सामान खरीदें</button>
-<button onclick="show('cart')">🛒 Cart (<span id="count">0</span>)</button>
-</div>
+<main>
+<div id="home">
+<div class="banner">
+<h2>हर जरूरत, घर तक! 🛍️</h2>
+<p>ताजा सामान और रोजमर्रा की जरूरतें अब आपके घर पर।</p>
+<p style="margin-top:12px;font-weight:bold">GharTak - आपकी अपनी दुकान</p>
 </div>
 
-<section id="shop">
-<h2>सामान की कैटेगरी</h2>
-<select id="category" onchange="renderProducts()">
-<option value="all">सभी सामान</option>
-<option value="किराना">किराना</option>
-<option value="फल">फल</option>
-<option value="सब्जी">सब्जी</option>
-<option value="दूध">दूध और डेयरी</option>
-</select>
+<h2 class="heading">🛍️ सभी कैटेगरी</h2>
+<div class="categories" id="categories"></div>
+
+<h2 class="heading" id="productHeading">आज की खरीदारी</h2>
 <div class="products" id="products"></div>
-</section>
 
-<section id="cart" class="hidden">
+<div class="cartbar">
+<span>🛒 Cart में <span id="barCount">0</span> सामान</span>
+<button onclick="openCart()">Cart देखें →</button>
+</div>
+</div>
+
+<section id="cartPage" class="hidden">
 <div class="card">
 <h2>🛒 आपका Cart</h2>
 <div id="cartItems"></div>
-<p class="total">कुल: ₹<span id="total">0.00</span></p>
-<button onclick="show('checkout')">ऑर्डर आगे बढ़ाएँ</button>
-<button onclick="show('shop')">और सामान खरीदें</button>
+<p class="total">कुल बिल: ₹<span id="total">0.00</span></p>
+<button class="mainbtn" onclick="showPage('checkoutPage')">आगे बढ़ें</button>
+<button class="mainbtn" style="background:#666" onclick="showPage('home')">और खरीदारी करें</button>
 </div>
 </section>
 
-<section id="checkout" class="hidden">
+<section id="checkoutPage" class="hidden">
 <div class="card">
-<h2>ऑर्डर की जानकारी</h2>
-<input id="customer" placeholder="आपका पूरा नाम">
-<input id="mobile" placeholder="10 अंकों का मोबाइल नंबर" type="tel">
-<textarea id="address" placeholder="पूरा डिलीवरी पता" style="width:100%;height:85px;padding:10px"></textarea>
-<h3>पेमेंट का तरीका</h3>
+<h2>डिलीवरी की जानकारी</h2>
+<input id="customer" placeholder="आपका नाम">
+<input id="mobile" type="tel" placeholder="10 अंकों का मोबाइल नंबर">
+<textarea id="address" placeholder="घर का पूरा पता"></textarea>
+<h3>पेमेंट का तरीका चुनें</h3>
 <label><input type="radio" name="payment" value="COD" checked style="width:auto"> Cash on Delivery</label>
 <br><br>
-<label><input type="radio" name="payment" value="Prepaid" style="width:auto"> Prepaid (ऑनलाइन भुगतान)</label>
-<p class="total">कुल बिल: ₹<span id="checkoutTotal">0.00</span></p>
-<button onclick="placeOrder()" style="width:100%">ऑर्डर करें</button>
+<label><input type="radio" name="payment" value="Prepaid" style="width:auto"> Prepaid - ऑनलाइन भुगतान</label>
+<p class="total">कुल: ₹<span id="checkoutTotal">0</span></p>
+<button class="mainbtn" onclick="placeOrder()">ऑर्डर करें</button>
 </div>
 </section>
 
-<section id="success" class="hidden">
+<section id="successPage" class="hidden">
 <div class="card">
 <h2>धन्यवाद! 🎉</h2>
-<p id="orderMessage"></p>
-<button onclick="show('shop')">और खरीदारी करें</button>
+<p id="successText"></p>
+<button class="mainbtn" onclick="showPage('home')">वापस खरीदारी करें</button>
 </div>
 </section>
-</div>
+</main>
+
+<footer>© GharTak | हर जरूरत, घर तक!</footer>
 
 <script>
-// कीमतें उदाहरण के लिए हैं।
-// दुकानदार को बाद में अपनी कीमतें तय करने की सुविधा मिलेगी।
+const image={
+vegetables:"https://images.unsplash.com/photo-1540420773420-3366772f4999?w=500",
+fruits:"https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=500",
+milk:"https://images.unsplash.com/photo-1550583724-b2692b85b150?w=500",
+grocery:"https://images.unsplash.com/photo-1542838132-92c53300491e?w=500",
+rice:"https://images.unsplash.com/photo-1586201375761-83865001e31c?w=500",
+apple:"https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=500",
+banana:"https://images.unsplash.com/photo-1571771894821-ce9b6b2e5a9b?w=500",
+potato:"https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=500",
+tomato:"https://images.unsplash.com/photo-1546094096-0df4bcaaa337?w=500",
+bread:"https://images.unsplash.com/photo-1509440159596-0249088772ff?w=500",
+oil:"https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=500",
+snack:"https://images.unsplash.com/photo-1621939514649-280e2aa9f4e7?w=500",
+spice:"https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=500",
+clean:"https://images.unsplash.com/photo-1563453392212-326f5e854473?w=500"
+};
 
-const weightOptions=[
-["100 ग्राम",0.1],["200 ग्राम",0.2],
-["250 ग्राम",0.25],["500 ग्राम",0.5],
-["750 ग्राम",0.75],["900 ग्राम",0.9],
-["1 किलो",1],["2 किलो",2],
-["5 किलो",5],["10 किलो",10]
+const categories=[
+["सभी सामान","all",image.grocery],
+["फल","फल",image.fruits],
+["सब्जियाँ","सब्जी",image.vegetables],
+["दूध और डेयरी","दूध",image.milk],
+["किराना","किराना",image.rice],
+["तेल और घी","तेल",image.oil],
+["मसाले","मसाले",image.spice],
+["बिस्कुट और स्नैक्स","स्नैक्स",image.snack],
+["ब्रेड और बेकरी","बेकरी",image.bread],
+["कोल्ड ड्रिंक","ड्रिंक",image.milk],
+["ड्राई फ्रूट्स","ड्राई फ्रूट्स",image.fruits],
+["पर्सनल केयर","पर्सनल केयर",image.clean],
+["घर की सफाई","सफाई",image.clean],
+["पूजा सामग्री","पूजा",image.grocery],
+["बेबी केयर","बेबी केयर",image.clean]
 ];
 
-const liquidOptions=[
-["100 ml",0.1],["200 ml",0.2],
-["250 ml",0.25],["500 ml",0.5],
-["750 ml",0.75],["900 ml",0.9],
+const weight=[
+["100 ग्राम",.1],["200 ग्राम",.2],["250 ग्राम",.25],
+["500 ग्राम",.5],["750 ग्राम",.75],["900 ग्राम",.9],
+["1 किलो",1],["2 किलो",2],["5 किलो",5],["10 किलो",10]
+];
+const liquid=[
+["100 ml",.1],["200 ml",.2],["250 ml",.25],
+["500 ml",.5],["750 ml",.75],["900 ml",.9],
 ["1 लीटर",1],["2 लीटर",2],["5 लीटर",5]
 ];
-
-const pieceOptions=[
-["1 पीस",1/12],["2 पीस",2/12],
-["3 पीस",3/12],["6 पीस",0.5],
-["1 दर्जन",1]
+const pieces=[
+["1 पीस",1],["2 पीस",2],["3 पीस",3],
+["6 पीस",6],["1 दर्जन",12]
 ];
 
 const productsData=[
-{name:"चावल",price:60,category:"किराना",emoji:"🍚",options:weightOptions},
-{name:"आटा",price:40,category:"किराना",emoji:"🌾",options:weightOptions},
-{name:"चीनी",price:45,category:"किराना",emoji:"🍬",options:weightOptions},
-{name:"दाल",price:110,category:"किराना",emoji:"🥣",options:weightOptions},
-{name:"सेब",price:140,category:"फल",emoji:"🍎",options:weightOptions},
-{name:"केला",price:50,category:"फल",emoji:"🍌",options:pieceOptions},
-{name:"आलू",price:30,category:"सब्जी",emoji:"🥔",options:weightOptions},
-{name:"टमाटर",price:40,category:"सब्जी",emoji:"🍅",options:weightOptions},
-{name:"प्याज",price:35,category:"सब्जी",emoji:"🧅",options:weightOptions},
-{name:"दूध",price:60,category:"दूध",emoji:"🥛",options:liquidOptions}
+{name:"चावल",price:60,category:"किराना",img:image.rice,opts:weight},
+{name:"आटा",price:40,category:"किराना",img:image.grocery,opts:weight},
+{name:"चीनी",price:45,category:"किराना",img:image.grocery,opts:weight},
+{name:"दाल",price:110,category:"किराना",img:image.rice,opts:weight},
+{name:"सेब",price:140,category:"फल",img:image.apple,opts:weight},
+{name:"केला",price:50,category:"फल",img:image.banana,opts:pieces},
+{name:"आलू",price:30,category:"सब्जी",img:image.potato,opts:weight},
+{name:"टमाटर",price:40,category:"सब्जी",img:image.tomato,opts:weight},
+{name:"प्याज",price:35,category:"सब्जी",img:image.vegetables,opts:weight},
+{name:"दूध",price:60,category:"दूध",img:image.milk,opts:liquid},
+{name:"खाने का तेल",price:150,category:"तेल",img:image.oil,opts:liquid},
+{name:"मसाला",price:80,category:"मसाले",img:image.spice,opts:weight},
+{name:"ब्रेड",price:40,category:"बेकरी",img:image.bread,opts:pieces},
+{name:"नमकीन",price:50,category:"स्नैक्स",img:image.snack,opts:weight}
 ];
 
+let selectedCategory="all";
 let cart={};
 
-function show(id){
-document.querySelectorAll('#shop,#cart,#checkout,#success')
-.forEach(x=>x.classList.add('hidden'));
-document.getElementById(id).classList.remove('hidden');
-if(id==='cart')renderCart();
-if(id==='checkout')updateTotal();
+function drawCategories(){
+document.getElementById("categories").innerHTML=categories.map(c=>`
+<div class="category" onclick="chooseCategory('${c[1]}')">
+<img src="${c[2]}" alt="${c[0]}" loading="lazy">
+<span>${c[0]}</span>
+</div>`).join("");
+}
+
+function chooseCategory(cat){
+selectedCategory=cat;
+document.getElementById("productHeading").textContent=
+cat==="all"?"आज की खरीदारी":cat+" के सामान";
+renderProducts();
+document.getElementById("productHeading").scrollIntoView({behavior:"smooth"});
 }
 
 function renderProducts(){
-let category=document.getElementById('category').value;
+let q=document.getElementById("search").value.toLowerCase();
 let list=productsData.map((p,i)=>({...p,index:i}))
-.filter(p=>category==='all'||p.category===category);
+.filter(p=>(selectedCategory==="all"||p.category===selectedCategory)
+&&p.name.toLowerCase().includes(q));
 
-document.getElementById('products').innerHTML=list.map(p=>`
+document.getElementById("products").innerHTML=list.length?list.map(p=>`
 <div class="product">
-<div class="emoji">${p.emoji}</div>
-<b>${p.name}</b>
-<p>मूल कीमत: ₹${p.price}</p>
+<img src="${p.img}" alt="${p.name}" loading="lazy"
+onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=500'">
+<h3>${p.name}</h3>
+<div class="price">₹${p.price} / ${p.opts===liquid?"लीटर":p.opts===pieces?"पीस":"किलो"}</div>
 <select id="unit-${p.index}" onchange="updatePrice(${p.index})">
-${p.options.map((o,j)=>`<option value="${j}">${o[0]}</option>`).join('')}
+${p.opts.map((o,j)=>`<option value="${j}">${o[0]}</option>`).join("")}
 </select>
-<p class="price" id="price-${p.index}">₹${(p.price*p.options[0][1]).toFixed(2)}</p>
-<button onclick="add(${p.index})">Add to Cart</button>
-</div>
-`).join('');
+<p class="price" id="price-${p.index}">₹${(p.price*p.opts[0][1]).toFixed(2)}</p>
+<button onclick="add(${p.index})">+ Add</button>
+</div>`).join(""):"<p>इस कैटेगरी में सामान जल्द आएगा।</p>";
 }
 
 function updatePrice(i){
-let p=productsData[i];
-let j=Number(document.getElementById('unit-'+i).value);
-let amount=p.price*p.options[j][1];
-document.getElementById('price-'+i).textContent='₹'+amount.toFixed(2);
+let p=productsData[i],j=Number(document.getElementById("unit-"+i).value);
+document.getElementById("price-"+i).textContent=
+"₹"+(p.price*p.opts[j][1]).toFixed(2);
 }
 
 function add(i){
-let p=productsData[i];
-let j=Number(document.getElementById('unit-'+i).value);
-let key=i+'-'+j;
-if(!cart[key])cart[key]=0;
-cart[key]++;
+let j=Number(document.getElementById("unit-"+i).value);
+let key=i+"-"+j;
+cart[key]=(cart[key]||0)+1;
 updateCount();
-alert(p.name+' '+p.options[j][0]+' Cart में जुड़ गया!');
 }
 
 function updateCount(){
-document.getElementById('count').textContent=
-Object.values(cart).reduce((a,b)=>a+b,0);
+let n=Object.values(cart).reduce((a,b)=>a+b,0);
+document.getElementById("count").textContent=n;
+document.getElementById("barCount").textContent=n;
+}
+
+function openCart(){
+showPage("cartPage");
+renderCart();
 }
 
 function renderCart(){
-let html='',sum=0;
+let sum=0,html="";
 Object.keys(cart).forEach(key=>{
-let [i,j]=key.split('-').map(Number);
-let p=productsData[i],option=p.options[j];
-let amount=p.price*option[1];
-let q=cart[key];
-sum+=amount*q;
-
+let [i,j]=key.split("-").map(Number);
+let p=productsData[i],option=p.opts[j],q=cart[key];
+let amount=p.price*option[1]*q;
+sum+=amount;
 html+=`<div class="item">
-<span>${p.emoji} ${p.name}<br>
-${option[0]} × ${q}<br>
-₹${(amount*q).toFixed(2)}</span>
+<span><b>${p.name}</b><br>${option[0]} × ${q}<br>₹${amount.toFixed(2)}</span>
 <span>
 <button onclick="changeQty('${key}',-1)">−</button>
 ${q}
@@ -200,64 +262,60 @@ ${q}
 </span>
 </div>`;
 });
-document.getElementById('cartItems').innerHTML=
-html||'आपका Cart खाली है।';
-document.getElementById('total').textContent=sum.toFixed(2);
-updateCount();
+document.getElementById("cartItems").innerHTML=html||"आपका Cart खाली है।";
+document.getElementById("total").textContent=sum.toFixed(2);
 }
 
 function changeQty(key,n){
 cart[key]+=n;
 if(cart[key]<=0)delete cart[key];
+updateCount();
 renderCart();
 }
 
 function getTotal(){
 return Object.keys(cart).reduce((s,key)=>{
-let [i,j]=key.split('-').map(Number);
-return s+productsData[i].price*productsData[i].options[j][1]*cart[key];
+let [i,j]=key.split("-").map(Number);
+return s+productsData[i].price*productsData[i].opts[j][1]*cart[key];
 },0);
 }
 
-function updateTotal(){
-document.getElementById('checkoutTotal').textContent=getTotal().toFixed(2);
+function showPage(id){
+["home","cartPage","checkoutPage","successPage"].forEach(x=>
+document.getElementById(x).classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+if(id==="checkoutPage")
+document.getElementById("checkoutTotal").textContent=getTotal().toFixed(2);
+window.scrollTo(0,0);
 }
 
 function placeOrder(){
-if(!Object.keys(cart).length){
-alert('पहले सामान Cart में जोड़ें');return;
-}
-let name=document.getElementById('customer').value.trim();
-let mobile=document.getElementById('mobile').value.trim();
-let address=document.getElementById('address').value.trim();
+if(!Object.keys(cart).length){alert("पहले सामान जोड़ें");return;}
+let name=document.getElementById("customer").value.trim();
+let mobile=document.getElementById("mobile").value.trim();
+let address=document.getElementById("address").value.trim();
 let payment=document.querySelector('input[name="payment"]:checked').value;
-
-if(!name||!mobile||!address){
-alert('कृपया सभी जानकारी भरें');return;
-}
-if(!/^[6-9][0-9]{9}$/.test(mobile)){
-alert('सही 10 अंकों का मोबाइल नंबर डालें');return;
-}
-if(payment==='Prepaid'){
-alert('ऑनलाइन पेमेंट के लिए Payment Gateway जोड़ना बाकी है। अभी भुगतान नहीं लिया जाएगा।');
+if(!name||!mobile||!address){alert("सभी जानकारी भरें");return;}
+if(!/^[6-9][0-9]{9}$/.test(mobile)){alert("सही मोबाइल नंबर डालें");return;}
+if(payment==="Prepaid"){
+alert("ऑनलाइन पेमेंट लेने के लिए सुरक्षित Payment Gateway जोड़ना बाकी है। अभी भुगतान न करें।");
 return;
 }
-
 let amount=getTotal();
-document.getElementById('orderMessage').textContent=
-`धन्यवाद ${name}! आपका ₹${amount.toFixed(2)} का COD डेमो ऑर्डर दर्ज हुआ है। वास्तविक ऑर्डर भेजने के लिए सर्वर जोड़ना बाकी है।`;
-
+document.getElementById("successText").textContent=
+`धन्यवाद ${name}! आपका ₹${amount.toFixed(2)} का COD डेमो ऑर्डर तैयार हुआ है। असली ऑर्डर भेजने के लिए सर्वर जोड़ना बाकी है।`;
 cart={};
 updateCount();
-show('success');
+showPage("successPage");
 }
 
+drawCategories();
 renderProducts();
 </script>
 
 <script>
-if('serviceWorker' in navigator){
-navigator.serviceWorker.register('./service-worker.js').catch(console.error);
+if("serviceWorker" in navigator){
+navigator.serviceWorker.register("./service-worker.js").catch(console.error);
 }
 </script>
 </body>
