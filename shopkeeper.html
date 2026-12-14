@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#39833c">
+<title>GharTak | दुकानदार पैनल</title>
+<style>
+*{box-sizing:border-box} :root{--green:#39833c;--dark:#286b32;--pale:#e8f2df;--ink:#243b25;--muted:#687568}
+body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;padding:18px 14px 88px}
+.app{max-width:520px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 16px}.brand{display:flex;align-items:center;gap:10px}.brandmark{width:44px;height:44px;border-radius:14px;background:#e4f0d9;display:grid;place-items:center;font-size:23px}.brand strong{display:block;color:var(--dark);font-size:18px}.brand small{color:var(--muted);font-size:11px}.bell{border:0;background:white;border-radius:13px;width:42px;height:42px;font-size:19px}
+.hero{background:linear-gradient(120deg,#39833c,#286b32);color:white;padding:20px;border-radius:20px;margin-bottom:14px}.hero small{color:#e1f0db}.hero h1{font-size:23px;margin:7px 0}.hero p{font-size:12px;color:#eaf5e5;margin:0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}.stat{background:white;border-radius:15px;padding:14px;min-height:104px}.stat .ico{font-size:19px}.stat b{display:block;font-size:22px;margin:7px 0 3px}.stat small{color:var(--muted);font-size:11px}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 10px}.sectionhead h2{font-size:16px;margin:0}.sectionhead span{font-size:11px;color:var(--green)}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.quick button{border:0;background:white;border-radius:15px;padding:16px 10px;text-align:center;color:var(--ink);font-weight:bold;font-size:13px}.quick i{display:block;font-style:normal;font-size:25px;margin-bottom:7px}.quick small{display:block;color:var(--muted);font-size:10px;font-weight:normal;margin-top:4px}
+.orders{background:white;border-radius:15px;padding:4px 14px}.order{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #edf1eb;gap:10px}.order:last-child{border:0}.order b{font-size:13px}.order small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.tag{font-size:10px;border-radius:20px;padding:6px 9px;background:#fff4d7;color:#805e00;white-space:nowrap}.tag.ready{background:#e6f4e7;color:#286b32}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e6ece3;display:flex;justify-content:center;z-index:5}.nav{max-width:520px;width:100%;display:flex;justify-content:space-around;padding:10px 4px 8px}.nav button{border:0;background:none;color:#748072;font-size:10px;min-width:60px}.nav button span{display:block;font-size:19px;margin-bottom:3px}.nav button.active{color:var(--green);font-weight:bold}
+.modal{display:none;position:fixed;inset:0;background:#14251588;z-index:10;align-items:flex-end;justify-content:center;padding:12px}.modal.show{display:flex}.sheet{background:white;border-radius:20px 20px 14px 14px;padding:20px;width:100%;max-width:500px}.sheet h2{font-size:18px;margin:0 0 14px}.field{margin:10px 0}.field label{display:block;font-size:12px;font-weight:bold;margin-bottom:6px}.field input{width:100%;padding:12px;border:1px solid #dce6d9;border-radius:10px;font-size:15px}.actions{display:flex;gap:8px;margin-top:15px}.actions button{flex:1;padding:13px;border:0;border-radius:11px;font-weight:bold}.save{background:var(--green);color:white}.cancel{background:#eef2ec;color:var(--ink)}
+@media(min-width:560px){body{padding-top:28px}.modal{align-items:center}.sheet{border-radius:20px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="top"><div class="brand"><div class="brandmark">🏪</div><div><strong>GharTak</strong><small>दुकानदार पैनल</small></div></div><button class="bell" aria-label="सूचनाएँ">🔔</button></header>
+<section class="hero"><small>नमस्ते दुकानदार 👋</small><h1>आपकी दुकान</h1><p>आज का कारोबार और ऑर्डर यहाँ देखें</p></section>
+<section class="stats">
+ <article class="stat"><span class="ico">📦</span><b id="productCount">24</b><small>कुल सामान</small></article>
+ <article class="stat"><span class="ico">🛍️</span><b id="orderCount">08</b><small>नए ऑर्डर</small></article>
+ <article class="stat"><span class="ico">₹</span><b>₹2,450</b><small>आज की बिक्री · डेमो</small></article>
+ <article class="stat"><span class="ico">⏱️</span><b id="pendingCount">03</b><small>तैयार करने हैं</small></article>
+</section>
+<div class="sectionhead"><h2>जल्दी काम करें</h2><span>सभी सेवाएँ</span></div>
+<section class="quick">
+ <button id="addProduct"><i>➕</i>सामान जोड़ें<small>नया प्रोडक्ट</small></button>
+ <button id="viewOrders"><i>📋</i>ऑर्डर देखें<small>नए ऑर्डर</small></button>
+</section>
+<div class="sectionhead" id="ordersTitle"><h2>हाल के ऑर्डर</h2><span>डेमो ऑर्डर</span></div>
+<section class="orders" id="orders">
+ <div class="order"><div><b>ऑर्डर #GT1024</b><small>किराना सामान · 2 आइटम</small></div><span class="tag">नया</span></div>
+ <div class="order"><div><b>ऑर्डर #GT1023</b><small>दूध और ब्रेड · 2 आइटम</small></div><span class="tag ready">तैयार</span></div>
+</section>
+<div class="sectionhead"><h2>आपके सामान</h2><span id="productTotal">24 सामान</span></div>
+<section class="orders" id="products"><div class="order"><div><b>चावल · 1 किलो</b><small>₹60 · उपलब्ध</small></div><span class="tag ready">स्टॉक में</span></div></section>
+</main>
+<nav class="bottom"><div class="nav"><button class="active"><span>⌂</span>होम</button><button id="navProducts"><span>📦</span>सामान</button><button id="navOrders"><span>🛍️</span>ऑर्डर</button><button id="navProfile"><span>👤</span>प्रोफाइल</button></div></nav>
+<div class="modal" id="productModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+ <form class="sheet" id="productForm"><h2 id="modalTitle">नया सामान जोड़ें</h2>
+  <div class="field"><label for="name">सामान का नाम</label><input id="name" required maxlength="60" placeholder="जैसे: आटा 5 किलो"></div>
+  <div class="field"><label for="price">कीमत (₹)</label><input id="price" type="number" min="1" step="0.01" required placeholder="जैसे: 250"></div>
+  <div class="field"><label for="stock">स्टॉक (संख्या)</label><input id="stock" type="number" min="0" step="1" required placeholder="जैसे: 10"></div>
+  <div class="actions"><button type="button" class="cancel" id="cancel">रद्द करें</button><button type="submit" class="save">सामान सेव करें</button></div>
+ </form>
+</div>
+<script>
+const modal=document.getElementById('productModal'),form=document.getElementById('productForm');
+let added=0;
+document.getElementById('addProduct').onclick=()=>{modal.classList.add('show');document.getElementById('name').focus()};
+document.getElementById('cancel').onclick=()=>modal.classList.remove('show');
+modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('show')});
+form.addEventListener('submit',e=>{
+ e.preventDefault();
+ const name=document.getElementById('name').value.trim(),price=Number(document.getElementById('price').value),stock=Number(document.getElementById('stock').value);
+ if(!name||price<=0||stock<0)return;
+ const item=document.createElement('div');item.className='order';
+ const info=document.createElement('div'),title=document.createElement('b'),detail=document.createElement('small'),tag=document.createElement('span');
+ title.textContent=name;detail.textContent='₹'+price.toLocaleString('en-IN')+' · स्टॉक: '+stock;tag.className='tag '+(stock?'ready':'');tag.textContent=stock?'स्टॉक में':'स्टॉक खत्म';
+ info.append(title,detail);item.append(info,tag);document.getElementById('products').prepend(item);
+ added++;document.getElementById('productCount').textContent=24+added;document.getElementById('productTotal').textContent=(24+added)+' सामान';
+ form.reset();modal.classList.remove('show');
+});
+function jump(id){document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'})}
+document.getElementById('viewOrders').onclick=()=>jump('ordersTitle');
+document.getElementById('navOrders').onclick=()=>jump('ordersTitle');
+document.getElementById('navProducts').onclick=()=>jump('products');
+document.getElementById('navProfile').onclick=()=>alert('प्रोफाइल और दुकान की जानकारी अगली अपडेट में जोड़ी जाएगी।');
+</script>
+</body>
+</html>
