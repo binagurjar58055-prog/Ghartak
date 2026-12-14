@@ -59,13 +59,22 @@ label{display:block;font-size:13px;font-weight:bold;margin:19px 0 8px}
   <input class="phone" id="mobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="अपना 10 अंकों का मोबाइल नंबर">
   <button class="primary" id="continue" type="button">आगे बढ़ें →</button>
   <div class="notice" id="notice" role="status" aria-live="polite"></div>
+  <div id="otpArea" style="display:none;margin-top:14px"><label for="otpCode">6 अंकों का OTP</label><input class="phone" id="otpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="OTP दर्ज करें"><button class="primary" id="verifyOtp" type="button">OTP सत्यापित करें →</button></div>
+  <div id="recaptcha-container"></div>
   <p class="hint">सुरक्षित लॉगिन · आपकी जानकारी सुरक्षित रखने के लिए सत्यापन आवश्यक है।</p>
  </section>
  <footer class="foot">GharTak · हर जरूरत, घर तक!</footer>
 </main>
-<script>
-let selectedRole='customer';
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
+
+let selectedRole='customer', confirmationResult=null, auth=null, db=null, verifier=null;
+const notice=document.getElementById('notice');
 const roleButtons=document.querySelectorAll('.role');
+function message(text){notice.textContent=text;notice.style.display='block';}
 roleButtons.forEach(button=>button.addEventListener('click',()=>{
  selectedRole=button.dataset.role;
  roleButtons.forEach(item=>{
@@ -74,30 +83,63 @@ roleButtons.forEach(button=>button.addEventListener('click',()=>{
   item.setAttribute('aria-pressed',String(active));
   item.querySelector('.tick').textContent=active?'✓':'';
  });
- document.getElementById('notice').style.display='none';
+ notice.style.display='none';
 }));
-document.getElementById('continue').addEventListener('click',()=>{
+if(!firebaseConfigured){
+ message('OTP लॉगिन चालू करने के लिए Firebase प्रोजेक्ट बनाकर firebase-config.js में Web App की config भरें। अभी कोई OTP नहीं भेजा जा सकता।');
+ document.getElementById('continue').disabled=true;
+ document.getElementById('continue').style.opacity='.55';
+} else {
+ const app=initializeApp(firebaseConfig);
+ auth=getAuth(app);
+ db=getFirestore(app);
+}
+document.getElementById('continue').addEventListener('click',async()=>{
  const mobile=document.getElementById('mobile').value.trim();
- const notice=document.getElementById('notice');
- notice.style.display='block';
- if(!/^\d{10}$/.test(mobile)){
-  notice.textContent='कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें।';
-  return;
- }
- if(selectedRole==='admin'){
-  notice.textContent='Admin पैनल सुरक्षित है। अभी सर्वर-आधारित Admin सत्यापन नहीं जुड़ा है, इसलिए यहाँ से Admin पैनल नहीं खोला जाएगा।';
-  return;
- }
- if(selectedRole==='customer'){
-  notice.textContent='ग्राहक पैनल खोला जा रहा है… OTP सत्यापन अभी डेमो में उपलब्ध नहीं है।';
+ if(!/^\\d{10}$/.test(mobile)){message('कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें।');return;}
+ if(!firebaseConfigured)return;
+ const btn=document.getElementById('continue');btn.disabled=true;
+ try{
+  if(!verifier) verifier=new RecaptchaVerifier(auth,'recaptcha-container',{size:'invisible'});
+  confirmationResult=await signInWithPhoneNumber(auth,'+91'+mobile,verifier);
+  document.getElementById('otpArea').style.display='block';
+  document.getElementById('otpCode').focus();
+  message('OTP भेज दिया गया है। SMS में आया 6 अंकों का कोड दर्ज करें।');
+ }catch(error){
+  message('OTP नहीं भेजा जा सका: '+(error.code||error.message)+'। Firebase Phone provider, authorized domain और SMS limits जाँचें।');
+  if(verifier){verifier.clear();verifier=null;}
+ }finally{btn.disabled=false;}
+});
+document.getElementById('verifyOtp').addEventListener('click',async()=>{
+ const code=document.getElementById('otpCode').value.trim();
+ if(!/^\\d{6}$/.test(code)){message('6 अंकों का सही OTP दर्ज करें।');return;}
+ const btn=document.getElementById('verifyOtp');btn.disabled=true;
+ try{
+  const result=await confirmationResult.confirm(code);
+  const user=result.user;
+  const token=await user.getIdTokenResult(true);
+  if(selectedRole==='admin'){
+   if(token.claims.admin!==true){message('इस नंबर को Admin की अनुमति नहीं मिली है।');await auth.signOut();return;}
+   window.location.href='admin.html';return;
+  }
+  if(selectedRole==='shopkeeper'){
+   if(token.claims.shopkeeper===true){window.location.href='shopkeeper.html';return;}
+   const shopName=prompt('अपनी दुकान का नाम लिखें:');
+   if(!shopName){message('दुकानदार आवेदन पूरा करने के लिए दुकान का नाम ज़रूरी है।');return;}
+   const ownerName=prompt('दुकान के मालिक का नाम लिखें:')||'';
+   await setDoc(doc(db,'shopkeeperApplications',user.uid),{
+    uid:user.uid,phoneNumber:user.phoneNumber,shopName:shopName.trim(),ownerName:ownerName.trim(),
+    status:'pending',createdAt:serverTimestamp()
+   });
+   message('दुकानदार आवेदन भेज दिया गया है। Admin की मंज़ूरी मिलने के बाद दुकानदार पैनल खुलेगा।');
+   return;
+  }
+  const profileRef=doc(db,'users',user.uid);
+  const profile=await getDoc(profileRef);
+  if(!profile.exists()) await setDoc(profileRef,{uid:user.uid,phoneNumber:user.phoneNumber,role:'customer',createdAt:serverTimestamp()});
   window.location.href='index.html';
-  return;
- }
- if(selectedRole==='shopkeeper'){
-  notice.textContent='दुकानदार पैनल खोला जा रहा है… OTP और दुकान सत्यापन अभी डेमो में उपलब्ध नहीं हैं।';
-  window.location.href='shopkeeper.html';
-  return;
- }
+ }catch(error){message('OTP सत्यापन नहीं हुआ: '+(error.code||error.message));}
+ finally{btn.disabled=false;}
 });
 </script>
 </body>
