@@ -128,44 +128,89 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
   <div class="actions"><button type="button" class="cancel" id="cancel">रद्द करें</button><button type="submit" class="save">सामान सेव करें</button></div>
  </form>
 </div>
-<script>
-const modal=document.getElementById('productModal'),form=document.getElementById('productForm');
-let added=0;
-document.getElementById('addProduct').onclick=()=>{modal.classList.add('show');document.getElementById('name').focus()};
-document.getElementById('cancel').onclick=()=>modal.classList.remove('show');
-modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('show')});
-form.addEventListener('submit',e=>{
- e.preventDefault();
- const name=document.getElementById('name').value.trim(),price=Number(document.getElementById('price').value),stock=Number(document.getElementById('stock').value);
- if(!name||price<=0||stock<0)return;
- const item=document.createElement('div');item.className='order';
- const info=document.createElement('div'),title=document.createElement('b'),detail=document.createElement('small'),tag=document.createElement('span');
- title.textContent=name;detail.textContent='₹'+price.toLocaleString('en-IN')+' · स्टॉक: '+stock;tag.className='tag '+(stock?'ready':'');tag.textContent=stock?'स्टॉक में':'स्टॉक खत्म';
- info.append(title,detail);item.append(info,tag);document.getElementById('products').prepend(item);
- added++;document.getElementById('productCount').textContent=24+added;document.getElementById('productTotal').textContent=(24+added)+' सामान';
- form.reset();modal.classList.remove('show');
-});
-function jump(id){document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'})}
-document.getElementById('viewOrders').onclick=()=>jump('ordersTitle');
-document.getElementById('navOrders').onclick=()=>jump('ordersTitle');
-document.getElementById('navProducts').onclick=()=>jump('products');
-document.getElementById('navProfile').onclick=()=>alert('प्रोफाइल और दुकान की जानकारी अगली अपडेट में जोड़ी जाएगी।');
-</script>
-
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, onSnapshot, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
-if(!firebaseConfigured){ alert("Firebase setup पूरा होने तक यह पैनल लॉक है।"); window.location.replace("login.html"); }
-else {
- const auth=getAuth(initializeApp(firebaseConfig));
+
+const modal=document.getElementById('productModal'),form=document.getElementById('productForm');
+const productList=document.getElementById('products'),orderList=document.getElementById('orders');
+const notice=document.createElement('p');notice.setAttribute('role','status');notice.style.cssText='font-size:12px;color:#075f30;padding:8px 2px';
+productList.before(notice);
+let db=null,currentUser=null,products=[],orders=[];
+function showMessage(message){notice.textContent=message;}
+function renderProducts(){
+ productList.replaceChildren();
+ if(!products.length){productList.innerHTML='<p style="padding:14px 0;color:#687568;font-size:12px">अभी कोई सामान नहीं जोड़ा गया है।</p>';}
+ products.forEach(product=>{
+  const item=document.createElement('div');item.className='order';
+  const info=document.createElement('div'),title=document.createElement('b'),detail=document.createElement('small'),tag=document.createElement('span');
+  title.textContent=product.name||'बिना नाम का सामान';
+  detail.textContent='₹'+Number(product.price||0).toLocaleString('en-IN')+' · स्टॉक: '+Number(product.stock||0);
+  tag.className='tag '+(Number(product.stock)>0?'ready':'');tag.textContent=Number(product.stock)>0?'स्टॉक में':'स्टॉक खत्म';
+  info.append(title,detail);item.append(info,tag);productList.append(item);
+ });
+ document.getElementById('productCount').textContent=products.length;
+ document.getElementById('productTotal').textContent=products.length+' सामान';
+}
+function renderOrders(){
+ orderList.replaceChildren();
+ if(!orders.length){orderList.innerHTML='<p style="padding:14px 0;color:#687568;font-size:12px">अभी कोई नया ऑर्डर नहीं है।</p>';return;}
+ orders.forEach(order=>{
+  const item=document.createElement('div');item.className='order';
+  const info=document.createElement('div'),title=document.createElement('b'),detail=document.createElement('small'),tag=document.createElement('span');
+  title.textContent='ऑर्डर #'+String(order.id||'').slice(-6).toUpperCase();
+  detail.textContent=(order.items?.length||0)+' आइटम · ₹'+Number(order.total||0).toLocaleString('en-IN');
+  tag.className='tag';tag.textContent=order.status||'नया';
+  info.append(title,detail);item.append(info,tag);orderList.append(item);
+ });
+ document.getElementById('orderCount').textContent=orders.length;
+ document.getElementById('pendingCount').textContent=orders.filter(o=>!['delivered','cancelled','पूरा','रद्द'].includes(String(o.status||'').toLowerCase())).length;
+}
+document.getElementById('addProduct').onclick=()=>{modal.classList.add('show');document.getElementById('name').focus()};
+document.getElementById('cancel').onclick=()=>modal.classList.remove('show');
+modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('show')});
+form.addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(!currentUser||!db){showMessage('Firebase कनेक्शन तैयार नहीं है।');return;}
+ const name=document.getElementById('name').value.trim(),price=Number(document.getElementById('price').value),stock=Number(document.getElementById('stock').value);
+ if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(stock)||stock<0)return;
+ const save=form.querySelector('.save');save.disabled=true;
+ try{
+  await addDoc(collection(db,'shops',currentUser.uid,'products'),{name,price,stock,active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  showMessage('सामान Firebase में सेव हो गया।');
+  form.reset();modal.classList.remove('show');
+ }catch(error){showMessage('सामान सेव नहीं हुआ: '+(error.code||error.message));}
+ finally{save.disabled=false;}
+});
+function jump(id){document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});}
+document.getElementById('viewOrders').onclick=()=>jump('ordersTitle');
+document.getElementById('navOrders').onclick=()=>jump('ordersTitle');
+document.getElementById('navProducts').onclick=()=>jump('products');
+document.getElementById('navProfile').onclick=()=>showMessage('प्रोफाइल सुविधा अगले अपडेट में जोड़ी जाएगी।');
+
+if(!firebaseConfigured){showMessage('Firebase Web App कॉन्फ़िगरेशन उपलब्ध नहीं है।');}
+else{
+ const app=initializeApp(firebaseConfig);const auth=getAuth(app);db=getFirestore(app);
  onAuthStateChanged(auth,async user=>{
-  if(!user){window.location.replace("login.html");return;}
-  const token=await user.getIdTokenResult(true);
-  if(token.claims.shopkeeper!==true){alert("इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।");window.location.replace("login.html");}
+  if(!user){window.location.replace('login.html');return;}
+  try{
+   const token=await user.getIdTokenResult(true);
+   if(token.claims.shopkeeper!==true){alert('इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।');window.location.replace('login.html');return;}
+   currentUser=user;showMessage('दुकान Firebase से कनेक्ट है।');
+   onSnapshot(query(collection(db,'shops',user.uid,'products'),orderBy('createdAt','desc')),snapshot=>{
+    products=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderProducts();
+   },error=>showMessage('सामान लोड नहीं हुआ: '+(error.code||error.message)));
+   onSnapshot(query(collection(db,'orders'),where('shopkeeperUid','==',user.uid),orderBy('createdAt','desc')),snapshot=>{
+    orders=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderOrders();
+   },error=>{orderList.textContent='ऑर्डर लोड नहीं हुए: '+(error.code||error.message);});
+  }catch(error){showMessage('अकाउंट जाँच नहीं हो सकी: '+(error.code||error.message));}
  });
 }
 </script>
+
+
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
