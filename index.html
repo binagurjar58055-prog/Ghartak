@@ -38,6 +38,7 @@ h2{font-size:19px;margin:20px 0 12px}
 .products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .product{background:white;border:1px solid #e9e9e9;border-radius:13px;padding:9px;min-width:0;box-shadow:0 1px 4px #00008}
 .product img{width:100%;height:125px;object-fit:contain;border-radius:9px;background:#fafafa}
+.photo-fallback{width:100%;height:125px;display:flex;align-items:center;justify-content:center;background:#f2f7f1;font-size:64px;border-radius:9px}
 .product h3{font-size:14px;margin:8px 0 4px;min-height:17px}
 .muted{font-size:12px;color:#778078}
 .price{font-size:17px;font-weight:bold;margin-top:5px}
@@ -141,6 +142,8 @@ footer{text-align:center;color:#888;font-size:11px;padding:25px 0}
 <script>
 const img=id=>id.startsWith('http')?id:'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w=450&q=80';
 
+const emoji={"आलू":"🥔","प्याज":"🧅","ब्रेड":"🍞","सैंडविच":"🥪"};
+function photoError(el,name){el.outerHTML=`<div class="photo-fallback">${emoji[name]||"🛍️"}</div>`;}
 const cats=[
 ['फल','fruit','photo-1619566636858-adf3ef46400b'],
 ['सब्जियां','veg','photo-1540420773420-3366772f4999'],
@@ -182,6 +185,7 @@ const p=[
 ['चिप्स','snack',20,'पैक','photo-1566478989037-eec170784d0b'],
 ['नमकीन','snack',35,'पैक','photo-1601050690597-df0568f70950'],
 ['ब्रेड','bakery',40,'पैक','photo-1509440159596-0249088772ff'],
+['सैंडविच','bakery',60,'पैक','photo-1528735602780-2552fd46c7af'],
 ['बन','bakery',30,'पैक','photo-1589367920969-ab8e050bbb04'],
 ['रस्क','bakery',45,'पैक','photo-1684081856144-34619da21d0c'],
 ['कोला ड्रिंक','drink',40,'750 ml','photo-1629203851122-3726ecdf080e'],
@@ -218,7 +222,7 @@ document.getElementById('heading').textContent=active==='all'?'आज के ख
 document.getElementById('products').innerHTML=list.length?list.map(x=>{
 let i=p.indexOf(x),n=cart[i]||0;
 return `<div class="product">
-<img src="${img(x[4])}" alt="${x[0]}">
+<img src="${img(x[4])}" alt="${x[0]}" onerror='photoError(this,"${x[0]}")'>
 <h3>${x[0]}</h3>
 <div class="muted">${x[3]}</div>
 <div class="productbottom">
