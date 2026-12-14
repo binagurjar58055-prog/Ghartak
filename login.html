@@ -150,5 +150,14 @@ document.getElementById('verifyOtp').addEventListener('click',async()=>{
  finally{btn.disabled=false;}
 });
 </script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(error => {
+      console.error("GharTak offline setup failed:", error);
+    });
+  });
+}
+</script>
 </body>
 </html>
