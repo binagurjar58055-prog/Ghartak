@@ -33,7 +33,7 @@ Firebase Phone Auth uses reCAPTCHA and SMS. Configure test phone numbers in Fire
 cd functions
 npm install firebase-admin
 cd ..
-node scripts/set-admin.js FIREBASE_AUTH_UID
+node functions/set-admin.js FIREBASE_AUTH_UID
 ```
 
 The Admin role is a server-side custom claim. Users cannot grant it to themselves from the app.
