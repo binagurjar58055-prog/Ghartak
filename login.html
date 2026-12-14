@@ -97,7 +97,7 @@ if(!firebaseConfigured){
 }
 document.getElementById('continue').addEventListener('click',async()=>{
  const mobile=document.getElementById('mobile').value.trim();
- if(!/^\\d{10}$/.test(mobile)){message('कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें।');return;}
+ if(!/^\d{10}$/.test(mobile)){message('कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें।');return;}
  if(!firebaseConfigured)return;
  const btn=document.getElementById('continue');btn.disabled=true;
  try{
@@ -113,7 +113,7 @@ document.getElementById('continue').addEventListener('click',async()=>{
 });
 document.getElementById('verifyOtp').addEventListener('click',async()=>{
  const code=document.getElementById('otpCode').value.trim();
- if(!/^\\d{6}$/.test(code)){message('6 अंकों का सही OTP दर्ज करें।');return;}
+ if(!/^\d{6}$/.test(code)){message('6 अंकों का सही OTP दर्ज करें।');return;}
  const btn=document.getElementById('verifyOtp');btn.disabled=true;
  try{
   const result=await confirmationResult.confirm(code);
