@@ -44,7 +44,7 @@ h2{font-size:22px;margin:20px 0 14px;font-weight:900}
 .category span{display:block;margin-top:7px;line-height:1.25;min-height:31px}
 .category.active img{border:3px solid var(--green)}
 .offerstrip{display:none}
-.products{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 1px 10px}.product{flex:0 0 32%;scroll-snap-align:start}
+.products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:2px 1px 10px}.product{min-width:0}
 .product{background:white;border:1px solid #e6e9e6;border-radius:17px;padding:11px;min-width:0;box-shadow:0 2px 9px #0000000b}
 .product img{width:100%;height:145px;object-fit:contain;border-radius:12px;background:linear-gradient(180deg,#fff,#f8faf8);padding:5px}
 .photo-fallback{width:100%;height:145px;display:flex;align-items:center;justify-content:center;text-align:center;background:#f2f7f1;color:#65736a;font-size:12px;font-weight:600;border-radius:12px;padding:6px;line-height:1.25}.category .photo-fallback{width:100%;max-width:54px;height:auto;aspect-ratio:1;margin:0 auto;border-radius:50%;font-size:8px;padding:3px}.product .photo-fallback{height:112px;font-size:11px}
@@ -70,7 +70,7 @@ h2{font-size:22px;margin:20px 0 14px;font-weight:900}
 footer{text-align:center;color:#888;font-size:11px;padding:25px 0}
 @media(min-width:650px){
 .categories{grid-template-columns:repeat(6,minmax(0,1fr));gap:20px 10px}
-.products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;overflow:visible}.product{flex:auto}
+.products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;overflow:visible}.product{min-width:0}
 .banner{height:270px}
 .banner img{height:225px}
 }
@@ -103,8 +103,8 @@ h2{font-size:19px;margin:13px 0 9px}
 .categories:not(.expanded) .category:nth-child(n+13){display:none}
 .offerstrip{display:block;background:#f0f1ef;border-radius:12px;padding:9px 10px;margin:5px 0 7px;font-size:17px;font-weight:900;color:#17251d}
 .product img,.photo-fallback{height:112px}
-.products{gap:8px;padding-bottom:8px}
-.product{padding:8px;flex:0 0 32%;border-radius:13px}
+.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:8px}
+.product{padding:8px;border-radius:13px}
 .product h3{font-size:13px;margin:6px 0 3px}
 .muted{font-size:11px}
 .price{font-size:17px}
@@ -224,10 +224,10 @@ const p=[
 ['पनीर','dairy',90,'200 g','photo-1631452180519-c014fe946bc7'],
 ['चावल','grocery',320,'5 kg','photo-1586201375761-83865001e31c'],
 ['आटा','grocery',260,'5 kg','https://hindusthansupermart.com/cdn/shop/files/AmulWholeWheatAtta.png?v=1746379373'],
-['दाल','grocery',120,'1 kg','https://tecksangonline.com/cdn/shop/files/loose-moong-dal-1-kg-0-20210702.jpg?v=1737554512&width=1445'],
+['दाल','grocery',120,'1 kg','https://www.instacart.com/image-server/1200x1200/www.instacart.com/assets/domains/product-image/file/large_846bd5ab-fe56-4956-bcbe-0cfdc80b2dd6.jpg'],
 ['खाने का तेल','oil',145,'1 L','photo-1474979266404-7eaacbcd87c5'],
 ['देसी घी','oil',280,'500 ml','https://dukaan.b-cdn.net/700x700/webp/media/753c28eb-c4c3-4728-ad8c-f28bf32b8b12.webp'],
-['हल्दी पाउडर','spice',35,'100 g','https://www.jiomart.com/images/product/original/490070031/mdh-haldi-turmeric-powder-100-g-product-images-o490070031-p490070031-0-202502271042.jpg?im=Resize%3D%281000%2C1000%29'],
+['हल्दी पाउडर','spice',35,'100 g','https://img2.exportersindia.com/product_images/bc-full/2025/4/11735474/turmeric-haldi-powder-1744628901-7998660.jpg'],
 ['लाल मिर्च','spice',45,'100 g','https://cdn.grofers.com/cdn-cgi/image/f%3Dauto%2Cfit%3Dscale-down%2Cq%3D85%2Cmetadata%3Dnone%2Cw%3D480%2Ch%3D480/da/cms-assets/cms/product/rc-upload-1771991783673-991.jpg'],
 ['पारले-G बिस्कुट','snack',10,'पैक','https://cdn.dotpe.in/longtail/item_thumbnails/9367125/esQk4lsh-800-800.webp'],
 ['क्रीम बिस्कुट','snack',30,'पैक','photo-1499636136210-6f4ee915583e'],
