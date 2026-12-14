@@ -1,65 +1,81 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GharTak App</title>
+<meta name="theme-color" content="#16a34a">
+<meta name="description" content="GharTak - हर जरूरत, घर तक!">
+<link rel="manifest" href="manifest.json">
+<title>GharTak - हर जरूरत, घर तक!</title>
 <style>
-body {
-  margin: 0;
-  font-family: Arial;
-  background: #f4f7f4;
-  text-align: center;
-}
-header {
-  background: #168443;
-  color: white;
-  padding: 25px;
-}
-h1 { margin: 0; }
-.tag { margin-top: 8px; }
-.container { padding: 20px; }
-.card {
-  background: white;
-  padding: 22px;
-  margin: 15px 0;
-  border-radius: 15px;
-  box-shadow: 0 2px 8px #ddd;
-}
-button {
-  background: #168443;
-  color: white;
-  border: none;
-  padding: 13px 25px;
-  border-radius: 9px;
-  font-size: 17px;
-}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7f4;color:#222}
+header{background:#16a34a;color:white;padding:22px 15px;text-align:center}
+header h1{margin:0;font-size:30px}
+header p{margin:7px 0 0}
+.container{max-width:500px;margin:22px auto;padding:15px}
+.card{background:white;padding:22px;border-radius:15px;box-shadow:0 3px 12px #0001;margin-bottom:18px}
+h2{text-align:center;color:#16803d}
+button{width:100%;padding:14px;border:0;border-radius:9px;background:#16a34a;color:white;font-size:16px;margin-top:12px}
+input{width:100%;padding:13px;margin:8px 0;border:1px solid #ccc;border-radius:8px}
+.hidden{display:none}
+.back{background:#555}
+footer{text-align:center;padding:20px;color:#666}
 </style>
 </head>
 <body>
 <header>
 <h1>🏠 GharTak</h1>
-<div class="tag">हर जरूरत, घर तक!</div>
+<p>हर जरूरत, घर तक!</p>
 </header>
+
 <div class="container">
-<h2>आपका स्वागत है!</h2>
-<p>आप कौन हैं?</p>
-<div class="card">
-<h3>🛍️ ग्राहक</h3>
-<button onclick="login('ग्राहक')">Customer Login</button>
+<section id="home" class="card">
+<h2>GharTak में आपका स्वागत है</h2>
+<button onclick="show('customer')">🛍️ ग्राहक लॉगिन</button>
+<button onclick="show('shopkeeper')">🏪 दुकानदार लॉगिन</button>
+<button onclick="show('admin')">🔐 Admin लॉगिन</button>
+</section>
+
+<section id="customer" class="card hidden">
+<h2>ग्राहक लॉगिन</h2>
+<input placeholder="आपका नाम">
+<input placeholder="मोबाइल नंबर" type="tel">
+<button onclick="alert('ग्राहक लॉगिन सिस्टम अभी तैयार किया जाना है')">आगे बढ़ें</button>
+<button class="back" onclick="show('home')">वापस जाएँ</button>
+</section>
+
+<section id="shopkeeper" class="card hidden">
+<h2>दुकानदार लॉगिन</h2>
+<input placeholder="दुकान का नाम">
+<input placeholder="मोबाइल नंबर" type="tel">
+<input placeholder="पासवर्ड" type="password">
+<button onclick="alert('दुकानदार लॉगिन सिस्टम अभी तैयार किया जाना है')">लॉगिन करें</button>
+<button class="back" onclick="show('home')">वापस जाएँ</button>
+</section>
+
+<section id="admin" class="card hidden">
+<h2>Admin लॉगिन</h2>
+<input placeholder="Admin यूजरनेम">
+<input placeholder="पासवर्ड" type="password">
+<button onclick="alert('Admin लॉगिन सिस्टम अभी तैयार किया जाना है')">लॉगिन करें</button>
+<button class="back" onclick="show('home')">वापस जाएँ</button>
+</section>
 </div>
-<div class="card">
-<h3>🏪 दुकानदार</h3>
-<button onclick="login('दुकानदार')">Shopkeeper Login</button>
-</div>
-<div class="card">
-<h3>👨‍💼 Admin</h3>
-<button onclick="login('Admin')">Admin Login</button>
-</div>
-</div>
+
+<footer>© 2026 GharTak | हर जरूरत, घर तक!</footer>
+
 <script>
-function login(role) {
- alert(role + " Login चुना गया!");
+function show(id){
+document.querySelectorAll('.container section').forEach(s=>s.classList.add('hidden'));
+document.getElementById(id).classList.remove('hidden');
+}
+if('serviceWorker' in navigator){
+window.addEventListener('load',()=>{
+navigator.serviceWorker.register('./service-worker.js')
+.catch(error=>console.log('Service Worker Error:',error));
+});
 }
 </script>
 </body>
