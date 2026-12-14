@@ -17,12 +17,64 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
 .bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e6ece3;display:flex;justify-content:center;z-index:5}.nav{max-width:520px;width:100%;display:flex;justify-content:space-around;padding:10px 4px 8px}.nav button{border:0;background:none;color:#748072;font-size:10px;min-width:60px}.nav button span{display:block;font-size:19px;margin-bottom:3px}.nav button.active{color:var(--green);font-weight:bold}
 .modal{display:none;position:fixed;inset:0;background:#14251588;z-index:10;align-items:flex-end;justify-content:center;padding:12px}.modal.show{display:flex}.sheet{background:white;border-radius:20px 20px 14px 14px;padding:20px;width:100%;max-width:500px}.sheet h2{font-size:18px;margin:0 0 14px}.field{margin:10px 0}.field label{display:block;font-size:12px;font-weight:bold;margin-bottom:6px}.field input{width:100%;padding:12px;border:1px solid #dce6d9;border-radius:10px;font-size:15px}.actions{display:flex;gap:8px;margin-top:15px}.actions button{flex:1;padding:13px;border:0;border-radius:11px;font-weight:bold}.save{background:var(--green);color:white}.cancel{background:#eef2ec;color:var(--ink)}
 @media(min-width:560px){body{padding-top:28px}.modal{align-items:center}.sheet{border-radius:20px}}
+
+/* Shared GharTak storefront look */
+.storefront{margin:0 0 18px}
+.sf-head{background:#fff;border-radius:18px;padding:12px;box-shadow:0 2px 12px #12351b12}
+.sf-top{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px}
+.sf-brand{display:flex;align-items:center;gap:8px;color:#087f3d;font-weight:900;font-size:25px;line-height:1}
+.sf-brand small{display:block;color:#263b2c;font-size:10px;margin-top:5px}
+.sf-loc{font-size:11px;font-weight:700;color:#183323;text-align:right}
+.sf-loc b{display:block;font-size:14px}
+.sf-delivery{margin-top:10px;background:#ffdf00;border-radius:13px;padding:9px;text-align:center;font-size:12px;font-weight:900;color:#171717}
+.sf-search{width:100%;margin-top:10px;border:1px solid #dedede;background:#f4f4f4;border-radius:24px;padding:12px 15px;font:inherit;font-size:14px}
+.sf-banner{margin-top:12px;border-radius:18px;overflow:hidden;min-height:155px;display:grid;grid-template-columns:1fr 42%;background:linear-gradient(105deg,#07833c 0 49%,#ffdf00 49%);color:white}
+.sf-banner-copy{padding:16px 12px}
+.sf-banner h2{font-size:22px;line-height:1.05;margin:0 0 10px;color:white}
+.sf-banner p{display:inline-block;background:#ffdf00;color:#111;padding:6px 8px;border-radius:7px;font-weight:900;font-size:12px;margin:0}
+.sf-banner img{width:100%;height:100%;min-height:155px;object-fit:cover}
+.sf-cats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 5px;margin:15px 0 18px}
+.sf-cat{text-align:center;min-width:0;font-size:10px;font-weight:800;color:#17251d}
+.sf-cat img{width:100%;max-width:58px;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#eef5ec;border:2px solid white;box-shadow:0 2px 8px #0002}
+.sf-cat span{display:block;margin-top:4px;line-height:1.15}
+@media(min-width:560px){.sf-banner{min-height:190px}.sf-banner img{min-height:190px}.sf-banner h2{font-size:30px}.sf-cat{font-size:12px}.sf-cat img{max-width:78px}}
+
 </style>
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#16803d">
 </head>
 <body>
 <main class="app">
+
+<section class="storefront" aria-label="GharTak home design">
+ <div class="sf-head">
+  <div class="sf-top">
+   <div class="sf-brand"><span style="font-size:30px">⌂</span><span>GharTak<small>हर जरूरत, घर तक!</small></span></div>
+   <div class="sf-loc">📍 आपका लोकेशन<b>Meerut ⌄</b></div>
+  </div>
+  <div class="sf-delivery">🛵 10–30 मिनट में डिलीवरी</div>
+  <input class="sf-search" type="search" placeholder="🔍 सामान खोजें..." aria-label="सामान खोजें">
+ </div>
+ <div class="sf-banner">
+  <div class="sf-banner-copy"><h2>सुपर सेविंग्स<br>का मौका!</h2><p>₹100 तक की छूट पाएँ</p></div>
+  <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=500" alt="ताज़ी सब्ज़ियाँ">
+ </div>
+ <div class="sf-cats">
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=120" alt="फल"><span>फल</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1540420773420-3366772f4999?w=120" alt="सब्जियाँ"><span>सब्जियाँ</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1563636619-e9143da7973b?w=120" alt="डेयरी"><span>दूध और डेयरी</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1586201375761-83865001e31c?w=120" alt="किराना"><span>किराना</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=120" alt="तेल"><span>तेल और घी</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=120" alt="मसाले"><span>मसाले</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=120" alt="स्नैक्स"><span>बिस्कुट और स्नैक्स</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?w=120" alt="ब्रेड"><span>ब्रेड और बेकरी</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1629203851122-3726ecdf080e?w=120" alt="ड्रिंक्स"><span>कोल्ड ड्रिंक्स</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1508061253366-f7da158b6d46?w=120" alt="ड्राई फ्रूट्स"><span>ड्राई फ्रूट्स</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=120" alt="पर्सनल केयर"><span>पर्सनल केयर</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1585421514738-01798e348b17?w=120" alt="सफाई"><span>घर की सफाई</span></div>
+ </div>
+</section>
+
 <header class="top"><div class="brand"><div class="brandmark">🏪</div><div><strong>GharTak</strong><small>दुकानदार पैनल</small></div></div><button class="bell" aria-label="सूचनाएँ">🔔</button></header>
 <section class="hero"><small>नमस्ते दुकानदार 👋</small><h1>आपकी दुकान</h1><p>आज का कारोबार और ऑर्डर यहाँ देखें</p></section>
 <section class="stats">
