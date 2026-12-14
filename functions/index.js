@@ -24,14 +24,17 @@ exports.reviewShopkeeperApplication = onCall(async (request) => {
   }
 
   if (decision === "approve") {
-    await getAuth().setCustomUserClaims(uid, { shopkeeper: true });
+    const targetUser = await getAuth().getUser(uid);
+    await getAuth().setCustomUserClaims(uid, { ...(targetUser.customClaims || {}), shopkeeper: true });
     await db.collection("shops").doc(uid).set({
       ownerUid: uid,
       status: "active",
       approvedAt: FieldValue.serverTimestamp()
     }, { merge: true });
   } else {
-    await getAuth().setCustomUserClaims(uid, { shopkeeper: false });
+    const targetUser = await getAuth().getUser(uid);
+    const claims = { ...(targetUser.customClaims || {}), shopkeeper: false };
+    await getAuth().setCustomUserClaims(uid, claims);
   }
 
   await applicationRef.update({
