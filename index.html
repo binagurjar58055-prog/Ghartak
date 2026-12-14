@@ -14,7 +14,7 @@
 body{margin:0;background:#f5f6f5;color:var(--ink);font-family:Arial,sans-serif;padding-bottom:82px}
 button{cursor:pointer;font-family:inherit}
 header{background:#fff;padding:14px 18px 12px;position:sticky;top:0;z-index:5;box-shadow:0 2px 12px #12351b12}
-.top{display:grid;grid-template-columns:minmax(155px,1.2fr) minmax(120px,1fr) auto;align-items:center;gap:14px}
+.top{display:grid;grid-template-columns:minmax(145px,1.2fr) minmax(120px,1fr) auto;align-items:center;gap:12px}
 .brandlock{display:flex;align-items:center;gap:9px;min-width:0}
 .brandhouse{width:42px;height:42px;flex:0 0 42px}
 .logo{font-size:27px;font-weight:900;color:var(--green);letter-spacing:-1px;line-height:1}
@@ -44,7 +44,7 @@ h2{font-size:22px;margin:20px 0 14px;font-weight:900}
 .category span{display:block;margin-top:7px;line-height:1.25;min-height:31px}
 .category.active img{border:3px solid var(--green)}
 .offerstrip{display:none}
-.products{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 1px 10px}.product{flex:0 0 44%;scroll-snap-align:start}
+.products{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 1px 10px}.product{flex:0 0 32%;scroll-snap-align:start}
 .product{background:white;border:1px solid #e6e9e6;border-radius:17px;padding:11px;min-width:0;box-shadow:0 2px 9px #0000000b}
 .product img{width:100%;height:145px;object-fit:contain;border-radius:12px;background:#fff}
 .photo-fallback{width:100%;height:145px;display:flex;align-items:center;justify-content:center;background:#f2f7f1;font-size:64px;border-radius:12px}
@@ -75,23 +75,46 @@ footer{text-align:center;color:#888;font-size:11px;padding:25px 0}
 .banner img{height:225px}
 }
 @media(max-width:520px){
-header{padding:12px}
-.top{grid-template-columns:1fr auto;gap:8px}
-.brandhouse{width:34px;height:34px;flex-basis:34px}
-.logo{font-size:23px}
-.location{grid-column:1;grid-row:2;justify-self:start;font-size:12px}
-.delivery{grid-column:2;grid-row:1 / span 2;font-size:11px;padding:10px;border-radius:14px;white-space:normal;text-align:center}
-main{padding:12px}
-.banner{height:180px;padding:15px;border-radius:18px}
-.banner h1{font-size:25px}
-.banner p{font-size:15px}
-.banner img{height:145px;width:43%}
-.categories{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 4px}
-.category img{width:100%;max-width:58px;height:auto}
-.product img,.photo-fallback{height:105px}
-.product{padding:8px;flex-basis:44%}
-.product h3{font-size:14px}
-.price{font-size:18px}
+header{padding:12px 14px}
+.top{grid-template-columns:minmax(0,1.1fr) minmax(92px,.9fr) minmax(82px,.72fr);gap:6px}
+.brandlock{gap:5px}
+.brandhouse{width:30px;height:30px;flex-basis:30px}
+.logo{font-size:22px;letter-spacing:-1px}
+.tag{font-size:9px}
+.location{grid-column:auto;grid-row:auto;justify-self:center;font-size:10px;gap:3px;line-height:1.2}
+.location .pin{font-size:17px}
+.location small{font-size:9px}
+.delivery{grid-column:auto;grid-row:auto;font-size:10px;padding:9px 5px;border-radius:14px;white-space:normal;text-align:center;line-height:1.2}
+.searchrow{margin-top:11px;gap:5px}
+.search{padding:12px 14px;font-size:15px}
+.carttop{font-size:24px;padding:6px 9px}
+main{padding:10px 12px}
+.banner{height:166px;padding:13px;border-radius:17px;margin-bottom:12px}
+.banner h1{font-size:23px;margin-bottom:8px}
+.banner p{font-size:13px;padding:6px 8px;margin-bottom:8px}
+.banner button{font-size:13px;padding:9px 12px}
+.banner img{height:137px;width:43%;border-radius:13px}
+h2{font-size:19px;margin:13px 0 9px}
+.sectionhead button{font-size:13px}
+.categories{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px 3px;margin:5px 0 11px}
+.category{font-size:11px}
+.category img{width:100%;max-width:54px;height:auto;padding:2px}
+.category span{margin-top:4px;min-height:26px;line-height:1.15}
+.categories:not(.expanded) .category:nth-child(n+13){display:none}
+.offerstrip{display:block;background:#f0f1ef;border-radius:12px;padding:9px 10px;margin:5px 0 7px;font-size:17px;font-weight:900;color:#17251d}
+.product img,.photo-fallback{height:112px}
+.products{gap:8px;padding-bottom:8px}
+.product{padding:8px;flex:0 0 32%;border-radius:13px}
+.product h3{font-size:13px;margin:6px 0 3px}
+.muted{font-size:11px}
+.price{font-size:17px}
+.productbottom{margin-top:7px;display:block}
+.productbottom .price{margin-bottom:5px}
+.add{width:100%;padding:8px 5px;font-size:13px}
+.qty{justify-content:space-between}
+.bottomnav{padding-top:7px}
+.navbtn{font-size:11px}
+.navbtn b{font-size:23px}
 }
 
 </style>
@@ -127,7 +150,7 @@ main{padding:12px}
 
 <div class="sectionhead">
 <h2>अपनी कैटेगरी चुनें</h2>
-<button onclick="showAll()">सभी देखें ›</button>
+<button id="allCatsButton" onclick="toggleAllCats()">सभी देखें ›</button>
 </div>
 <div class="categories" id="cats"></div>
 
@@ -232,6 +255,12 @@ const p=[
 let active='all';
 let cart={};
 
+let allCatsExpanded=false;
+function toggleAllCats(){
+ allCatsExpanded=!allCatsExpanded;
+ document.getElementById('cats').classList.toggle('expanded',allCatsExpanded);
+ document.getElementById('allCatsButton').textContent=allCatsExpanded?'कम देखें ‹':'सभी देखें ›';
+}
 function renderCats(){
 document.getElementById('cats').innerHTML=cats.map(c=>
 `<button class="category ${active===c[1]?'active':''}" onclick="selectCat('${c[1]}')">
@@ -268,6 +297,7 @@ setNav('catNav');
 
 function showAll(){
 active='all';
+
 document.getElementById('search').value='';
 render();
 window.scrollTo({top:0,behavior:'smooth'});
