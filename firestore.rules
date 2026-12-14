@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      // A user may create only their own basic customer profile.
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['uid','phoneNumber','role','createdAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'customer';
+      // Users cannot change their role or phone number themselves.
+      allow update: if isAdmin()
+        || (isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['displayName','photoURL','updatedAt']));
+      allow delete: if isAdmin();
+    }
+
+    match /shopkeeperApplications/{uid} {
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['uid','phoneNumber','shopName','ownerName','createdAt','status'])
+        && request.resource.data.uid == uid
+        && request.resource.data.status == 'pending';
+      allow read: if isOwner(uid) || isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    match /shops/{shopId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.customerUid == request.auth.uid)
+        || (signedIn() && resource.data.shopkeeperUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.customerUid == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
