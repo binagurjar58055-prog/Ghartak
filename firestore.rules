@@ -22,7 +22,7 @@ service cloud.firestore {
 
     match /shopkeeperApplications/{uid} {
       allow create: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['uid','phoneNumber','shopName','ownerName','createdAt','status'])
+        && request.resource.data.keys().hasOnly(['uid','email','phoneNumber','shopName','ownerName','createdAt','status'])
         && request.resource.data.uid == uid
         && request.resource.data.status == 'pending';
       allow read: if isOwner(uid) || isAdmin();
