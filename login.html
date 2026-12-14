@@ -85,10 +85,19 @@ document.getElementById('continue').addEventListener('click',()=>{
   return;
  }
  if(selectedRole==='admin'){
-  notice.textContent='Admin लॉगिन केवल सर्वर द्वारा अधिकृत अकाउंट से होगा। अभी Admin authentication कनेक्ट नहीं है।';
+  notice.textContent='Admin पैनल सुरक्षित है। अभी सर्वर-आधारित Admin सत्यापन नहीं जुड़ा है, इसलिए यहाँ से Admin पैनल नहीं खोला जाएगा।';
   return;
  }
- notice.textContent='डिज़ाइन तैयार है। OTP भेजने और अकाउंट सत्यापन के लिए सुरक्षित backend अभी जोड़ना बाकी है। अभी कोई OTP नहीं भेजा गया।';
+ if(selectedRole==='customer'){
+  notice.textContent='ग्राहक पैनल खोला जा रहा है… OTP सत्यापन अभी डेमो में उपलब्ध नहीं है।';
+  window.location.href='index.html';
+  return;
+ }
+ if(selectedRole==='shopkeeper'){
+  notice.textContent='दुकानदार पैनल खोला जा रहा है… OTP और दुकान सत्यापन अभी डेमो में उपलब्ध नहीं हैं।';
+  window.location.href='shopkeeper.html';
+  return;
+ }
 });
 </script>
 </body>
