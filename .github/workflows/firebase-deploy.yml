@@ -22,7 +22,7 @@ jobs:
           node-version: 20
 
       - name: Install Functions dependencies
-        run: npm ci
+        run: npm install
         working-directory: functions
 
       - name: Authenticate to Google Cloud
