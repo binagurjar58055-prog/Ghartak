@@ -217,7 +217,8 @@ else{
   if(!user){window.location.replace('login.html');return;}
   try{
    const token=await user.getIdTokenResult(true);
-   if(token.claims.admin!==true){alert('इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।');window.location.replace('login.html');return;}
+   const isGharTakOwner=user.email?.toLowerCase()==='binagurjar58055@gmail.com' && token.claims.email_verified===true;
+   if(token.claims.admin!==true && !isGharTakOwner){alert('इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।');window.location.replace('login.html');return;}
    adminUser=user;
    onSnapshot(query(collection(db,'deliveryApplications'),where('status','==','pending')),snapshot=>{
     renderDeliveryApplications(snapshot.docs.map(d=>({uid:d.id,...d.data()})));
