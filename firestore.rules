@@ -44,6 +44,7 @@ service cloud.firestore {
         && request.resource.data.name is string && request.resource.data.name.size() > 0
         && request.resource.data.phoneNumber is string && request.resource.data.phoneNumber.size() >= 10
         && request.resource.data.address is string && request.resource.data.address.size() > 0
+        && (!('alternatePhone' in request.resource.data) || (request.resource.data.alternatePhone is string && (request.resource.data.alternatePhone == '' || request.resource.data.alternatePhone.matches('^[0-9]{10}
         && request.resource.data.vehicleDetails is string && request.resource.data.vehicleDetails.size() > 0;
       allow read: if isOwner(uid) || isAdmin();
       allow update, delete: if isAdmin();
@@ -53,7 +54,7 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if isAdmin() || (signedIn() && request.auth.uid == shopId
         && (request.auth.token.shopkeeper == true || (request.auth.token.email == 'binagurjar58055@gmail.com' && request.auth.token.email_verified == true))
-        && request.resource.data.keys().hasOnly(['ownerUid','status','shopName','address','latitude','longitude','updatedAt'])
+        && request.resource.data.keys().hasOnly(['ownerUid','status','shopName','address','alternatePhone','latitude','longitude','updatedAt'])
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.status == 'active'
         && request.resource.data.shopName is string && request.resource.data.shopName.size() > 0
@@ -64,9 +65,265 @@ service cloud.firestore {
       allow update: if isAdmin() || (signedIn() && request.auth.uid == shopId
         && resource.data.ownerUid == request.auth.uid
         && resource.data.status == 'active'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shopName','address','latitude','longitude','updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shopName','address','alternatePhone','latitude','longitude','updatedAt'])
         && request.resource.data.shopName is string && request.resource.data.shopName.size() > 0
         && request.resource.data.address is string && request.resource.data.address.size() > 0
+        && request.resource.data.latitude is number
+        && request.resource.data.longitude is number);
+    }
+
+    match /shops/{shopId}/products/{productId} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || (signedIn()
+        && request.auth.token.shopkeeper == true
+        && request.auth.uid == shopId
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+        && request.resource.data.keys().hasOnly(['name','price','stock','active','createdAt','updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && request.resource.data.stock is int
+        && request.resource.data.stock >= 0);
+      allow update: if isAdmin() || (signedIn()
+        && request.auth.token.shopkeeper == true
+        && request.auth.uid == shopId
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','price','stock','active','updatedAt']));
+      allow delete: if isAdmin() || (signedIn()
+        && request.auth.token.shopkeeper == true
+        && request.auth.uid == shopId
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active');
+    }
+
+    match /orders/{orderId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.customerUid == request.auth.uid)
+        || (signedIn() && resource.data.shopkeeperUid == request.auth.uid)
+        || (signedIn() && resource.data.deliveryUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.customerUid == request.auth.uid;
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.deliveryUid == request.auth.uid
+          && activeDelivery(request.auth.uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
+          && request.resource.data.status in ['preparing','out_for_delivery','delivered']);
+      allow delete: if isAdmin();
+      match /tracking/{trackingId} {
+        function parentOrder() {
+          return get(/databases/$(database)/documents/orders/$(orderId)).data;
+        }
+        allow read: if isAdmin()
+          || (signedIn() && parentOrder().customerUid == request.auth.uid)
+          || (signedIn() && parentOrder().deliveryUid == request.auth.uid);
+        allow create, update: if signedIn()
+          && parentOrder().deliveryUid == request.auth.uid
+          && activeDelivery(request.auth.uid)
+          && trackingId == 'current'
+          && request.resource.data.keys().hasOnly(['latitude','longitude','accuracy','updatedAt'])
+          && request.resource.data.latitude is number
+          && request.resource.data.latitude >= -90
+          && request.resource.data.latitude <= 90
+          && request.resource.data.longitude is number
+          && request.resource.data.longitude >= -180
+          && request.resource.data.longitude <= 180;
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+))))
+        && request.resource.data.vehicleDetails is string && request.resource.data.vehicleDetails.size() > 0;
+      allow read: if isOwner(uid) || isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    match /shops/{shopId} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || (signedIn() && request.auth.uid == shopId
+        && (request.auth.token.shopkeeper == true || (request.auth.token.email == 'binagurjar58055@gmail.com' && request.auth.token.email_verified == true))
+        && request.resource.data.keys().hasOnly(['ownerUid','status','shopName','address','alternatePhone','latitude','longitude','updatedAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'active'
+        && request.resource.data.shopName is string && request.resource.data.shopName.size() > 0
+        && request.resource.data.address is string && request.resource.data.address.size() > 0
+        && (!('alternatePhone' in request.resource.data) || (request.resource.data.alternatePhone is string && (request.resource.data.alternatePhone == '' || request.resource.data.alternatePhone.matches('^[0-9]{10}
+        && request.resource.data.latitude is number
+        && request.resource.data.longitude is number);
+      allow delete: if isAdmin();
+      allow update: if isAdmin() || (signedIn() && request.auth.uid == shopId
+        && resource.data.ownerUid == request.auth.uid
+        && resource.data.status == 'active'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shopName','address','alternatePhone','latitude','longitude','updatedAt'])
+        && request.resource.data.shopName is string && request.resource.data.shopName.size() > 0
+        && request.resource.data.address is string && request.resource.data.address.size() > 0
+        && request.resource.data.latitude is number
+        && request.resource.data.longitude is number);
+    }
+
+    match /shops/{shopId}/products/{productId} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || (signedIn()
+        && request.auth.token.shopkeeper == true
+        && request.auth.uid == shopId
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+        && request.resource.data.keys().hasOnly(['name','price','stock','active','createdAt','updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && request.resource.data.stock is int
+        && request.resource.data.stock >= 0);
+      allow update: if isAdmin() || (signedIn()
+        && request.auth.token.shopkeeper == true
+        && request.auth.uid == shopId
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','price','stock','active','updatedAt']));
+      allow delete: if isAdmin() || (signedIn()
+        && request.auth.token.shopkeeper == true
+        && request.auth.uid == shopId
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active');
+    }
+
+    match /orders/{orderId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.customerUid == request.auth.uid)
+        || (signedIn() && resource.data.shopkeeperUid == request.auth.uid)
+        || (signedIn() && resource.data.deliveryUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.customerUid == request.auth.uid;
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.deliveryUid == request.auth.uid
+          && activeDelivery(request.auth.uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
+          && request.resource.data.status in ['preparing','out_for_delivery','delivered']);
+      allow delete: if isAdmin();
+      match /tracking/{trackingId} {
+        function parentOrder() {
+          return get(/databases/$(database)/documents/orders/$(orderId)).data;
+        }
+        allow read: if isAdmin()
+          || (signedIn() && parentOrder().customerUid == request.auth.uid)
+          || (signedIn() && parentOrder().deliveryUid == request.auth.uid);
+        allow create, update: if signedIn()
+          && parentOrder().deliveryUid == request.auth.uid
+          && activeDelivery(request.auth.uid)
+          && trackingId == 'current'
+          && request.resource.data.keys().hasOnly(['latitude','longitude','accuracy','updatedAt'])
+          && request.resource.data.latitude is number
+          && request.resource.data.latitude >= -90
+          && request.resource.data.latitude <= 90
+          && request.resource.data.longitude is number
+          && request.resource.data.longitude >= -180
+          && request.resource.data.longitude <= 180;
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+))))
+        && request.resource.data.latitude is number
+        && request.resource.data.longitude is number);
+      allow delete: if isAdmin();
+      allow update: if isAdmin() || (signedIn() && request.auth.uid == shopId
+        && resource.data.ownerUid == request.auth.uid
+        && resource.data.status == 'active'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shopName','address','alternatePhone','latitude','longitude','updatedAt'])
+        && request.resource.data.shopName is string && request.resource.data.shopName.size() > 0
+        && request.resource.data.address is string && request.resource.data.address.size() > 0
+        && (!('alternatePhone' in request.resource.data) || (request.resource.data.alternatePhone is string && (request.resource.data.alternatePhone == '' || request.resource.data.alternatePhone.matches('^[0-9]{10}
+        && request.resource.data.latitude is number
+        && request.resource.data.longitude is number);
+    }
+
+    match /shops/{shopId}/products/{productId} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || (signedIn()
+        && request.auth.token.shopkeeper == true
+        && request.auth.uid == shopId
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+        && request.resource.data.keys().hasOnly(['name','price','stock','active','createdAt','updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && request.resource.data.stock is int
+        && request.resource.data.stock >= 0);
+      allow update: if isAdmin() || (signedIn()
+        && request.auth.token.shopkeeper == true
+        && request.auth.uid == shopId
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','price','stock','active','updatedAt']));
+      allow delete: if isAdmin() || (signedIn()
+        && request.auth.token.shopkeeper == true
+        && request.auth.uid == shopId
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active');
+    }
+
+    match /orders/{orderId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.customerUid == request.auth.uid)
+        || (signedIn() && resource.data.shopkeeperUid == request.auth.uid)
+        || (signedIn() && resource.data.deliveryUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.customerUid == request.auth.uid;
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.deliveryUid == request.auth.uid
+          && activeDelivery(request.auth.uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
+          && request.resource.data.status in ['preparing','out_for_delivery','delivered']);
+      allow delete: if isAdmin();
+      match /tracking/{trackingId} {
+        function parentOrder() {
+          return get(/databases/$(database)/documents/orders/$(orderId)).data;
+        }
+        allow read: if isAdmin()
+          || (signedIn() && parentOrder().customerUid == request.auth.uid)
+          || (signedIn() && parentOrder().deliveryUid == request.auth.uid);
+        allow create, update: if signedIn()
+          && parentOrder().deliveryUid == request.auth.uid
+          && activeDelivery(request.auth.uid)
+          && trackingId == 'current'
+          && request.resource.data.keys().hasOnly(['latitude','longitude','accuracy','updatedAt'])
+          && request.resource.data.latitude is number
+          && request.resource.data.latitude >= -90
+          && request.resource.data.latitude <= 90
+          && request.resource.data.longitude is number
+          && request.resource.data.longitude >= -180
+          && request.resource.data.longitude <= 180;
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+))))
         && request.resource.data.latitude is number
         && request.resource.data.longitude is number);
     }
