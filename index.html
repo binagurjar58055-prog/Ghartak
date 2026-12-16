@@ -192,6 +192,7 @@ h2{font-size:19px;margin:13px 0 9px}
   <label for="profilePhone">मोबाइल नंबर</label><input id="profilePhone" type="tel" inputmode="numeric" maxlength="15" placeholder="मोबाइल नंबर">
   <label for="profileAddress">घर का पता</label><textarea id="profileAddress" maxlength="300" placeholder="मकान नंबर, गली, गाँव/शहर"></textarea>
   <div class="profile-actions"><button class="profile-close" onclick="closeProfile()">बंद करें</button><button class="profile-save" id="saveProfile" onclick="saveCustomerProfile()">सेव करें</button></div>
+  <button class="profile-logout" id="profileLogout" onclick="logoutCustomer()" style="width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:#b42318;color:white;font-weight:800">लॉग आउट करें</button>
   <div class="profile-status" id="profileStatus" role="status"></div>
  </section>
 </div>
@@ -380,7 +381,7 @@ render();
 
 <script type="module">
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 let profileAuth=null,profileDb=null;
@@ -402,6 +403,12 @@ window.openCustomerProfile=async()=>{
   document.getElementById('profilePhone').value=data.phoneNumber||'';
   document.getElementById('profileAddress').value=data.address||'';
  }catch(error){status.textContent='जानकारी नहीं खुली: '+(error.code||error.message);}
+};
+window.logoutCustomer=async()=>{
+ const button=document.getElementById("profileLogout");
+ button.disabled=true;button.textContent="लॉग आउट हो रहा है…";
+ try{await signOut(profileAuth);window.location.href="login.html";}
+ catch(error){document.getElementById("profileStatus").textContent="लॉग आउट नहीं हुआ: "+(error.code||error.message);button.disabled=false;button.textContent="लॉग आउट करें";}
 };
 window.saveCustomerProfile=async()=>{
  const user=profileAuth?.currentUser;
