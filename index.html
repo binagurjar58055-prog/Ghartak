@@ -121,7 +121,7 @@ h2{font-size:19px;margin:13px 0 9px}
 
 
 .profile-overlay{display:none;position:fixed;inset:0;background:#0007;z-index:20;align-items:center;justify-content:center;padding:16px}
-.profile-card{width:min(460px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:20px;padding:20px;box-shadow:0 12px 40px #0003}
+.profile-card{position:relative;width:min(460px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:20px;padding:20px;box-shadow:0 12px 40px #0003}.profile-card .profile-top-close{position:absolute;top:10px;right:10px;width:36px;height:36px;border:0;border-radius:50%;background:#edf1ed;color:#26352a;font-size:25px;line-height:1;cursor:pointer}
 .profile-card h2{margin:0 0 6px}.profile-card .muted{margin-bottom:14px}
 .profile-card label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}
 .profile-card input,.profile-card textarea{width:100%;padding:12px;border:1px solid #d8e2d9;border-radius:10px;font:inherit}
@@ -189,12 +189,12 @@ h2{font-size:19px;margin:13px 0 9px}
 
 <div class="profile-overlay" id="profileOverlay" onclick="if(event.target===this)closeProfile()">
  <section class="profile-card" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
-  <h2 id="profileTitle">👤 मेरी प्रोफ़ाइल</h2>
+  <button type="button" class="profile-top-close" onclick="closeProfile()" aria-label="प्रोफ़ाइल बंद करें">×</button><h2 id="profileTitle">👤 मेरी प्रोफ़ाइल</h2>
   <p class="muted" id="profileEmail">आपकी जानकारी</p>
   <label for="profileName">पूरा नाम</label><input id="profileName" maxlength="80" placeholder="अपना नाम लिखें">
   <label for="profilePhone">मोबाइल नंबर</label><input id="profilePhone" type="tel" inputmode="numeric" maxlength="15" placeholder="मोबाइल नंबर">
   <label for="profileAddress">डिलीवरी का पता</label><button type="button" id="useCurrentLocation" onclick="useCurrentLocation()" style="width:100%;padding:11px;margin:0 0 9px;border:1px solid #087f3d;border-radius:10px;background:#eef8f0;color:#075f30;font-weight:800">🗺️ मैप पर डिलीवरी की जगह चुनें</button><textarea id="profileAddress" maxlength="500" placeholder="मकान नंबर, गली, गाँव/शहर"></textarea><div id="locationStatus" class="profile-status" role="status" aria-live="polite"></div>
-  <div class="profile-actions"><button class="profile-close" onclick="closeProfile()">बंद करें</button><button class="profile-save" id="saveProfile" onclick="saveCustomerProfile()">सेव करें</button></div>
+  <div class="profile-actions"><button class="profile-save" id="saveProfile" onclick="saveCustomerProfile()">सेव करें</button></div>
   <button class="profile-logout" id="profileLogout" onclick="logoutCustomer()" style="width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:#b42318;color:white;font-weight:800">लॉग आउट करें</button>
   <div class="profile-status" id="profileStatus" role="status"></div>
  </section>
