@@ -54,6 +54,13 @@ label{display:block;font-size:13px;font-weight:bold;margin:16px 0 7px}
    <button class="role" type="button" data-role="admin" aria-pressed="false"><span class="role-icon">🔐</span><span class="role-copy"><strong>Admin · एडमिन</strong><small>केवल अधिकृत एडमिन</small></span><span class="tick"></span></button>
   </div>
   <div id="shopField" hidden><label for="shopName">दुकान का नाम</label><input class="field" id="shopName" maxlength="80" placeholder="अपनी दुकान का नाम लिखें"></div>
+   <div id="deliveryFields" hidden>
+    <label for="partnerName">पूरा नाम</label><input class="field" id="partnerName" maxlength="100" autocomplete="name" placeholder="अपना पूरा नाम">
+    <label for="partnerPhone">मोबाइल नंबर</label><input class="field" id="partnerPhone" type="tel" maxlength="15" autocomplete="tel" placeholder="मोबाइल नंबर">
+    <label for="partnerAddress">पूरा पता</label><textarea class="field" id="partnerAddress" maxlength="500" rows="3" placeholder="मकान, गाँव/शहर, जिला"></textarea>
+    <label for="partnerVehicle">वाहन का प्रकार और नंबर</label><input class="field" id="partnerVehicle" maxlength="100" placeholder="जैसे बाइक - RJ 14 AB 1234">
+    <p class="hint">RC, ड्राइविंग लाइसेंस, सेल्फी और आधार फोटो सुरक्षित अपलोड की सुविधा बाद में जोड़ी जाएगी।</p>
+   </div>
   <label for="email">ईमेल पता</label>
   <input class="field" id="email" type="email" autocomplete="email" placeholder="आपका ईमेल पता">
   <label for="password">पासवर्ड</label>
@@ -86,6 +93,7 @@ function updateMode(){
  document.getElementById('toggleMode').addEventListener('click',()=>{createMode=!createMode;updateMode();clearMessage();});
  document.getElementById('reset').hidden=createMode||selectedRole==='admin';
  document.getElementById('shopField').hidden=!(createMode&&selectedRole==='shopkeeper');
+  document.getElementById('deliveryFields').hidden=!(createMode&&selectedRole==='delivery');
  document.getElementById('password').autocomplete=createMode?'new-password':'current-password';
 }
 roleButtons.forEach(button=>button.addEventListener('click',()=>{
@@ -112,10 +120,15 @@ continueBtn.addEventListener('click',async()=>{
  const email=document.getElementById('email').value.trim();
  const password=document.getElementById('password').value;
  const shopName=document.getElementById('shopName').value.trim();
+  const partnerName=document.getElementById('partnerName').value.trim();
+  const partnerPhone=document.getElementById('partnerPhone').value.trim();
+  const partnerAddress=document.getElementById('partnerAddress').value.trim();
+  const partnerVehicle=document.getElementById('partnerVehicle').value.trim();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){message('कृपया सही ईमेल पता लिखें।');return;}
  if(password.length<6){message('पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।');return;}
  if(createMode&&selectedRole==='admin'){message('Admin अकाउंट केवल अधिकृत तरीके से बनाया जा सकता है।');return;}
  if(createMode&&selectedRole==='shopkeeper'&&!shopName){message('कृपया अपनी दुकान का नाम लिखें।');return;}
+  if(createMode&&selectedRole==='delivery'&&(!partnerName||!/^\\+?[0-9 ()-]{10,15}$/.test(partnerPhone)||!partnerAddress||!partnerVehicle)){message('डिलीवरी आवेदन के लिए पूरा नाम, सही मोबाइल नंबर, पूरा पता और वाहन का प्रकार व नंबर भरें।');return;}
  continueBtn.disabled=true;
  try{
   let credential;
@@ -143,7 +156,7 @@ continueBtn.addEventListener('click',async()=>{
     message(application.exists()?'आपका डिलीवरी पार्टनर आवेदन '+(application.data().status==='pending'?'Admin की मंज़ूरी का इंतज़ार कर रहा है।':'का स्टेटस: '+application.data().status):'इस अकाउंट से डिलीवरी आवेदन नहीं मिला। नया अकाउंट बनाकर आवेदन करें।');
     return;
    }
-   await setDoc(doc(db,'deliveryApplications',user.uid),{uid:user.uid,email:user.email,name:user.displayName||'',status:'pending',createdAt:serverTimestamp()});
+   await setDoc(doc(db,'deliveryApplications',user.uid),{uid:user.uid,email:user.email,name:partnerName,phoneNumber:partnerPhone,address:partnerAddress,vehicleDetails:partnerVehicle,status:'pending',createdAt:serverTimestamp()});
    message('डिलीवरी पार्टनर आवेदन भेज दिया गया है। Admin की मंज़ूरी के बाद अलग पैनल खुलेगा।');
    return;
   }
