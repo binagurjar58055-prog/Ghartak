@@ -1,4 +1,4 @@
-const CACHE_NAME = "ghartak-v25";
+const CACHE_NAME = "ghartak-v26";
 const APP_SHELL = [
   "./",
   "./index.html",
