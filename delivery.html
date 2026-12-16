@@ -9,7 +9,7 @@
 <label>पूरा पता</label><textarea id="pAddress" maxlength="500" rows="2" style="width:100%;padding:11px;border:1px solid #ccd9cc;border-radius:9px;margin:4px 0 9px"></textarea>
 <label>वाहन का प्रकार और नंबर</label><input id="pVehicle" maxlength="100" style="width:100%;padding:11px;border:1px solid #ccd9cc;border-radius:9px;margin:4px 0 9px">
 <button id="savePartnerProfile" class="primary" style="border:0;border-radius:10px;padding:12px;background:#087f3d;color:white;font-weight:bold;width:100%">जानकारी सेव करें</button>
-<p class="muted">RC, ड्राइविंग लाइसेंस, सेल्फी और आधार फोटो सुरक्षित अपलोड की सुविधा बाद में जोड़ी जाएगी।</p></section>
+<div style="border-top:1px solid #d7e3d7;margin-top:14px;padding-top:12px"><h3 style="margin:0 0 8px;font-size:16px">दस्तावेज़ अपलोड</h3><p class="muted">अभी RC, ड्राइविंग लाइसेंस और सेल्फी अपलोड करें। JPG, PNG या WEBP; हर फोटो 6 MB तक। आधार फोटो अभी नहीं माँगी जाएगी।</p><label>वाहन RC फोटो</label><input id="docRc" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;margin:5px 0 12px"><label>ड्राइविंग लाइसेंस फोटो</label><input id="docDl" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;margin:5px 0 12px"><label>अपनी सेल्फी</label><input id="docSelfie" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;margin:5px 0 12px"><button id="uploadDocs" class="primary" style="border:0;border-radius:10px;padding:12px;background:#087f3d;color:white;font-weight:bold;width:100%">चुने हुए दस्तावेज़ अपलोड करें</button><p id="docStatus" class="muted" aria-live="polite"></p></div></section>
 <section id="orders"><div class="empty">ऑर्डर लोड हो रहे हैं…</div></section></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -37,6 +37,46 @@ function render(){
  list.querySelectorAll('[data-track]').forEach(b=>b.onclick=()=>{const o=activeOrders.find(x=>x.id===b.dataset.track);if(o)startWatch(o);});
  list.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>{stopWatch(b.dataset.stop);notice.textContent='इस ऑर्डर की लोकेशन साझा करना रोक दिया।';});
 }
+const DRIVE_UPLOAD_URL='https://script.google.com/macros/s/AKfycbz3Dv48e_luMDxpH4eRLh-LFGqYO49m0WyfFKgirA4s1b84zOZnkEFyyitNZOZTzBpC/exec';
+const uploadFrame=document.createElement('iframe');uploadFrame.name='ghartakDriveUploadFrame';uploadFrame.style.display='none';document.body.appendChild(uploadFrame);
+function uploadOne(file,kind){
+ return new Promise(async(resolve,reject)=>{
+  try{
+   if(!file)return resolve(null);
+   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>6*1024*1024)throw new Error('हर फोटो JPG, PNG या WEBP और 6 MB तक होनी चाहिए।');
+   const nonce=crypto.randomUUID();
+   const reader=new FileReader();
+   reader.onerror=()=>reject(new Error('फोटो पढ़ी नहीं जा सकी।'));
+   reader.onload=()=>{
+    const base64=String(reader.result).split(',')[1]||'';
+    const form=document.createElement('form');form.method='POST';form.action=DRIVE_UPLOAD_URL;form.target=uploadFrame.name;form.style.display='none';
+    const fields={idToken:currentUserToken,fileName:kind+'_'+currentUser.uid+'_'+Date.now()+'.'+(file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg'),mimeType:file.type,base64,nonce};
+    Object.entries(fields).forEach(([name,value])=>{const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;form.appendChild(input);});
+    document.body.appendChild(form);
+    const timeout=setTimeout(()=>{window.removeEventListener('message',handler);form.remove();reject(new Error('अपलोड का जवाब नहीं मिला।'));},90000);
+    function handler(event){const d=event.data;if(!d||d.type!=='ghartak-drive-upload'||d.nonce!==nonce)return;clearTimeout(timeout);window.removeEventListener('message',handler);form.remove();if(d.result&&d.result.ok)resolve({fileId:d.result.fileId,fileName:d.result.fileName});else reject(new Error((d.result&&d.result.error)||'अपलोड नहीं हुआ।'));}
+    window.addEventListener('message',handler);form.submit();
+   };
+   reader.readAsDataURL(file);
+  }catch(e){reject(e);}
+ });
+}
+let currentUserToken='';
+document.getElementById('uploadDocs').onclick=async()=>{
+ const button=document.getElementById('uploadDocs'),status=document.getElementById('docStatus');
+ const chosen=[['rc',document.getElementById('docRc').files[0]],['drivingLicense',document.getElementById('docDl').files[0]],['selfie',document.getElementById('docSelfie').files[0]]].filter(x=>x[1]);
+ if(!chosen.length){status.textContent='पहले कम-से-कम एक फोटो चुनें।';return;}
+ button.disabled=true;const uploaded={};
+ try{
+  currentUserToken=await currentUser.getIdToken(true);
+  for(const [kind,file] of chosen){status.textContent=kind+' अपलोड हो रहा है…';uploaded[kind]=await uploadOne(file,kind);}
+  const old=(await getDoc(doc(db,'users',currentUser.uid))).data()?.deliveryDocuments||{};
+  await updateDoc(doc(db,'users',currentUser.uid),{deliveryDocuments:{...old,...uploaded},updatedAt:serverTimestamp()});
+  status.textContent='चुने हुए दस्तावेज़ निजी Drive में सेव हो गए।';
+  ['docRc','docDl','docSelfie'].forEach(id=>document.getElementById(id).value='');
+ }catch(e){status.textContent='अपलोड पूरा नहीं हुआ: '+(e.message||e.code||'कृपया फिर कोशिश करें।');}
+ finally{button.disabled=false;}
+};
 document.getElementById('savePartnerProfile').onclick=async()=>{const b=document.getElementById('savePartnerProfile');const displayName=document.getElementById('pName').value.trim(),phoneNumber=document.getElementById('pPhone').value.trim(),address=document.getElementById('pAddress').value.trim(),vehicleDetails=document.getElementById('pVehicle').value.trim();if(!displayName||!/^\\+?[0-9 ()-]{10,15}$/.test(phoneNumber)||!address||!vehicleDetails){notice.textContent='नाम, सही मोबाइल, पूरा पता और वाहन की जानकारी भरें।';return;}b.disabled=true;try{await updateDoc(doc(db,'users',currentUser.uid),{displayName,phoneNumber,address,vehicleDetails,updatedAt:serverTimestamp()});notice.textContent='पार्टनर की जानकारी सेव हो गई।';}catch(e){notice.textContent='जानकारी सेव नहीं हुई: '+(e.code||e.message);}finally{b.disabled=false;}};
 document.getElementById('logout').onclick=()=>signOut(auth).then(()=>location.href='login.html');
 if(!firebaseConfigured){notice.textContent='Firebase कनेक्शन उपलब्ध नहीं है।';}
