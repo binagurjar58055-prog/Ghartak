@@ -264,7 +264,7 @@ document.getElementById('saveShopProfile').onclick=async()=>{
  const name=document.getElementById('shopDisplayName').value.trim(),address=document.getElementById('shopDisplayAddress').value.trim(),status=document.getElementById('shopProfileStatus'),button=document.getElementById('saveShopProfile');
  if(!name||!address||!shopPoint){status.textContent='दुकान का नाम, पूरा पता और लोकेशन भरें।';return;}
  button.disabled=true;
- try{await setDoc(doc(db,'shops',currentUser.uid),{ownerUid:currentUser.uid,status:'active',shopName:name,address,latitude:shopPoint.latitude,longitude:shopPoint.longitude,updatedAt:serverTimestamp()},{merge:true});document.getElementById('shopProfileSection').style.display='none';showMessage('दुकान की जानकारी सेव हो गई। अब ग्राहक आपको देख सकेंगे।');}
+ try{await setDoc(doc(db,'shops',currentUser.uid),{ownerUid:currentUser.uid,status:'active',shopName:name,address,latitude:shopPoint.latitude,longitude:shopPoint.longitude,updatedAt:serverTimestamp()},{merge:true});await loadShopProfile();showMessage('दुकान की जानकारी सेव हो गई। Store Profile में दुकान और दुकानदार की पूरी जानकारी देख सकते हैं।');openStoreProfile();}
  catch(e){status.textContent='सेव नहीं हुआ: '+(e.code||e.message);}
  finally{button.disabled=false;}
 };
