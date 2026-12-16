@@ -63,6 +63,7 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
 @media(min-width:560px){.sf-top{grid-template-columns:1.2fr 1fr auto}.sf-brand{font-size:25px}.sf-brand small{font-size:10px}.sf-loc{font-size:10px}.sf-delivery{font-size:12px}.sf-cat{font-size:11px}.sf-cat img{max-width:76px}}
 
 </style>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#16803d">
 </head>
@@ -106,6 +107,9 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
  <label for="shopDisplayAddress" style="display:block;font-size:12px;font-weight:700;margin:7px 0 3px">दुकान का पूरा पता <span style="color:#c62828">*</span></label><input id="shopDisplayAddress" required aria-required="true" placeholder="दुकान का पूरा पता भरें" style="width:100%;padding:11px;border:1px solid #dce6d9;border-radius:9px;margin:4px 0">
  <button id="shopLocationButton" type="button" style="width:100%;padding:10px;border:1px solid #087f3d;border-radius:9px;background:#eef8f0;color:#075f30;font-weight:800;margin:5px 0">📍 दुकान की वर्तमान लोकेशन लें <span style="color:#c62828">*</span></button>
  <div id="shopLocationPreview" style="display:none;background:#f0f8f1;border:1px solid #cfe5d1;border-radius:9px;padding:9px;margin:5px 0;font-size:12px;color:#075f30"></div>
+ <p style="font-size:12px;margin:4px 0;color:#526052">या नीचे नक्शे पर दुकान की सही जगह छुएँ और पिन चुनें:</p>
+ <div id="shopMapPicker" style="height:260px;width:100%;border:1px solid #cfe5d1;border-radius:10px;overflow:hidden;background:#eef3ee"></div>
+ <small style="display:block;color:#687568;margin:4px 0">नक्शे पर दुकान की जगह छूने पर पिन वहीं लग जाएगा।</small>
  <button id="saveShopProfile" type="button" style="width:100%;padding:11px;border:0;border-radius:9px;background:#087f3d;color:#fff;font-weight:800">दुकान की जानकारी सेव करें</button>
  <small id="shopProfileStatus" style="display:block;color:#687568;margin-top:7px"></small>
 </section>
@@ -143,6 +147,29 @@ import { getFirestore, doc, getDoc, updateDoc, collection, addDoc, onSnapshot, q
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 
 const modal=document.getElementById('productModal'),form=document.getElementById('productForm');
+const leafletScript=document.createElement("script");
+leafletScript.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+leafletScript.onload=()=>initShopMap();
+document.head.append(leafletScript);
+let shopMap=null,shopMarker=null;
+function initShopMap(){
+ if(!window.L||shopMap)return;
+ shopMap=L.map("shopMapPicker").setView([22.9734,78.6569],5);
+ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(shopMap);
+ shopMap.on("click",e=>{
+  shopPoint={latitude:e.latlng.lat,longitude:e.latlng.lng};
+  if(shopMarker)shopMarker.setLatLng(e.latlng);else shopMarker=L.marker(e.latlng).addTo(shopMap);
+  showShopLocation();
+  document.getElementById("shopProfileStatus").textContent="नक्शे पर दुकान की लोकेशन चुन ली गई। अब जानकारी सेव करें।";
+ });
+ if(shopPoint)moveShopMap(shopPoint.latitude,shopPoint.longitude);
+}
+function moveShopMap(lat,lon){
+ if(!shopMap)return;
+ shopMap.setView([lat,lon],16);
+ if(shopMarker)shopMarker.setLatLng([lat,lon]);else shopMarker=L.marker([lat,lon]).addTo(shopMap);
+}
+
 const productList=document.getElementById('products'),orderList=document.getElementById('orders');
 const notice=document.createElement('p');notice.setAttribute('role','status');notice.style.cssText='font-size:12px;color:#075f30;padding:8px 2px';
 productList.before(notice);
@@ -152,6 +179,7 @@ function showShopLocation(){
  const preview=document.getElementById('shopLocationPreview');
  if(!shopPoint){preview.style.display='none';preview.replaceChildren();return;}
  const lat=shopPoint.latitude,lon=shopPoint.longitude;
+ moveShopMap(lat,lon);
  preview.style.display='block';
  preview.innerHTML='📍 <b>लोकेशन मिल गई</b><br>अक्षांश: '+lat.toFixed(6)+'<br>देशांतर: '+lon.toFixed(6)+'<br>';
  const link=document.createElement('a');
