@@ -105,6 +105,7 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
  <input id="shopDisplayName" placeholder="दुकान का नाम" style="width:100%;padding:11px;border:1px solid #dce6d9;border-radius:9px;margin:4px 0">
  <input id="shopDisplayAddress" placeholder="दुकान का पूरा पता" style="width:100%;padding:11px;border:1px solid #dce6d9;border-radius:9px;margin:4px 0">
  <button id="shopLocationButton" type="button" style="width:100%;padding:10px;border:1px solid #087f3d;border-radius:9px;background:#eef8f0;color:#075f30;font-weight:800;margin:5px 0">📍 दुकान की वर्तमान लोकेशन लें</button>
+ <div id="shopLocationPreview" style="display:none;background:#f0f8f1;border:1px solid #cfe5d1;border-radius:9px;padding:9px;margin:5px 0;font-size:12px;color:#075f30"></div>
  <button id="saveShopProfile" type="button" style="width:100%;padding:11px;border:0;border-radius:9px;background:#087f3d;color:#fff;font-weight:800">दुकान की जानकारी सेव करें</button>
  <small id="shopProfileStatus" style="display:block;color:#687568;margin-top:7px"></small>
 </section>
@@ -147,6 +148,18 @@ const notice=document.createElement('p');notice.setAttribute('role','status');no
 productList.before(notice);
 let db=null,currentUser=null,products=[],orders=[],shopPoint=null;
 function showMessage(message){notice.textContent=message;}
+function showShopLocation(){
+ const preview=document.getElementById('shopLocationPreview');
+ if(!shopPoint){preview.style.display='none';preview.replaceChildren();return;}
+ const lat=shopPoint.latitude,lon=shopPoint.longitude;
+ preview.style.display='block';
+ preview.innerHTML='📍 <b>लोकेशन मिल गई</b><br>अक्षांश: '+lat.toFixed(6)+'<br>देशांतर: '+lon.toFixed(6)+'<br>';
+ const link=document.createElement('a');
+ link.href='https://www.google.com/maps?q='+encodeURIComponent(lat+','+lon);
+ link.target='_blank';link.rel='noopener';link.textContent='मैप पर दुकान की लोकेशन देखें';
+ link.style.cssText='display:inline-block;margin-top:6px;color:#075f30;font-weight:800';
+ preview.append(link);
+}
 function renderProducts(){
  productList.replaceChildren();
  if(!products.length){productList.innerHTML='<p style="padding:14px 0;color:#687568;font-size:12px">अभी कोई सामान नहीं जोड़ा गया है।</p>';}
@@ -182,7 +195,7 @@ async function loadShopProfile(){
   const data=shopSnap.exists()?shopSnap.data():{},application=appSnap.exists()?appSnap.data():{};
   document.getElementById('shopDisplayName').value=data.shopName||application.shopName||'';
   document.getElementById('shopDisplayAddress').value=data.address||'';
-  if(typeof data.latitude==='number'&&typeof data.longitude==='number')shopPoint={latitude:data.latitude,longitude:data.longitude};
+  if(typeof data.latitude==='number'&&typeof data.longitude==='number'){shopPoint={latitude:data.latitude,longitude:data.longitude};showShopLocation();}
   status.textContent='दुकान की जानकारी जाँच लें और सेव करें।';
  }catch(e){status.textContent='जानकारी नहीं खुली: '+(e.code||e.message);}
 }
@@ -190,7 +203,7 @@ document.getElementById('shopLocationButton').onclick=()=>{
  const status=document.getElementById('shopProfileStatus');
  if(!navigator.geolocation){status.textContent='इस फोन में लोकेशन उपलब्ध नहीं है।';return;}
  status.textContent='दुकान की लोकेशन ढूँढ रहे हैं…';
- navigator.geolocation.getCurrentPosition(pos=>{shopPoint={latitude:pos.coords.latitude,longitude:pos.coords.longitude};status.textContent='लोकेशन मिल गई। अब जानकारी सेव करें।';},()=>{status.textContent='लोकेशन अनुमति नहीं मिली।';},{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+ navigator.geolocation.getCurrentPosition(pos=>{shopPoint={latitude:pos.coords.latitude,longitude:pos.coords.longitude};showShopLocation();status.textContent='लोकेशन मिल गई। अब जानकारी सेव करें।';},error=>{status.textContent=error.code===1?'लोकेशन की अनुमति नहीं मिली। फोन की सेटिंग में अनुमति दें।':error.code===2?'लोकेशन नहीं मिल पाई। GPS चालू करके फिर कोशिश करें।':'लोकेशन मिलने में समय लगा। फिर कोशिश करें।';},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
 };
 document.getElementById('saveShopProfile').onclick=async()=>{
  const name=document.getElementById('shopDisplayName').value.trim(),address=document.getElementById('shopDisplayAddress').value.trim(),status=document.getElementById('shopProfileStatus'),button=document.getElementById('saveShopProfile');
