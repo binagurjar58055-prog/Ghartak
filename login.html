@@ -68,7 +68,7 @@ label{display:block;font-size:13px;font-weight:bold;margin:16px 0 7px}
 </main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 
@@ -122,6 +122,12 @@ continueBtn.addEventListener('click',async()=>{
   if(createMode) credential=await createUserWithEmailAndPassword(auth,email,password);
   else credential=await signInWithEmailAndPassword(auth,email,password);
   const user=credential.user;
+  if(selectedRole==='admin' && !user.emailVerified){
+   await sendEmailVerification(user);
+   await auth.signOut();
+   message('आपका ईमेल अभी Verify नहीं है। Firebase ने अभी आपके Gmail पर Verify Email लिंक भेजा है। Inbox और Spam फ़ोल्डर देखें; लिंक पर क्लिक करके फिर Admin Login करें।');
+   return;
+  }
   const token=await user.getIdTokenResult(true);
   const isGharTakOwner = user.email?.toLowerCase()==='binagurjar58055@gmail.com' && token.claims.email_verified===true;
   if(selectedRole==='admin'){
