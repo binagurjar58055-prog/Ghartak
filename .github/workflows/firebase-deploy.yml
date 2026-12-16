@@ -9,9 +9,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: firebase-deploy-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   deploy:
