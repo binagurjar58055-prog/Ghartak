@@ -59,7 +59,7 @@ label{display:block;font-size:13px;font-weight:bold;margin:16px 0 7px}
     <label for="partnerPhone">मोबाइल नंबर</label><input class="field" id="partnerPhone" type="tel" maxlength="15" autocomplete="tel" placeholder="मोबाइल नंबर">
     <label for="partnerAddress">पूरा पता</label><textarea class="field" id="partnerAddress" maxlength="500" rows="3" placeholder="मकान, गाँव/शहर, जिला"></textarea>
     <label for="partnerVehicle">वाहन का प्रकार और नंबर</label><input class="field" id="partnerVehicle" maxlength="100" placeholder="जैसे बाइक - RJ 14 AB 1234">
-    <p class="hint">RC, ड्राइविंग लाइसेंस, सेल्फी और आधार फोटो सुरक्षित अपलोड की सुविधा बाद में जोड़ी जाएगी।</p>
+    <p class="hint">RC, ड्राइविंग लाइसेंस और सेल्फी अपलोड की सुविधा बाद में जोड़ी जाएगी।</p>
    </div>
   <label for="email">ईमेल पता</label>
   <input class="field" id="email" type="email" autocomplete="email" placeholder="आपका ईमेल पता">
@@ -78,7 +78,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
-
 const notice=document.getElementById('notice');
 const continueBtn=document.getElementById('continue');
 const roleButtons=[...document.querySelectorAll('.role')];
@@ -93,7 +92,7 @@ function updateMode(){
  document.getElementById('toggleMode').addEventListener('click',()=>{createMode=!createMode;updateMode();clearMessage();});
  document.getElementById('reset').hidden=createMode||selectedRole==='admin';
  document.getElementById('shopField').hidden=selectedRole!=='shopkeeper';
-  document.getElementById('deliveryFields').hidden=selectedRole!=='delivery';
+ document.getElementById('deliveryFields').hidden=selectedRole!=='delivery';
  document.getElementById('password').autocomplete=createMode?'new-password':'current-password';
 }
 roleButtons.forEach(button=>button.addEventListener('click',()=>{
@@ -102,12 +101,8 @@ roleButtons.forEach(button=>button.addEventListener('click',()=>{
  if(selectedRole==='admin')createMode=false;
  updateMode();clearMessage();
 }));
-if(!firebaseConfigured){
- message('Firebase की Web App config अभी उपलब्ध नहीं है। firebase-config.js जाँचें।');
- continueBtn.disabled=true;
-}else{
- const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
-}
+if(!firebaseConfigured){message('Firebase की Web App config अभी उपलब्ध नहीं है। firebase-config.js जाँचें。');continueBtn.disabled=true;}
+else{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);}
 document.getElementById('toggleMode').addEventListener('click',()=>{createMode=!createMode;updateMode();clearMessage();});
 document.getElementById('reset').addEventListener('click',async()=>{
  const email=document.getElementById('email').value.trim();
@@ -117,18 +112,14 @@ document.getElementById('reset').addEventListener('click',async()=>{
 });
 continueBtn.addEventListener('click',async()=>{
  clearMessage();
- const email=document.getElementById('email').value.trim();
- const password=document.getElementById('password').value;
+ const email=document.getElementById('email').value.trim(),password=document.getElementById('password').value;
  const shopName=document.getElementById('shopName').value.trim();
-  const partnerName=document.getElementById('partnerName').value.trim();
-  const partnerPhone=document.getElementById('partnerPhone').value.trim();
-  const partnerAddress=document.getElementById('partnerAddress').value.trim();
-  const partnerVehicle=document.getElementById('partnerVehicle').value.trim();
+ const partnerName=document.getElementById('partnerName').value.trim(),partnerPhone=document.getElementById('partnerPhone').value.trim(),partnerAddress=document.getElementById('partnerAddress').value.trim(),partnerVehicle=document.getElementById('partnerVehicle').value.trim();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){message('कृपया सही ईमेल पता लिखें।');return;}
  if(password.length<6){message('पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।');return;}
  if(createMode&&selectedRole==='admin'){message('Admin अकाउंट केवल अधिकृत तरीके से बनाया जा सकता है।');return;}
  if(createMode&&selectedRole==='shopkeeper'&&!shopName){message('कृपया अपनी दुकान का नाम लिखें।');return;}
-  if(createMode&&selectedRole==='delivery'&&(!partnerName||!/^\\+?[0-9 ()-]{10,15}$/.test(partnerPhone)||!partnerAddress||!partnerVehicle)){message('डिलीवरी आवेदन के लिए पूरा नाम, सही मोबाइल नंबर, पूरा पता और वाहन का प्रकार व नंबर भरें।');return;}
+ if(createMode&&selectedRole==='delivery'&&(!partnerName||!/^\+?[0-9 ()-]{10,15}$/.test(partnerPhone)||!partnerAddress||!partnerVehicle)){message('डिलीवरी आवेदन के लिए पूरा नाम, सही मोबाइल नंबर, पूरा पता और वाहन का प्रकार व नंबर भरें।');return;}
  continueBtn.disabled=true;
  try{
   let credential;
@@ -136,78 +127,44 @@ continueBtn.addEventListener('click',async()=>{
    credential=await createUserWithEmailAndPassword(auth,email,password);
    await sendEmailVerification(credential.user);
    await signOut(auth);
-   message('आपका अकाउंट बन गया है। ईमेल पर Verify लिंक भेजा है। Inbox/Spam में लिंक खोलकर ईमेल सत्यापित करें, फिर इसी भूमिका से Login करें। डिलीवरी/दुकानदार आवेदन की जानकारी दोबारा भरनी होगी।');
+   message('ईमेल पर Verify लिंक भेजा है। Inbox/Spam में लिंक खोलकर ईमेल सत्यापित करें, फिर इसी भूमिका से Login करें। डिलीवरी/दुकानदार आवेदन की जानकारी दोबारा भरनी होगी।');
    return;
   }
   credential=await signInWithEmailAndPassword(auth,email,password);
   const user=credential.user;
-  if(!user.emailVerified){
-   await sendEmailVerification(user);
-   await signOut(auth);
-   message('पहले अपना ईमेल सत्यापित करें। Verify लिंक Inbox/Spam में देखें; लिंक खोलने के बाद फिर Login करें।');
-   return;
-  }
-  const token=await user.getIdTokenResult(true);
-  const isGharTakOwner = user.email?.toLowerCase()==='binagurjar58055@gmail.com' && token.claims.email_verified===true;
-  if(selectedRole==='admin'){
-   if(token.claims.admin!==true && !isGharTakOwner){await signOut(auth);message('इस अकाउंट को Admin की अनुमति नहीं मिली है।');return;}
-   window.location.href='admin.html';return;
-  }
+  if(!user.emailVerified){await sendEmailVerification(user);await signOut(auth);message('पहले अपना ईमेल सत्यापित करें। Verify लिंक Inbox/Spam में देखें; लिंक खोलने के बाद फिर Login करें।');return;}
+  const token=await user.getIdTokenResult(true),isGharTakOwner=user.email?.toLowerCase()==='binagurjar58055@gmail.com'&&token.claims.email_verified===true;
+  if(selectedRole==='admin'){if(token.claims.admin!==true&&!isGharTakOwner){await signOut(auth);message('इस अकाउंट को Admin की अनुमति नहीं मिली है।');return;}window.location.href='admin.html';return;}
   if(selectedRole==='delivery'){
    if(isGharTakOwner){window.location.href='delivery.html';return;}
    const deliveryProfile=await getDoc(doc(db,'users',user.uid));
    if(deliveryProfile.exists()&&deliveryProfile.data().role==='delivery'){window.location.href='delivery.html';return;}
-   const applicationRef=doc(db,'deliveryApplications',user.uid);
-   const application=await getDoc(applicationRef);
-   if(application.exists()){
-    const status=application.data().status;
-    message(status==='pending'?'आपका डिलीवरी आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'आपके आवेदन का स्टेटस: '+status);
-    return;
-   }
-   if(!partnerName||!/^\+?[0-9 ()-]{10,15}$/.test(partnerPhone)||!partnerAddress||!partnerVehicle){
-    message('ईमेल सत्यापित हो गया। अब डिलीवरी आवेदन पूरा करने के लिए नाम, सही मोबाइल नंबर, पता और वाहन का प्रकार/नंबर भरें।');
-    return;
-   }
+   const applicationRef=doc(db,'deliveryApplications',user.uid),application=await getDoc(applicationRef);
+   if(application.exists()){const status=application.data().status;message(status==='pending'?'आपका डिलीवरी आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'आपके आवेदन का स्टेटस: '+status);return;}
+   if(!partnerName||!/^\+?[0-9 ()-]{10,15}$/.test(partnerPhone)||!partnerAddress||!partnerVehicle){message('ईमेल सत्यापित हो गया। अब डिलीवरी आवेदन पूरा करने के लिए नाम, सही मोबाइल नंबर, पता और वाहन का प्रकार/नंबर भरें।');return;}
    await setDoc(applicationRef,{uid:user.uid,email:user.email,name:partnerName,phoneNumber:partnerPhone,address:partnerAddress,vehicleDetails:partnerVehicle,status:'pending',createdAt:serverTimestamp()});
-   message('डिलीवरी आवेदन भेज दिया गया है। Admin की मंज़ूरी के बाद डिलीवरी पैनल खुलेगा।');
-   return;
+   message('डिलीवरी आवेदन भेज दिया गया है। Admin की मंज़ूरी के बाद डिलीवरी पैनल खुलेगा।');return;
   }
   if(selectedRole==='shopkeeper'){
-   if(isGharTakOwner || token.claims.shopkeeper===true){window.location.href='shopkeeper.html';return;}
-   const applicationRef=doc(db,'shopkeeperApplications',user.uid);
-   const application=await getDoc(applicationRef);
-   if(application.exists()){
-    const status=application.data().status;
-    message(status==='pending'?'आपका दुकानदार आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'आपके आवेदन का स्टेटस: '+status);
-    return;
-   }
+   if(isGharTakOwner||token.claims.shopkeeper===true){window.location.href='shopkeeper.html';return;}
+   const applicationRef=doc(db,'shopkeeperApplications',user.uid),application=await getDoc(applicationRef);
+   if(application.exists()){const status=application.data().status;message(status==='pending'?'आपका दुकानदार आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'आपके आवेदन का स्टेटस: '+status);return;}
    if(!shopName){message('ईमेल सत्यापित हो गया। अब आवेदन के लिए दुकान का नाम भरें।');return;}
    await setDoc(applicationRef,{uid:user.uid,email:user.email,shopName,ownerName:'',status:'pending',createdAt:serverTimestamp()});
-   message('दुकानदार आवेदन भेज दिया गया है। Admin की मंज़ूरी के बाद दुकानदार पैनल खुलेगा।');
-   return;
+   message('दुकानदार आवेदन भेज दिया गया है। Admin की मंज़ूरी के बाद दुकानदार पैनल खुलेगा।');return;
   }
-  const profileRef=doc(db,'users',user.uid);
-  const profile=await getDoc(profileRef);
-  if(!profile.exists()) await setDoc(profileRef,{uid:user.uid,role:'customer',emailVerified:true,createdAt:serverTimestamp()});
+  const profileRef=doc(db,'users',user.uid),profile=await getDoc(profileRef);
+  if(!profile.exists())await setDoc(profileRef,{uid:user.uid,role:'customer',emailVerified:true,createdAt:serverTimestamp()});
   window.location.href='index.html';
  }catch(error){
-  const messages={
-   'auth/email-already-in-use':'यह ईमेल पहले से रजिस्टर्ड है। Login करें।',
-   'auth/invalid-credential':'ईमेल या पासवर्ड सही नहीं है।',
-   'auth/weak-password':'पासवर्ड कम से कम 6 अक्षरों का रखें।',
-   'auth/invalid-email':'ईमेल पता सही नहीं है।',
-   'auth/operation-not-allowed':'Firebase में Email/Password साइन-इन चालू करें।',
-   'auth/network-request-failed':'इंटरनेट कनेक्शन जाँचकर दोबारा कोशिश करें।'
-  };
+  const messages={'auth/email-already-in-use':'यह ईमेल पहले से रजिस्टर्ड है। Login करें।','auth/invalid-credential':'ईमेल या पासवर्ड सही नहीं है।','auth/weak-password':'पासवर्ड कम से कम 6 अक्षरों का रखें।','auth/invalid-email':'ईमेल पता सही नहीं है।','auth/operation-not-allowed':'Firebase में Email/Password साइन-इन चालू करें।','auth/network-request-failed':'इंटरनेट कनेक्शन जाँचकर दोबारा कोशिश करें।'};
   message(messages[error.code]||('लॉगिन नहीं हुआ: '+(error.code||error.message)));
  }finally{continueBtn.disabled=false;}
 });
 updateMode();
 </script>
 <script>
-if ("serviceWorker" in navigator) {
- window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(error=>console.error("GharTak offline setup failed:",error)));
-}
+if("serviceWorker"in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(error=>console.error("GharTak offline setup failed:",error)));}
 </script>
 </body>
 </html>
