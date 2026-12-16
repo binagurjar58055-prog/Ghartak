@@ -23,7 +23,7 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (isOwner(uid)
           && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['displayName','photoURL','phoneNumber','address','deliveryLatitude','deliveryLongitude','vehicleDetails','updatedAt']));
+             .hasOnly(['displayName','photoURL','phoneNumber','address','deliveryLatitude','deliveryLongitude','vehicleDetails','deliveryDocuments','updatedAt']));
       allow delete: if isAdmin();
     }
 
