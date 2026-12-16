@@ -140,5 +140,7 @@ function htmlResponse_(result, nonce) {
   }).replace(/</g, '\\u003c');
   const html = '<!doctype html><html><body><script>window.top.postMessage(' +
     payload + ', "*");</script>अपलोड का जवाब भेज दिया गया।</body></html>';
-  return HtmlService.createHtmlOutput(html).setTitle('GharTak upload');
+  return HtmlService.createHtmlOutput(html)
+    .setTitle('GharTak upload')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
