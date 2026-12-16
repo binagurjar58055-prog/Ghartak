@@ -138,7 +138,7 @@ function htmlResponse_(result, nonce) {
     nonce: String(nonce).slice(0, 100),
     result: result
   }).replace(/</g, '\\u003c');
-  const html = '<!doctype html><html><body><script>window.parent.postMessage(' +
+  const html = '<!doctype html><html><body><script>window.top.postMessage(' +
     payload + ', "*");</script>अपलोड का जवाब भेज दिया गया।</body></html>';
   return HtmlService.createHtmlOutput(html).setTitle('GharTak upload');
 }
