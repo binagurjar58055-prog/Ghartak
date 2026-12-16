@@ -56,7 +56,7 @@ label{display:block;font-size:13px;font-weight:bold;margin:16px 0 7px}
   <div id="shopField" hidden><label for="shopName">दुकान का नाम</label><input class="field" id="shopName" maxlength="80" placeholder="अपनी दुकान का नाम लिखें"></div>
    <div id="deliveryFields" hidden>
     <label for="partnerName">पूरा नाम</label><input class="field" id="partnerName" maxlength="100" autocomplete="name" placeholder="अपना पूरा नाम">
-    <label for="partnerPhone">मोबाइल नंबर</label><input class="field" id="partnerPhone" type="tel" maxlength="15" autocomplete="tel" placeholder="मोबाइल नंबर">
+    <label for="partnerPhone">मोबाइल नंबर</label><div style="display:flex;gap:8px;align-items:center"><span style="padding:11px 13px;background:#e8f4e8;border:1px solid #ccd9cc;border-radius:9px;font-weight:bold">+91</span><input class="field" style="flex:1;min-width:0" id="partnerPhone" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" autocomplete="tel-national" placeholder="10 अंकों का मोबाइल नंबर"></div>
     <label for="partnerAddress">पूरा पता</label><textarea class="field" id="partnerAddress" maxlength="500" rows="3" placeholder="मकान, गाँव/शहर, जिला"></textarea>
     <label for="partnerVehicle">वाहन का प्रकार और नंबर</label><input class="field" id="partnerVehicle" maxlength="100" placeholder="जैसे बाइक - RJ 14 AB 1234">
     <p class="hint">RC, ड्राइविंग लाइसेंस और सेल्फी अपलोड की सुविधा बाद में जोड़ी जाएगी।</p>
