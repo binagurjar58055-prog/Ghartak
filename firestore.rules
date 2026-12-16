@@ -51,7 +51,16 @@ service cloud.firestore {
 
     match /shops/{shopId} {
       allow read: if signedIn();
-      allow create, delete: if isAdmin();
+      allow create: if isAdmin() || (signedIn() && request.auth.uid == shopId
+        && request.auth.token.shopkeeper == true
+        && request.resource.data.keys().hasOnly(['ownerUid','status','shopName','address','latitude','longitude','updatedAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'active'
+        && request.resource.data.shopName is string && request.resource.data.shopName.size() > 0
+        && request.resource.data.address is string && request.resource.data.address.size() > 0
+        && request.resource.data.latitude is number
+        && request.resource.data.longitude is number);
+      allow delete: if isAdmin();
       allow update: if isAdmin() || (signedIn() && request.auth.uid == shopId
         && resource.data.ownerUid == request.auth.uid
         && resource.data.status == 'active'
