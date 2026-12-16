@@ -99,6 +99,16 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
 </section>
 
 <header class="top"><div class="brand"><div class="brandmark">🏪</div><div><strong>GharTak</strong><small>दुकानदार पैनल</small></div></div><button class="bell" aria-label="सूचनाएँ">🔔</button></header>
+<section style="background:#fff;border-radius:14px;padding:13px;margin:0 0 14px">
+ <strong>🏪 दुकान की जानकारी</strong>
+ <p style="font-size:12px;color:#687568;margin:5px 0 10px">ग्राहकों को आपकी दुकान दिखाने के लिए नाम, पता और लोकेशन भरें।</p>
+ <input id="shopDisplayName" placeholder="दुकान का नाम" style="width:100%;padding:11px;border:1px solid #dce6d9;border-radius:9px;margin:4px 0">
+ <input id="shopDisplayAddress" placeholder="दुकान का पूरा पता" style="width:100%;padding:11px;border:1px solid #dce6d9;border-radius:9px;margin:4px 0">
+ <button id="shopLocationButton" type="button" style="width:100%;padding:10px;border:1px solid #087f3d;border-radius:9px;background:#eef8f0;color:#075f30;font-weight:800;margin:5px 0">📍 दुकान की वर्तमान लोकेशन लें</button>
+ <button id="saveShopProfile" type="button" style="width:100%;padding:11px;border:0;border-radius:9px;background:#087f3d;color:#fff;font-weight:800">दुकान की जानकारी सेव करें</button>
+ <small id="shopProfileStatus" style="display:block;color:#687568;margin-top:7px"></small>
+</section>
+
 <section class="hero"><small>नमस्ते दुकानदार 👋</small><h1>आपकी दुकान</h1><p>आज का कारोबार और ऑर्डर यहाँ देखें</p></section>
 <section class="stats">
  <article class="stat"><span class="ico">📦</span><b id="productCount">24</b><small>कुल सामान</small></article>
@@ -128,14 +138,14 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, addDoc, onSnapshot, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, updateDoc, collection, addDoc, onSnapshot, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 
 const modal=document.getElementById('productModal'),form=document.getElementById('productForm');
 const productList=document.getElementById('products'),orderList=document.getElementById('orders');
 const notice=document.createElement('p');notice.setAttribute('role','status');notice.style.cssText='font-size:12px;color:#075f30;padding:8px 2px';
 productList.before(notice);
-let db=null,currentUser=null,products=[],orders=[];
+let db=null,currentUser=null,products=[],orders=[],shopPoint=null;
 function showMessage(message){notice.textContent=message;}
 function renderProducts(){
  productList.replaceChildren();
@@ -165,6 +175,31 @@ function renderOrders(){
  document.getElementById('orderCount').textContent=orders.length;
  document.getElementById('pendingCount').textContent=orders.filter(o=>!['delivered','cancelled','पूरा','रद्द'].includes(String(o.status||'').toLowerCase())).length;
 }
+async function loadShopProfile(){
+ const status=document.getElementById('shopProfileStatus');
+ try{
+  const [shopSnap,appSnap]=await Promise.all([getDoc(doc(db,'shops',currentUser.uid)),getDoc(doc(db,'shopkeeperApplications',currentUser.uid))]);
+  const data=shopSnap.exists()?shopSnap.data():{},application=appSnap.exists()?appSnap.data():{};
+  document.getElementById('shopDisplayName').value=data.shopName||application.shopName||'';
+  document.getElementById('shopDisplayAddress').value=data.address||'';
+  if(typeof data.latitude==='number'&&typeof data.longitude==='number')shopPoint={latitude:data.latitude,longitude:data.longitude};
+  status.textContent='दुकान की जानकारी जाँच लें और सेव करें।';
+ }catch(e){status.textContent='जानकारी नहीं खुली: '+(e.code||e.message);}
+}
+document.getElementById('shopLocationButton').onclick=()=>{
+ const status=document.getElementById('shopProfileStatus');
+ if(!navigator.geolocation){status.textContent='इस फोन में लोकेशन उपलब्ध नहीं है।';return;}
+ status.textContent='दुकान की लोकेशन ढूँढ रहे हैं…';
+ navigator.geolocation.getCurrentPosition(pos=>{shopPoint={latitude:pos.coords.latitude,longitude:pos.coords.longitude};status.textContent='लोकेशन मिल गई। अब जानकारी सेव करें।';},()=>{status.textContent='लोकेशन अनुमति नहीं मिली।';},{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+};
+document.getElementById('saveShopProfile').onclick=async()=>{
+ const name=document.getElementById('shopDisplayName').value.trim(),address=document.getElementById('shopDisplayAddress').value.trim(),status=document.getElementById('shopProfileStatus'),button=document.getElementById('saveShopProfile');
+ if(!name||!address||!shopPoint){status.textContent='दुकान का नाम, पूरा पता और लोकेशन भरें।';return;}
+ button.disabled=true;
+ try{await updateDoc(doc(db,'shops',currentUser.uid),{shopName:name,address,latitude:shopPoint.latitude,longitude:shopPoint.longitude,updatedAt:serverTimestamp()});status.textContent='दुकान की जानकारी सेव हो गई। अब ग्राहक आपको देख सकेंगे।';}
+ catch(e){status.textContent='सेव नहीं हुआ: '+(e.code||e.message);}
+ finally{button.disabled=false;}
+};
 document.getElementById('addProduct').onclick=()=>{modal.classList.add('show');document.getElementById('name').focus()};
 document.getElementById('cancel').onclick=()=>modal.classList.remove('show');
 modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('show')});
@@ -196,7 +231,7 @@ else{
    const token=await user.getIdTokenResult(true);
    const isGharTakOwner=user.email?.toLowerCase()==='binagurjar58055@gmail.com' && token.claims.email_verified===true;
    if(token.claims.shopkeeper!==true && !isGharTakOwner){alert('इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।');window.location.replace('login.html');return;}
-   currentUser=user;showMessage('दुकान Firebase से कनेक्ट है।');
+   currentUser=user;showMessage('दुकान Firebase से कनेक्ट है।');await loadShopProfile();
    onSnapshot(query(collection(db,'shops',user.uid,'products'),orderBy('createdAt','desc')),snapshot=>{
     products=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderProducts();
    },error=>showMessage('सामान लोड नहीं हुआ: '+(error.code||error.message)));
