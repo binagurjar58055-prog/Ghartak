@@ -7,8 +7,10 @@ initializeApp();
 const db = getFirestore();
 
 exports.reviewShopkeeperApplication = onCall(async (request) => {
-  if (!request.auth || request.auth.token.admin !== true) {
-    throw new HttpsError("permission-denied", "केवल अधिकृत एडमिन यह काम कर सकता है।");
+  const isAdminClaim = request.auth?.token?.admin === true;
+  const isVerifiedOwner = request.auth?.token?.email === "binagurjar58055@gmail.com" && request.auth?.token?.email_verified === true;
+  if (!isAdminClaim && !isVerifiedOwner) {
+    throw new HttpsError("permission-denied", "केवल सत्यापित GharTak एडमिन यह काम कर सकता है।");
   }
 
   const uid = String(request.data?.uid || "");
