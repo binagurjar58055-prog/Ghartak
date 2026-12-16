@@ -253,7 +253,7 @@ async function loadShopProfile(){
   const loc=document.getElementById('profileShopLocation');loc.textContent='';if(complete){const a=document.createElement('a');a.href='https://www.google.com/maps?q='+data.latitude+','+data.longitude;a.target='_blank';a.rel='noopener';a.textContent='📍 नक्शे पर दुकान की लोकेशन देखें';loc.append(a);}else loc.textContent='लोकेशन उपलब्ध नहीं';
   document.getElementById('profileOwnerName').textContent='नाम: '+(userData.name||userData.fullName||application.ownerName||application.name||'जानकारी उपलब्ध नहीं');
   document.getElementById('profileOwnerPhone').textContent='मोबाइल: '+(userData.phone||userData.mobile||application.phone||application.mobile?' +91 '+String(userData.phone||userData.mobile||application.phone||application.mobile).replace(/^\\+91\\s*/, ''):'जानकारी उपलब्ध नहीं');
-  document.getElementById('profileAlternatePhone').textContent='वैकल्पिक मोबाइल: '+(data.alternatePhone||'नहीं दिया गया');
+  document.getElementById('profileAlternatePhone').textContent='दूसरा मोबाइल: '+(data.alternatePhone?' +91 '+String(data.alternatePhone).replace(/^\\+91\\s*/, ''):'नहीं दिया गया');
   document.getElementById('profileOwnerEmail').textContent='ईमेल: '+(userData.email||application.email||currentUser.email||'जानकारी उपलब्ध नहीं');
   status.textContent='दुकान की जानकारी जाँच लें और सेव करें।';
  }catch(e){status.textContent='जानकारी नहीं खुली: '+(e.code||e.message);}
