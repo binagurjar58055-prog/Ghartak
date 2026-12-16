@@ -131,15 +131,8 @@ continueBtn.addEventListener('click',async()=>{
    const deliveryProfile=await getDoc(doc(db,'users',user.uid));
    if(deliveryProfile.exists()&&deliveryProfile.data().role==='delivery'){window.location.href='delivery.html';return;}
    if(!createMode){
-    const applicationRef=doc(db,'deliveryApplications',user.uid);
-    const application=await getDoc(applicationRef);
-    if(application.exists()){
-     const status=application.data().status;
-     message(status==='pending'?'आपका डिलीवरी पार्टनर आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'आपके आवेदन का स्टेटस: '+status);
-    }else{
-     await setDoc(applicationRef,{uid:user.uid,email:user.email,name:user.displayName||'',status:'pending',createdAt:serverTimestamp()});
-     message('आपका डिलीवरी पार्टनर आवेदन भेज दिया गया है। Admin की मंज़ूरी का इंतज़ार करें।');
-    }
+    const application=await getDoc(doc(db,'deliveryApplications',user.uid));
+    message(application.exists()?'आपका डिलीवरी पार्टनर आवेदन '+(application.data().status==='pending'?'Admin की मंज़ूरी का इंतज़ार कर रहा है।':'का स्टेटस: '+application.data().status):'इस अकाउंट से डिलीवरी आवेदन नहीं मिला। नया अकाउंट बनाकर आवेदन करें।');
     return;
    }
    await setDoc(doc(db,'deliveryApplications',user.uid),{uid:user.uid,email:user.email,name:user.displayName||'',status:'pending',createdAt:serverTimestamp()});
