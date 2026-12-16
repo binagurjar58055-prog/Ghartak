@@ -123,11 +123,13 @@ continueBtn.addEventListener('click',async()=>{
   else credential=await signInWithEmailAndPassword(auth,email,password);
   const user=credential.user;
   const token=await user.getIdTokenResult(true);
+  const isGharTakOwner = user.email?.toLowerCase()==='binagurjar58055@gmail.com' && token.claims.email_verified===true;
   if(selectedRole==='admin'){
-   if(token.claims.admin!==true){await auth.signOut();message('इस अकाउंट को Admin की अनुमति नहीं मिली है।');return;}
+   if(token.claims.admin!==true && !isGharTakOwner){await auth.signOut();message('इस अकाउंट को Admin की अनुमति नहीं मिली है।');return;}
    window.location.href='admin.html';return;
   }
   if(selectedRole==='delivery'){
+   if(isGharTakOwner){window.location.href='delivery.html';return;}
    const deliveryProfile=await getDoc(doc(db,'users',user.uid));
    if(deliveryProfile.exists()&&deliveryProfile.data().role==='delivery'){window.location.href='delivery.html';return;}
    if(!createMode){
@@ -140,7 +142,7 @@ continueBtn.addEventListener('click',async()=>{
    return;
   }
   if(selectedRole==='shopkeeper'){
-   if(token.claims.shopkeeper===true){window.location.href='shopkeeper.html';return;}
+   if(isGharTakOwner || token.claims.shopkeeper===true){window.location.href='shopkeeper.html';return;}
    if(!createMode){
     const application=await getDoc(doc(db,'shopkeeperApplications',user.uid));
     if(application.exists()){
