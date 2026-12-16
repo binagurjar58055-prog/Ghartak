@@ -405,13 +405,13 @@ let profileAuth=null,profileDb=null;
 if(firebaseConfigured){
  const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
  profileAuth=getAuth(app);profileDb=getFirestore(app);
-  loadCustomerShops();
 }
 let authReady=null;
 if(profileAuth){
  authReady=new Promise(resolve=>{
   const unsubscribe=onAuthStateChanged(profileAuth,user=>{unsubscribe();resolve(user);},()=>resolve(null));
  });
+ authReady.then(user=>{if(user)loadCustomerShops();else document.getElementById('shopStatus').textContent='दुकानें देखने के लिए लॉगिन करें।';});
 }
 let customerOrdersUnsubscribe=null,trackingUnsubscribe=null;
 async function loadCustomerShops(){
