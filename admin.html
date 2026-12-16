@@ -146,11 +146,11 @@ function renderDeliveryApplications(applications){
   const avatar=document.createElement('div');avatar.className='person';avatar.textContent='🛵';
   const main=document.createElement('div');main.className='recordmain';
   const name=document.createElement('strong');name.textContent=application.name||'डिलीवरी पार्टनर';
-  const detail=document.createElement('small');detail.textContent=application.email||application.uid;
+  const detail=document.createElement('small');detail.textContent=[application.phoneNumber,application.email,application.address,application.vehicleDetails].filter(Boolean).join(' · ')||application.uid;
   const actions=document.createElement('div');actions.className='actions';
   const approve=document.createElement('button');approve.className='btn approve';approve.textContent='अप्रूव करें';
   const reject=document.createElement('button');reject.className='btn reject';reject.textContent='रिजेक्ट';
-  approve.onclick=async()=>{approve.disabled=true;reject.disabled=true;try{await setDoc(doc(db,'users',application.uid),{uid:application.uid,role:'delivery',displayName:application.name||'',updatedAt:serverTimestamp()},{merge:true});await updateDoc(doc(db,'deliveryApplications',application.uid),{status:'approved',reviewedAt:serverTimestamp(),reviewedBy:adminUser.uid});toast('डिलीवरी पार्टनर अप्रूव हो गया।');}catch(e){toast('अप्रूवल नहीं हुआ: '+(e.code||e.message));approve.disabled=false;reject.disabled=false;}};
+  approve.onclick=async()=>{approve.disabled=true;reject.disabled=true;try{await setDoc(doc(db,'users',application.uid),{uid:application.uid,role:'delivery',displayName:application.name||'',phoneNumber:application.phoneNumber||'',address:application.address||'',vehicleDetails:application.vehicleDetails||'',email:application.email||'',updatedAt:serverTimestamp()},{merge:true});await updateDoc(doc(db,'deliveryApplications',application.uid),{status:'approved',reviewedAt:serverTimestamp(),reviewedBy:adminUser.uid});toast('डिलीवरी पार्टनर अप्रूव हो गया।');}catch(e){toast('अप्रूवल नहीं हुआ: '+(e.code||e.message));approve.disabled=false;reject.disabled=false;}};
   reject.onclick=async()=>{approve.disabled=true;reject.disabled=true;try{await updateDoc(doc(db,'deliveryApplications',application.uid),{status:'rejected',reviewedAt:serverTimestamp(),reviewedBy:auth.currentUser.uid});toast('आवेदन रिजेक्ट हो गया।');}catch(e){toast('कार्रवाई नहीं हुई: '+(e.code||e.message));approve.disabled=false;reject.disabled=false;}};
   actions.append(approve,reject);main.append(name,detail,actions);row.append(avatar,main);list.append(row);
  });
@@ -163,7 +163,7 @@ function renderDeliveryPeople(){
   const avatar=document.createElement('div');avatar.className='person';avatar.textContent='🛵';
   const main=document.createElement('div');main.className='recordmain';
   const name=document.createElement('strong');name.textContent=person.displayName||person.email||person.uid;
-  const detail=document.createElement('small');detail.textContent=person.email||person.phoneNumber||person.uid;
+  const detail=document.createElement('small');detail.textContent=[person.phoneNumber,person.email,person.address,person.vehicleDetails].filter(Boolean).join(' · ')||person.uid;
   const state=document.createElement('span');state.className='pill '+(person.deliveryActive===false?'blocked':'');state.textContent=person.deliveryActive===false?'बंद':'चालू';
   const action=document.createElement('button');action.className='btn '+(person.deliveryActive===false?'approve':'reject');action.textContent=person.deliveryActive===false?'चालू करें':'बंद करें';
   action.onclick=async()=>{action.disabled=true;try{await updateDoc(doc(db,'users',person.uid),{deliveryActive:person.deliveryActive===false,updatedAt:serverTimestamp()});toast(person.deliveryActive===false?'डिलीवरी पार्टनर चालू कर दिया।':'डिलीवरी पार्टनर बंद कर दिया।');}catch(e){toast('बदलाव नहीं हुआ: '+(e.code||e.message));action.disabled=false;}};
