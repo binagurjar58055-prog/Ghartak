@@ -164,7 +164,7 @@ h2{font-size:19px;margin:13px 0 9px}
 </section>
 
 <section id="shopChooser" style="background:#fff;border:1px solid #e5ebe5;border-radius:16px;padding:14px;margin:12px 0">
- <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 style="margin:0;font-size:18px">🏪 अपनी दुकान चुनें</h2><button type="button" id="nearbyShops" style="border:0;border-radius:9px;background:#087f3d;color:#fff;padding:9px 11px;font-weight:800">📍 नज़दीकी दुकान</button></div>
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0;font-size:18px">🏪 दुकान चुनें</h2><div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" id="preferredShops" style="border:0;border-radius:9px;background:#174ea6;color:#fff;padding:9px 11px;font-weight:800">❤️ पसंद की दुकानें</button><button type="button" id="nearbyShops" style="border:0;border-radius:9px;background:#087f3d;color:#fff;padding:9px 11px;font-weight:800">📍 नज़दीकी दुकान</button></div></div>
  <p id="shopStatus" class="muted">दुकानें लोड हो रही हैं…</p>
  <div id="shopChoices" style="display:grid;gap:8px"></div>
 </section>
@@ -449,6 +449,7 @@ async function selectCustomerShop(shop){
   if(!rows.length)document.getElementById('products').innerHTML='<div class="empty">इस दुकान ने अभी सामान नहीं जोड़ा है। दूसरी दुकान चुनें।</div>';
  },e=>{document.getElementById('shopStatus').textContent='सामान नहीं खुला: '+(e.code||e.message);});
 }
+document.getElementById('preferredShops').addEventListener('click',()=>{document.getElementById('shopStatus').textContent='नीचे उपलब्ध दुकानों में से अपनी पसंद की दुकान चुनें।';document.getElementById('shopChoices').scrollIntoView({behavior:'smooth',block:'center'});});
 document.getElementById('nearbyShops').addEventListener('click',()=>{
  const status=document.getElementById('shopStatus');
  if(!navigator.geolocation){status.textContent='इस ब्राउज़र में लोकेशन उपलब्ध नहीं है।';return;}
