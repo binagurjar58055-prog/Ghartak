@@ -123,7 +123,7 @@
  <div class="record"><div class="person">स</div><div class="recordmain"><strong>सीमा यादव</strong><small>+91 87654 32109 · ग्राहक</small><span class="pill">सक्रिय</span></div><button class="btn neutral" onclick="toggleBlock(this)">ब्लॉक</button></div>
  <div class="record"><div class="person">प</div><div class="recordmain"><strong>पूजा देवी</strong><small>+91 76543 21098 · ग्राहक</small><span class="pill blocked">ब्लॉक</span></div><button class="btn neutral" onclick="toggleBlock(this)">अनब्लॉक</button></div>
  </div></section>
-<section class="screen" id="shops"><div class="sectionhead"><h2>🏪 दुकानदार अप्रूवल</h2><span class="pill pending" id="pendingShopCount">लोड हो रहा है…</span></div><input class="search" placeholder="दुकान या मालिक का नाम खोजें..." data-search="shopList"><div class="panel" id="shopList"><div class="empty">दुकानदार आवेदन लोड हो रहे हैं…</div></div><div class="notice">यहाँ Firebase में आए असली आवेदन दिखेंगे। अप्रूवल के बाद दुकानदार का पैनल सक्रिय होगा।</div></section>
+<section class="screen" id="shops"><div class="sectionhead"><h2>🏪 दुकानदार अप्रूवल</h2><span class="pill pending" id="pendingShopCount">लोड हो रहा है…</span></div><input class="search" placeholder="दुकान या मालिक का नाम खोजें..." data-search="shopList"><div class="panel" id="shopList"><div class="empty">दुकानदार आवेदन लोड हो रहे हैं…</div></div><div class="notice">यहाँ Firebase में आए असली आवेदन दिखेंगे। अप्रूवल के बाद दुकानदार का पैनल सक्रिय होगा।</div><div class="sectionhead" style="margin-top:18px"><h2>🛵 डिलीवरी पार्टनर आवेदन</h2><span class="muted">अप्रूवल</span></div><div class="panel" id="deliveryApplications"><div class="empty">डिलीवरी आवेदन लोड हो रहे हैं…</div></div></section>
 <section class="screen" id="orders"><div class="sectionhead"><h2>🛒 ऑर्डर मैनेजमेंट</h2><span class="muted">डेमो सूची</span></div><input class="search" placeholder="ऑर्डर ID खोजें..." data-search="orderList"><div class="tabs"><button class="tab active">सभी</button><button class="tab">नए</button><button class="tab">चल रहे</button><button class="tab">पूरे</button></div><div class="panel" id="orderList">
  <div class="record"><div class="dot">📦</div><div class="recordmain"><strong>ऑर्डर #GT1024</strong><small>राहुल शर्मा · 3 आइटम · ₹450</small></div><span class="pill pending">नया</span></div>
  <div class="record"><div class="dot">🛍️</div><div class="recordmain"><strong>ऑर्डर #GT1023</strong><small>सीमा यादव · 2 आइटम · ₹280</small></div><span class="pill">तैयार</span></div>
@@ -139,7 +139,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, query, where, onSnapshot, orderBy, doc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 
@@ -148,6 +148,41 @@ function show(id){screens.forEach(s=>s.classList.toggle('active',s.id===id));doc
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';window.setTimeout(()=>t.style.display='none',2600);}
 document.querySelectorAll('[data-search]').forEach(input=>input.addEventListener('input',()=>{const target=document.getElementById(input.dataset.search);const q=input.value.toLowerCase();target.querySelectorAll('.record').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'flex':'none');}));
+let approvedDeliveryPeople=[],adminOrders=[];
+function renderDeliveryApplications(applications){
+ const list=document.getElementById('deliveryApplications');list.replaceChildren();
+ if(!applications.length){list.innerHTML='<div class="empty">अभी कोई लंबित डिलीवरी आवेदन नहीं है।</div>';return;}
+ applications.forEach(application=>{
+  const row=document.createElement('div');row.className='record';
+  const avatar=document.createElement('div');avatar.className='person';avatar.textContent='🛵';
+  const main=document.createElement('div');main.className='recordmain';
+  const name=document.createElement('strong');name.textContent=application.name||'डिलीवरी पार्टनर';
+  const detail=document.createElement('small');detail.textContent=application.email||application.uid;
+  const actions=document.createElement('div');actions.className='actions';
+  const approve=document.createElement('button');approve.className='btn approve';approve.textContent='अप्रूव करें';
+  const reject=document.createElement('button');reject.className='btn reject';reject.textContent='रिजेक्ट';
+  approve.onclick=async()=>{approve.disabled=true;reject.disabled=true;try{await setDoc(doc(db,'users',application.uid),{uid:application.uid,role:'delivery',displayName:application.name||'',updatedAt:serverTimestamp()},{merge:true});await updateDoc(doc(db,'deliveryApplications',application.uid),{status:'approved',reviewedAt:serverTimestamp(),reviewedBy:auth.currentUser.uid});toast('डिलीवरी पार्टनर अप्रूव हो गया।');}catch(e){toast('अप्रूवल नहीं हुआ: '+(e.code||e.message));approve.disabled=false;reject.disabled=false;}};
+  reject.onclick=async()=>{approve.disabled=true;reject.disabled=true;try{await updateDoc(doc(db,'deliveryApplications',application.uid),{status:'rejected',reviewedAt:serverTimestamp(),reviewedBy:auth.currentUser.uid});toast('आवेदन रिजेक्ट हो गया।');}catch(e){toast('कार्रवाई नहीं हुई: '+(e.code||e.message));approve.disabled=false;reject.disabled=false;}};
+  actions.append(approve,reject);main.append(name,detail,actions);row.append(avatar,main);list.append(row);
+ });
+}
+function renderAdminOrders(){
+ const list=document.getElementById('orderList');list.replaceChildren();
+ if(!adminOrders.length){list.innerHTML='<div class="empty">अभी कोई असली ऑर्डर उपलब्ध नहीं है।</div>';return;}
+ adminOrders.forEach(order=>{
+  const row=document.createElement('div');row.className='record';row.style.alignItems='flex-start';
+  const avatar=document.createElement('div');avatar.className='person';avatar.textContent='📦';
+  const main=document.createElement('div');main.className='recordmain';
+  const title=document.createElement('strong');title.textContent='ऑर्डर '+(order.orderNumber||order.id);
+  const detail=document.createElement('small');detail.textContent=(order.customerName||'ग्राहक')+' · '+(order.customerPhone||'मोबाइल नहीं')+' · ₹'+Number(order.total||0)+' · '+(order.status||'placed');
+  const select=document.createElement('select');select.className='search';select.style.marginTop='8px';select.style.padding='9px';select.style.maxWidth='100%';
+  const first=document.createElement('option');first.value='';first.textContent='डिलीवरी पार्टनर चुनें';select.append(first);
+  approvedDeliveryPeople.forEach(person=>{const opt=document.createElement('option');opt.value=person.uid;opt.textContent=person.displayName||person.email||person.uid;select.append(opt);});
+  select.value=order.deliveryUid||'';
+  select.onchange=async()=>{if(!select.value)return;select.disabled=true;try{const person=approvedDeliveryPeople.find(p=>p.uid===select.value);await updateDoc(doc(db,'orders',order.id),{deliveryUid:person.uid,deliveryName:person.displayName||person.email||'डिलीवरी पार्टनर',status:'confirmed',updatedAt:serverTimestamp()});toast('डिलीवरी पार्टनर ऑर्डर को असाइन हो गया।');}catch(e){toast('असाइन नहीं हुआ: '+(e.code||e.message));select.value=order.deliveryUid||'';}finally{select.disabled=false;}};
+  main.append(title,detail,select);row.append(avatar,main);list.append(row);
+ });
+}
 function showApplications(applications){
  const list=document.getElementById('shopList');list.replaceChildren();
  document.getElementById('pendingShopCount').textContent=applications.length+' लंबित';
@@ -183,6 +218,15 @@ else{
   try{
    const token=await user.getIdTokenResult(true);
    if(token.claims.admin!==true){alert('इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।');window.location.replace('login.html');return;}
+   onSnapshot(query(collection(db,'deliveryApplications'),where('status','==','pending')),snapshot=>{
+    renderDeliveryApplications(snapshot.docs.map(d=>({uid:d.id,...d.data()})));
+   },error=>{document.getElementById('deliveryApplications').textContent='आवेदन लोड नहीं हुए: '+(error.code||error.message);});
+   onSnapshot(query(collection(db,'users'),where('role','==','delivery')),snapshot=>{
+    approvedDeliveryPeople=snapshot.docs.map(d=>({uid:d.id,...d.data()}));renderAdminOrders();
+   },error=>toast('डिलीवरी पार्टनर लोड नहीं हुए: '+(error.code||error.message)));
+   onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc')),snapshot=>{
+    adminOrders=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderAdminOrders();
+   },error=>{document.getElementById('orderList').textContent='ऑर्डर लोड नहीं हुए: '+(error.code||error.message);});
    onSnapshot(query(collection(db,'shopkeeperApplications'),where('status','==','pending')),snapshot=>{
     const applications=snapshot.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
     showApplications(applications);
