@@ -220,8 +220,12 @@ else{
  onAuthStateChanged(auth,async user=>{
   if(!user){window.location.replace('login.html');return;}
   try{
+   // Refresh the Firebase user profile first so a recently verified email is reflected.
+   await user.reload();
+   await user.getIdToken(true);
    const token=await user.getIdTokenResult(true);
-   const isGharTakOwner=user.email?.toLowerCase()==='binagurjar58055@gmail.com' && token.claims.email_verified===true;
+   const currentEmail=(user.email||'').trim().toLowerCase();
+   const isGharTakOwner=currentEmail==='binagurjar58055@gmail.com' && (user.emailVerified===true || token.claims.email_verified===true);
    if(token.claims.admin!==true && !isGharTakOwner){alert('इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।');window.location.replace('login.html');return;}
    adminUser=user;
    onSnapshot(query(collection(db,'deliveryApplications'),where('status','==','pending')),snapshot=>{
