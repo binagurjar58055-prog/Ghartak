@@ -148,7 +148,7 @@ function show(id){screens.forEach(s=>s.classList.toggle('active',s.id===id));doc
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';window.setTimeout(()=>t.style.display='none',2600);}
 document.querySelectorAll('[data-search]').forEach(input=>input.addEventListener('input',()=>{const target=document.getElementById(input.dataset.search);const q=input.value.toLowerCase();target.querySelectorAll('.record').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'flex':'none');}));
-let approvedDeliveryPeople=[],adminOrders=[];
+let approvedDeliveryPeople=[],adminOrders=[],adminUser=null,db=null,auth=null;
 function renderDeliveryApplications(applications){
  const list=document.getElementById('deliveryApplications');list.replaceChildren();
  if(!applications.length){list.innerHTML='<div class="empty">अभी कोई लंबित डिलीवरी आवेदन नहीं है।</div>';return;}
@@ -161,7 +161,7 @@ function renderDeliveryApplications(applications){
   const actions=document.createElement('div');actions.className='actions';
   const approve=document.createElement('button');approve.className='btn approve';approve.textContent='अप्रूव करें';
   const reject=document.createElement('button');reject.className='btn reject';reject.textContent='रिजेक्ट';
-  approve.onclick=async()=>{approve.disabled=true;reject.disabled=true;try{await setDoc(doc(db,'users',application.uid),{uid:application.uid,role:'delivery',displayName:application.name||'',updatedAt:serverTimestamp()},{merge:true});await updateDoc(doc(db,'deliveryApplications',application.uid),{status:'approved',reviewedAt:serverTimestamp(),reviewedBy:auth.currentUser.uid});toast('डिलीवरी पार्टनर अप्रूव हो गया।');}catch(e){toast('अप्रूवल नहीं हुआ: '+(e.code||e.message));approve.disabled=false;reject.disabled=false;}};
+  approve.onclick=async()=>{approve.disabled=true;reject.disabled=true;try{await setDoc(doc(db,'users',application.uid),{uid:application.uid,role:'delivery',displayName:application.name||'',updatedAt:serverTimestamp()},{merge:true});await updateDoc(doc(db,'deliveryApplications',application.uid),{status:'approved',reviewedAt:serverTimestamp(),reviewedBy:adminUser.uid});toast('डिलीवरी पार्टनर अप्रूव हो गया।');}catch(e){toast('अप्रूवल नहीं हुआ: '+(e.code||e.message));approve.disabled=false;reject.disabled=false;}};
   reject.onclick=async()=>{approve.disabled=true;reject.disabled=true;try{await updateDoc(doc(db,'deliveryApplications',application.uid),{status:'rejected',reviewedAt:serverTimestamp(),reviewedBy:auth.currentUser.uid});toast('आवेदन रिजेक्ट हो गया।');}catch(e){toast('कार्रवाई नहीं हुई: '+(e.code||e.message));approve.disabled=false;reject.disabled=false;}};
   actions.append(approve,reject);main.append(name,detail,actions);row.append(avatar,main);list.append(row);
  });
@@ -212,12 +212,13 @@ function showApplications(applications){
 let functions=null;
 if(!firebaseConfigured){alert('Firebase setup पूरा नहीं है।');window.location.replace('login.html');}
 else{
- const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);functions=getFunctions(app);
+ const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);functions=getFunctions(app);
  onAuthStateChanged(auth,async user=>{
   if(!user){window.location.replace('login.html');return;}
   try{
    const token=await user.getIdTokenResult(true);
    if(token.claims.admin!==true){alert('इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।');window.location.replace('login.html');return;}
+   adminUser=user;
    onSnapshot(query(collection(db,'deliveryApplications'),where('status','==','pending')),snapshot=>{
     renderDeliveryApplications(snapshot.docs.map(d=>({uid:d.id,...d.data()})));
    },error=>{document.getElementById('deliveryApplications').textContent='आवेदन लोड नहीं हुए: '+(error.code||error.message);});
