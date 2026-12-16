@@ -9,14 +9,14 @@ service cloud.firestore {
       allow read: if isOwner(uid) || isAdmin();
       // A user may create only their own basic customer profile.
       allow create: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['uid','phoneNumber','role','createdAt','displayName','address','updatedAt'])
+        && request.resource.data.keys().hasOnly(['uid','phoneNumber','role','createdAt','displayName','address','deliveryLatitude','deliveryLongitude','updatedAt'])
         && request.resource.data.uid == uid
         && request.resource.data.role == 'customer';
       // Users can update their own contact and delivery profile fields, but not their role.
       allow update: if isAdmin()
         || (isOwner(uid)
           && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['displayName','photoURL','phoneNumber','address','updatedAt']));
+             .hasOnly(['displayName','photoURL','phoneNumber','address','deliveryLatitude','deliveryLongitude','updatedAt']));
       allow delete: if isAdmin();
     }
 
