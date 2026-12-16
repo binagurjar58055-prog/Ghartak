@@ -21,10 +21,6 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install Functions dependencies
-        run: npm install
-        working-directory: functions
-
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
@@ -33,5 +29,5 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
-      - name: Deploy rules, Functions, and Hosting
-        run: firebase deploy --project ghartak-4ddd5 --only firestore:rules,functions,hosting --non-interactive
+      - name: Deploy Firestore Rules and Hosting only
+        run: firebase deploy --project ghartak-4ddd5 --only firestore:rules,hosting --non-interactive
