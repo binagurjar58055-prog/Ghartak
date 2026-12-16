@@ -160,7 +160,7 @@ function initShopMap(){
   shopPoint={latitude:e.latlng.lat,longitude:e.latlng.lng};
   if(shopMarker)shopMarker.setLatLng(e.latlng);else shopMarker=L.marker(e.latlng).addTo(shopMap);
   showShopLocation();
-  document.getElementById("shopProfileStatus").textContent="नक्शे पर दुकान की लोकेशन चुन ली गई। अब जानकारी सेव करें।";
+  fillAddressFromLocation(shopPoint.latitude,shopPoint.longitude);
  });
  if(shopPoint)moveShopMap(shopPoint.latitude,shopPoint.longitude);
 }
@@ -187,6 +187,23 @@ function showShopLocation(){
  link.target='_blank';link.rel='noopener';link.textContent='मैप पर दुकान की लोकेशन देखें';
  link.style.cssText='display:inline-block;margin-top:6px;color:#075f30;font-weight:800';
  preview.append(link);
+}
+let addressLookupId=0;
+async function fillAddressFromLocation(lat,lon){
+ const status=document.getElementById('shopProfileStatus'),field=document.getElementById('shopDisplayAddress'),lookupId=++addressLookupId;
+ status.textContent='लोकेशन से पता खोज रहे हैं…';
+ try{
+  const response=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon)+'&zoom=18&addressdetails=1',{headers:{'Accept-Language':'hi,en'}});
+  if(!response.ok)throw new Error('पता नहीं मिला');
+  const data=await response.json();
+  if(lookupId!==addressLookupId)return;
+  if(data.display_name){
+   field.value=data.display_name;
+   status.textContent='लोकेशन का पता भर गया है। जरूरत हो तो इसे ठीक करके जानकारी सेव करें।';
+  }else status.textContent='पता नहीं मिला। कृपया पते वाले बॉक्स में खुद भरें।';
+ }catch(error){
+  if(lookupId===addressLookupId)status.textContent='लोकेशन मिल गई, लेकिन पता अपने-आप नहीं मिला। पते वाले बॉक्स में पता भर दें।';
+ }
 }
 function renderProducts(){
  productList.replaceChildren();
@@ -231,7 +248,7 @@ document.getElementById('shopLocationButton').onclick=()=>{
  const status=document.getElementById('shopProfileStatus');
  if(!navigator.geolocation){status.textContent='इस फोन में लोकेशन उपलब्ध नहीं है।';return;}
  status.textContent='दुकान की लोकेशन ढूँढ रहे हैं…';
- navigator.geolocation.getCurrentPosition(pos=>{shopPoint={latitude:pos.coords.latitude,longitude:pos.coords.longitude};showShopLocation();status.textContent='लोकेशन मिल गई। अब जानकारी सेव करें।';},error=>{status.textContent=error.code===1?'लोकेशन की अनुमति नहीं मिली। फोन की सेटिंग में अनुमति दें।':error.code===2?'लोकेशन नहीं मिल पाई। GPS चालू करके फिर कोशिश करें।':'लोकेशन मिलने में समय लगा। फिर कोशिश करें।';},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+ navigator.geolocation.getCurrentPosition(pos=>{shopPoint={latitude:pos.coords.latitude,longitude:pos.coords.longitude};showShopLocation();fillAddressFromLocation(shopPoint.latitude,shopPoint.longitude);},error=>{status.textContent=error.code===1?'लोकेशन की अनुमति नहीं मिली। फोन की सेटिंग में अनुमति दें।':error.code===2?'लोकेशन नहीं मिल पाई। GPS चालू करके फिर कोशिश करें।':'लोकेशन मिलने में समय लगा। फिर कोशिश करें।';},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
 };
 document.getElementById('saveShopProfile').onclick=async()=>{
  const name=document.getElementById('shopDisplayName').value.trim(),address=document.getElementById('shopDisplayAddress').value.trim(),status=document.getElementById('shopProfileStatus'),button=document.getElementById('saveShopProfile');
