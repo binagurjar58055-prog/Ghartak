@@ -41,12 +41,56 @@ function saveVerifiedUpload_(p) {
   const bytes = Utilities.base64Decode(base64);
   if (!bytes.length || bytes.length > CONFIG.MAX_FILE_BYTES) throw new Error('फोटो 6 MB से छोटी होनी चाहिए।');
 
-  const blob = Utilities.newBlob(bytes, mimeType, fileName);
-  const folder = DriveApp.getFolderById(CONFIG.DRIVE_FOLDER_ID);
-  const file = folder.createFile(blob);
-  file.setDescription('GharTak private delivery document. Firebase UID: ' + user.localId + '. Uploaded: ' + new Date().toISOString());
-  // Intentionally do not call setSharing() or return a public URL.
-  return { ok: true, fileName: file.getName(), fileId: file.getId() };
+  const folderId = getOrCreatePrivateFolder_();
+  const metadata = {
+    name: fileName,
+    mimeType: mimeType,
+    parents: [folderId],
+    description: 'GharTak private delivery document. Firebase UID: ' + user.localId
+  };
+  const boundary = 'ghartak_' + Utilities.getUuid().replace(/-/g, '');
+  const prefix = Utilities.newBlob(
+    '--' + boundary + '\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n' +
+    JSON.stringify(metadata) + '\\r\\n--' + boundary + '\\r\\nContent-Type: ' + mimeType + '\\r\\n\\r\\n'
+  ).getBytes();
+  const suffix = Utilities.newBlob('\\r\\n--' + boundary + '--').getBytes();
+  const payload = prefix.concat(bytes, suffix);
+  const response = UrlFetchApp.fetch(
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',
+    {
+      method: 'post',
+      contentType: 'multipart/related; boundary=' + boundary,
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+      payload: payload,
+      muteHttpExceptions: true
+    }
+  );
+  const result = JSON.parse(response.getContentText() || '{}');
+  if (response.getResponseCode() < 200 || response.getResponseCode() >= 300 || !result.id) {
+    throw new Error('Drive में फोटो सेव नहीं हुई। कृपया फिर कोशिश करें।');
+  }
+  return { ok: true, fileName: result.name, fileId: result.id };
+}
+
+function getOrCreatePrivateFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const savedId = props.getProperty('GHARTAK_PRIVATE_FOLDER_ID');
+  if (savedId) return savedId;
+
+  const metadata = { name: 'GharTak Storage', mimeType: 'application/vnd.google-apps.folder' };
+  const response = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files?fields=id,name', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+    payload: JSON.stringify(metadata),
+    muteHttpExceptions: true
+  });
+  const result = JSON.parse(response.getContentText() || '{}');
+  if (response.getResponseCode() < 200 || response.getResponseCode() >= 300 || !result.id) {
+    throw new Error('GharTak की निजी Drive फ़ोल्डर नहीं बन सकी।');
+  }
+  props.setProperty('GHARTAK_PRIVATE_FOLDER_ID', result.id);
+  return result.id;
 }
 
 function verifyFirebaseUser_(idToken) {
