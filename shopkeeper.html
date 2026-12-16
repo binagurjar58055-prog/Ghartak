@@ -244,6 +244,7 @@ async function loadShopProfile(){
   document.getElementById('shopWelcome').textContent='नमस्ते '+(data.shopName||application.shopName||'दुकानदार')+' 👋';
   const complete=shopSnap.exists()&&data.status==='active'&&data.shopName&&data.address&&typeof data.latitude==='number'&&typeof data.longitude==='number';
   document.getElementById('shopProfileSection').style.display=complete?'none':'block';
+  document.getElementById('saveShopProfile').textContent=shopSnap.exists()?'दुकान की जानकारी अपडेट करें':'दुकान की जानकारी सेव करें';
   document.getElementById('shopDisplayName').value=data.shopName||application.shopName||'';
   document.getElementById('shopDisplayAddress').value=data.address||'';
   document.getElementById('shopAlternatePhone').value=data.alternatePhone||'';
@@ -269,7 +270,7 @@ document.getElementById('saveShopProfile').onclick=async()=>{
  if(!name||!address||!shopPoint){status.textContent='दुकान का नाम, पूरा पता और लोकेशन भरें।';return;}
  if(alternatePhone.length!==10){status.textContent='मोबाइल नंबर के 10 अंक भरना जरूरी है।';return;}
  button.disabled=true;
- try{await setDoc(doc(db,'shops',currentUser.uid),{ownerUid:currentUser.uid,status:'active',shopName:name,address,alternatePhone,latitude:shopPoint.latitude,longitude:shopPoint.longitude,updatedAt:serverTimestamp()},{merge:true});await loadShopProfile();showMessage('दुकान की जानकारी सेव हो गई। Store Profile में दुकान और दुकानदार की पूरी जानकारी देख सकते हैं।');openStoreProfile();}
+ try{await setDoc(doc(db,'shops',currentUser.uid),{ownerUid:currentUser.uid,status:'active',shopName:name,address,alternatePhone,latitude:shopPoint.latitude,longitude:shopPoint.longitude,updatedAt:serverTimestamp()},{merge:true});await loadShopProfile();showMessage('दुकान की जानकारी अपडेट हो गई। Store Profile में दुकान और दुकानदार की पूरी जानकारी देख सकते हैं।');openStoreProfile();}
  catch(e){status.textContent='सेव नहीं हुआ: '+(e.code||e.message);}
  finally{button.disabled=false;}
 };
