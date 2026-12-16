@@ -102,9 +102,9 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
 <section style="background:#fff;border-radius:14px;padding:13px;margin:0 0 14px">
  <strong>🏪 दुकान की जानकारी</strong>
  <p style="font-size:12px;color:#687568;margin:5px 0 10px">ग्राहकों को आपकी दुकान दिखाने के लिए नाम, पता और लोकेशन भरें।</p>
- <input id="shopDisplayName" placeholder="दुकान का नाम" style="width:100%;padding:11px;border:1px solid #dce6d9;border-radius:9px;margin:4px 0">
- <input id="shopDisplayAddress" placeholder="दुकान का पूरा पता" style="width:100%;padding:11px;border:1px solid #dce6d9;border-radius:9px;margin:4px 0">
- <button id="shopLocationButton" type="button" style="width:100%;padding:10px;border:1px solid #087f3d;border-radius:9px;background:#eef8f0;color:#075f30;font-weight:800;margin:5px 0">📍 दुकान की वर्तमान लोकेशन लें</button>
+ <label for="shopDisplayName" style="display:block;font-size:12px;font-weight:700;margin:7px 0 3px">दुकान का नाम <span style="color:#c62828">*</span></label><input id="shopDisplayName" required aria-required="true" placeholder="दुकान का नाम भरें" style="width:100%;padding:11px;border:1px solid #dce6d9;border-radius:9px;margin:4px 0">
+ <label for="shopDisplayAddress" style="display:block;font-size:12px;font-weight:700;margin:7px 0 3px">दुकान का पूरा पता <span style="color:#c62828">*</span></label><input id="shopDisplayAddress" required aria-required="true" placeholder="दुकान का पूरा पता भरें" style="width:100%;padding:11px;border:1px solid #dce6d9;border-radius:9px;margin:4px 0">
+ <button id="shopLocationButton" type="button" style="width:100%;padding:10px;border:1px solid #087f3d;border-radius:9px;background:#eef8f0;color:#075f30;font-weight:800;margin:5px 0">📍 दुकान की वर्तमान लोकेशन लें <span style="color:#c62828">*</span></button>
  <div id="shopLocationPreview" style="display:none;background:#f0f8f1;border:1px solid #cfe5d1;border-radius:9px;padding:9px;margin:5px 0;font-size:12px;color:#075f30"></div>
  <button id="saveShopProfile" type="button" style="width:100%;padding:11px;border:0;border-radius:9px;background:#087f3d;color:#fff;font-weight:800">दुकान की जानकारी सेव करें</button>
  <small id="shopProfileStatus" style="display:block;color:#687568;margin-top:7px"></small>
