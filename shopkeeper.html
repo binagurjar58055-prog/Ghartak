@@ -157,7 +157,7 @@ function renderOrders(){
  orders.forEach(order=>{
   const item=document.createElement('div');item.className='order';
   const info=document.createElement('div'),title=document.createElement('b'),detail=document.createElement('small'),tag=document.createElement('span');
-  title.textContent='ऑर्डर #'+String(order.id||'').slice(-6).toUpperCase();
+  title.textContent='ऑर्डर '+(order.orderNumber||String(order.id||'').slice(-6).toUpperCase());
   detail.textContent=(order.items?.length||0)+' आइटम · ₹'+Number(order.total||0).toLocaleString('en-IN');
   tag.className='tag';tag.textContent=order.status||'नया';
   info.append(title,detail);item.append(info,tag);orderList.append(item);
