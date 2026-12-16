@@ -190,7 +190,7 @@ h2{font-size:19px;margin:13px 0 9px}
   <p class="muted" id="profileEmail">आपकी जानकारी</p>
   <label for="profileName">पूरा नाम</label><input id="profileName" maxlength="80" placeholder="अपना नाम लिखें">
   <label for="profilePhone">मोबाइल नंबर</label><input id="profilePhone" type="tel" inputmode="numeric" maxlength="15" placeholder="मोबाइल नंबर">
-  <label for="profileAddress">घर का पता</label><textarea id="profileAddress" maxlength="300" placeholder="मकान नंबर, गली, गाँव/शहर"></textarea>
+  <label for="profileAddress">घर का पता</label><button type="button" id="useCurrentLocation" onclick="useCurrentLocation()" style="width:100%;padding:11px;margin:0 0 9px;border:1px solid #087f3d;border-radius:10px;background:#eef8f0;color:#075f30;font-weight:800">📍 वर्तमान लोकेशन चुनें</button><textarea id="profileAddress" maxlength="500" placeholder="मकान नंबर, गली, गाँव/शहर"></textarea><div id="locationStatus" class="profile-status" role="status" aria-live="polite"></div>
   <div class="profile-actions"><button class="profile-close" onclick="closeProfile()">बंद करें</button><button class="profile-save" id="saveProfile" onclick="saveCustomerProfile()">सेव करें</button></div>
   <button class="profile-logout" id="profileLogout" onclick="logoutCustomer()" style="width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:#b42318;color:white;font-weight:800">लॉग आउट करें</button>
   <div class="profile-status" id="profileStatus" role="status"></div>
@@ -409,6 +409,29 @@ window.logoutCustomer=async()=>{
  button.disabled=true;button.textContent="लॉग आउट हो रहा है…";
  try{await signOut(profileAuth);window.location.href="login.html";}
  catch(error){document.getElementById("profileStatus").textContent="लॉग आउट नहीं हुआ: "+(error.code||error.message);button.disabled=false;button.textContent="लॉग आउट करें";}
+};
+window.useCurrentLocation=()=>{
+ const status=document.getElementById('locationStatus');
+ const button=document.getElementById('useCurrentLocation');
+ if(!navigator.geolocation){status.textContent='इस ब्राउज़र में लोकेशन सुविधा उपलब्ध नहीं है।';return;}
+ button.disabled=true;button.textContent='लोकेशन ढूँढ रहे हैं…';status.textContent='कृपया लोकेशन की अनुमति दें।';
+ navigator.geolocation.getCurrentPosition(async position=>{
+  try{
+   const {latitude,longitude}=position.coords;
+   const response=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(latitude)+'&lon='+encodeURIComponent(longitude)+'&accept-language=hi');
+   if(!response.ok)throw new Error('पता प्राप्त नहीं हुआ');
+   const result=await response.json();
+   const address=result.display_name||('अक्षांश: '+latitude.toFixed(6)+', देशांतर: '+longitude.toFixed(6));
+   document.getElementById('profileAddress').value=address;
+   status.textContent='लोकेशन पता भर गया है। अब सेव करें।';
+  }catch(error){
+   status.textContent='पता नहीं मिला। कृपया पता खुद लिखें या फिर कोशिश करें।';
+  }finally{button.disabled=false;button.textContent='📍 वर्तमान लोकेशन चुनें';}
+ },error=>{
+  const messages={1:'लोकेशन की अनुमति नहीं मिली। ब्राउज़र में अनुमति दें।',2:'आपकी लोकेशन नहीं मिल पाई।',3:'लोकेशन मिलने में समय लगा। फिर कोशिश करें।'};
+  status.textContent=messages[error.code]||'लोकेशन नहीं मिल पाई।';
+  button.disabled=false;button.textContent='📍 वर्तमान लोकेशन चुनें';
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 };
 window.saveCustomerProfile=async()=>{
  const user=profileAuth?.currentUser;
