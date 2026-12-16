@@ -163,6 +163,12 @@ h2{font-size:19px;margin:13px 0 9px}
 <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=500" alt="ताज़ा सब्जियां">
 </section>
 
+<section id="shopChooser" style="background:#fff;border:1px solid #e5ebe5;border-radius:16px;padding:14px;margin:12px 0">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 style="margin:0;font-size:18px">🏪 अपनी दुकान चुनें</h2><button type="button" id="nearbyShops" style="border:0;border-radius:9px;background:#087f3d;color:#fff;padding:9px 11px;font-weight:800">📍 नज़दीकी दुकान</button></div>
+ <p id="shopStatus" class="muted">दुकानें लोड हो रही हैं…</p>
+ <div id="shopChoices" style="display:grid;gap:8px"></div>
+</section>
+
 <div class="sectionhead">
 <h2>अपनी कैटेगरी चुनें</h2>
 <button id="allCatsButton" onclick="toggleAllCats()">सभी देखें ›</button>
@@ -240,7 +246,7 @@ const cats=[
 ['बेबी केयर','baby','photo-1515488042361-ee00e0ddd4e4']
 ];
 
-const p=[
+let p=[
 ['सेब','fruit',140,'1 kg','photo-1560806887-1e4cd0b6cbd6'],
 ['केला','fruit',50,'1 dozen','photo-1571771894821-ce9b6c11b08e'],
 ['संतरा','fruit',80,'1 kg','photo-1547514701-42782101795e'],
@@ -284,6 +290,11 @@ const p=[
 
 let active='all';
 let cart={};
+let selectedShop=null;
+let nearbyCustomerPoint=null;
+let shopProductsUnsubscribe=null;
+let shopCatalog=[];
+let demoProducts=p.slice();
 
 let allCatsExpanded=false;
 function toggleAllCats(){
@@ -394,6 +405,7 @@ let profileAuth=null,profileDb=null;
 if(firebaseConfigured){
  const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
  profileAuth=getAuth(app);profileDb=getFirestore(app);
+  loadCustomerShops();
 }
 let authReady=null;
 if(profileAuth){
@@ -402,6 +414,48 @@ if(profileAuth){
  });
 }
 let customerOrdersUnsubscribe=null,trackingUnsubscribe=null;
+async function loadCustomerShops(){
+ const status=document.getElementById('shopStatus'),holder=document.getElementById('shopChoices');
+ if(!profileDb){status.textContent='दुकानें देखने के लिए लॉगिन करें।';return;}
+ try{
+  const snap=await getDocs(query(collection(profileDb,'shops'),where('status','==','active')));
+  const shops=snap.docs.map(d=>({uid:d.id,...d.data()}));
+  window.ghartakShops=shops;
+  renderShopChoices(shops);
+ }catch(e){status.textContent='दुकानें लोड नहीं हुईं: '+(e.code||e.message);}
+}
+function renderShopChoices(shops){
+ const status=document.getElementById('shopStatus'),holder=document.getElementById('shopChoices');
+ if(!shops.length){status.textContent='अभी कोई सक्रिय दुकान उपलब्ध नहीं है। दुकानदार की जानकारी जुड़ने पर दुकान यहाँ दिखेगी।';holder.innerHTML='';return;}
+ if(nearbyCustomerPoint){
+  const distance=s=>{if(typeof s.latitude!=='number'||typeof s.longitude!=='number')return Infinity;const r=Math.PI/180,lat1=nearbyCustomerPoint.latitude,lat2=s.latitude,dlat=(lat2-lat1)*r,dlng=(s.longitude-nearbyCustomerPoint.longitude)*r;const a=Math.sin(dlat/2)**2+Math.cos(lat1*r)*Math.cos(lat2*r)*Math.sin(dlng/2)**2;return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));};
+  shops.sort((a,b)=>distance(a)-distance(b));
+ }
+ status.textContent=shops.length+' सक्रिय दुकानें मिलीं। अपनी पसंद की दुकान चुनें।';
+ holder.innerHTML=shops.map(s=>'<button type="button" data-shop="'+s.uid+'" style="text-align:left;border:1px solid '+(selectedShop?.uid===s.uid?'#087f3d':'#e2e8e2')+';background:'+(selectedShop?.uid===s.uid?'#edf8ef':'#fff')+';border-radius:12px;padding:11px;font-weight:800;color:#17251d">'+(s.shopName||'GharTak दुकान')+'<small style="display:block;font-weight:400;color:#68736c;margin-top:4px">'+(s.address||'पता उपलब्ध नहीं')+(typeof s.latitude==='number'&&nearbyCustomerPoint?' · '+(distance(s).toFixed(1))+' किमी':'')+'</small></button>').join('');
+ holder.querySelectorAll('[data-shop]').forEach(btn=>btn.addEventListener('click',()=>selectCustomerShop(shops.find(s=>s.uid===btn.dataset.shop))));
+}
+async function selectCustomerShop(shop){
+ selectedShop=shop;cart={};active='all';
+ document.getElementById('search').value='';
+ if(shopProductsUnsubscribe){shopProductsUnsubscribe();shopProductsUnsubscribe=null;}
+ document.getElementById('shopStatus').textContent=(shop.shopName||'दुकान')+' का सामान लोड हो रहा है…';
+ renderShopChoices(window.ghartakShops||[]);
+ shopProductsUnsubscribe=onSnapshot(query(collection(profileDb,'shops',shop.uid,'products'),where('active','==',true)),snap=>{
+  const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>Number(x.stock)>0);
+  p=rows.map(x=>[x.name||'सामान','all',Number(x.price)||0,'दुकान का सामान','']);
+  cart={};render();
+  document.getElementById('shopStatus').textContent=(shop.shopName||'दुकान')+' चुनी गई · '+rows.length+' सामान उपलब्ध';
+  if(!rows.length)document.getElementById('products').innerHTML='<div class="empty">इस दुकान ने अभी सामान नहीं जोड़ा है। दूसरी दुकान चुनें।</div>';
+ },e=>{document.getElementById('shopStatus').textContent='सामान नहीं खुला: '+(e.code||e.message);});
+}
+document.getElementById('nearbyShops').addEventListener('click',()=>{
+ const status=document.getElementById('shopStatus');
+ if(!navigator.geolocation){status.textContent='इस ब्राउज़र में लोकेशन उपलब्ध नहीं है।';return;}
+ status.textContent='आपकी लोकेशन ढूँढ रहे हैं…';
+ navigator.geolocation.getCurrentPosition(pos=>{nearbyCustomerPoint={latitude:pos.coords.latitude,longitude:pos.coords.longitude};renderShopChoices(window.ghartakShops||[]);},()=>{status.textContent='लोकेशन अनुमति नहीं मिली। नीचे से दुकान खुद चुनें。';},{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+});
+
 window.closeOrderTracking=()=>{document.getElementById('trackingOverlay').style.display='none';if(trackingUnsubscribe){trackingUnsubscribe();trackingUnsubscribe=null;}};
 window.openOrderTracking=(orderId,orderNumber)=>{
  const overlay=document.getElementById('trackingOverlay'),status=document.getElementById('trackingStatus'),map=document.getElementById('trackingMap');
@@ -519,7 +573,7 @@ window.placeOrder=async()=>{
   const total=items.reduce((sum,item)=>sum+item.lineTotal,0);
   const now=new Date();
   const orderNumber='GH-'+now.getFullYear().toString().slice(-2)+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+String(now.getSeconds()).padStart(2,'0')+'-'+String(Math.floor(Math.random()*90)+10);
-  const orderData={orderNumber,customerUid:user.uid,customerName:name,customerPhone:phone,deliveryAddress:address,items,total,paymentMethod:'cash_on_delivery',status:'placed',createdAt:serverTimestamp()};
+  const orderData={orderNumber,customerUid:user.uid,customerName:name,customerPhone:phone,deliveryAddress:address,items,total,paymentMethod:'cash_on_delivery',status:'placed',createdAt:serverTimestamp(),...(selectedShop?{shopkeeperUid:selectedShop.uid,shopName:selectedShop.shopName||'GharTak दुकान'}:{})};
   if(typeof customer.deliveryLatitude==='number'&&typeof customer.deliveryLongitude==='number'){
    orderData.deliveryLatitude=customer.deliveryLatitude;orderData.deliveryLongitude=customer.deliveryLongitude;
   }
