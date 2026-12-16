@@ -116,7 +116,7 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
 </section>
 
 <section id="storeProfileView" style="display:none;background:#fff;border-radius:14px;padding:15px;margin:0 0 14px"><div style="display:flex;justify-content:space-between;align-items:center"><strong>🏪 Store Profile</strong><button id="closeStoreProfile" type="button" style="border:0;background:#eef5ec;border-radius:8px;padding:7px 10px">बंद करें ✕</button></div><h3 style="margin:14px 0 8px">दुकान की जानकारी</h3><p id="profileShopName" style="margin:6px 0;font-weight:700"></p><p id="profileShopAddress" style="margin:6px 0;font-size:13px;color:#526052"></p><p id="profileShopLocation" style="margin:6px 0;font-size:13px"></p><hr style="border:0;border-top:1px solid #e8eee6;margin:14px 0"><h3 style="margin:0 0 8px">दुकानदार की डिटेल</h3><p id="profileOwnerName" style="margin:6px 0;font-size:13px"></p><p id="profileOwnerPhone" style="margin:6px 0;font-size:13px"></p><p id="profileAlternatePhone" style="margin:6px 0;font-size:13px"></p><p id="profileOwnerEmail" style="margin:6px 0;font-size:13px"></p><button id="editStoreProfile" type="button" style="margin-top:12px;width:100%;padding:11px;border:0;border-radius:9px;background:#087f3d;color:white;font-weight:800">जानकारी बदलें</button></section>
-<section class="hero"><small>नमस्ते दुकानदार 👋</small><h1>आपकी दुकान</h1><p>आज का कारोबार और ऑर्डर यहाँ देखें</p></section>
+<section class="hero"><small id="shopWelcome">नमस्ते दुकानदार 👋</small><h1>आपकी दुकान</h1><p>आज का कारोबार और ऑर्डर यहाँ देखें</p></section>
 <section class="stats">
  <article class="stat"><span class="ico">📦</span><b id="productCount">24</b><small>कुल सामान</small></article>
  <article class="stat"><span class="ico">🛍️</span><b id="orderCount">08</b><small>नए ऑर्डर</small></article>
@@ -240,6 +240,7 @@ async function loadShopProfile(){
  try{
   const [shopSnap,appSnap,userSnap]=await Promise.all([getDoc(doc(db,'shops',currentUser.uid)),getDoc(doc(db,'shopkeeperApplications',currentUser.uid)),getDoc(doc(db,'users',currentUser.uid))]);
   const data=shopSnap.exists()?shopSnap.data():{},application=appSnap.exists()?appSnap.data():{},userData=userSnap.exists()?userSnap.data():{};
+  document.getElementById('shopWelcome').textContent='नमस्ते '+(data.shopName||application.shopName||'दुकानदार')+' 👋';
   const complete=shopSnap.exists()&&data.status==='active'&&data.shopName&&data.address&&typeof data.latitude==='number'&&typeof data.longitude==='number';
   document.getElementById('shopProfileSection').style.display=complete?'none':'block';
   document.getElementById('shopDisplayName').value=data.shopName||application.shopName||'';
