@@ -50,10 +50,10 @@ function saveVerifiedUpload_(p) {
   };
   const boundary = 'ghartak_' + Utilities.getUuid().replace(/-/g, '');
   const prefix = Utilities.newBlob(
-    '--' + boundary + '\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n' +
-    JSON.stringify(metadata) + '\\r\\n--' + boundary + '\\r\\nContent-Type: ' + mimeType + '\\r\\n\\r\\n'
+    '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
+    JSON.stringify(metadata) + '\r\n--' + boundary + '\r\nContent-Type: ' + mimeType + '\r\n\r\n'
   ).getBytes();
-  const suffix = Utilities.newBlob('\\r\\n--' + boundary + '--').getBytes();
+  const suffix = Utilities.newBlob('\r\n--' + boundary + '--').getBytes();
   const payload = prefix.concat(bytes, suffix);
   const response = UrlFetchApp.fetch(
     'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',
