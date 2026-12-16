@@ -9,6 +9,7 @@ service cloud.firestore {
       );
     }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function activeDelivery(uid) { return signedIn() && get(/databases/$(database)/documents/users/$(uid)).data.deliveryActive != false; }
 
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
@@ -87,6 +88,7 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (signedIn()
           && resource.data.deliveryUid == request.auth.uid
+          && activeDelivery(request.auth.uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
           && request.resource.data.status in ['preparing','out_for_delivery','delivered']);
       allow delete: if isAdmin();
@@ -99,6 +101,7 @@ service cloud.firestore {
           || (signedIn() && parentOrder().deliveryUid == request.auth.uid);
         allow create, update: if signedIn()
           && parentOrder().deliveryUid == request.auth.uid
+          && activeDelivery(request.auth.uid)
           && trackingId == 'current'
           && request.resource.data.keys().hasOnly(['latitude','longitude','accuracy','updatedAt'])
           && request.resource.data.latitude is number
