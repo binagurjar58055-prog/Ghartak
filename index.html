@@ -381,7 +381,7 @@ render();
 
 <script type="module">
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 let profileAuth=null,profileDb=null;
@@ -389,11 +389,18 @@ if(firebaseConfigured){
  const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
  profileAuth=getAuth(app);profileDb=getFirestore(app);
 }
+let authReady=null;
+if(profileAuth){
+ authReady=new Promise(resolve=>{
+  const unsubscribe=onAuthStateChanged(profileAuth,user=>{unsubscribe();resolve(user);},()=>resolve(null));
+ });
+}
 window.openCustomerProfile=async()=>{
  const status=document.getElementById('profileStatus');
  status.textContent='';
- if(!profileAuth||!profileAuth.currentUser){window.location.href='login.html';return;}
- const user=profileAuth.currentUser;
+ if(!profileAuth){status.textContent='Firebase कनेक्ट नहीं है। पेज रीफ्रेश करके फिर कोशिश करें।';document.getElementById('profileOverlay').style.display='flex';return;}
+ const user=profileAuth.currentUser||await Promise.race([authReady,new Promise(resolve=>setTimeout(()=>resolve(profileAuth.currentUser),8000))]);
+ if(!user){window.location.href='login.html';return;}
  document.getElementById('profileEmail').textContent=user.email||'';
  document.getElementById('profileOverlay').style.display='flex';
  try{
