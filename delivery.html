@@ -32,7 +32,7 @@ function startWatch(order){
  watchers.set(order.id,watchId);
 }
 function render(){
- if(!activeOrders.length){list.innerHTML=showNoOrderMessage?'<div class="empty">अभी आपको कोई ऑर्डर नहीं दिया गया है। Admin से ऑर्डर असाइन करवाएँ।</div>':'';return;}
+ if(!activeOrders.length){list.innerHTML='';return;}
  list.innerHTML=activeOrders.map(o=>'<article class="order"><h2>ऑर्डर '+safe(o.orderNumber||o.id)+'</h2><div class="muted">ग्राहक: '+safe(o.customerName||'—')+'<br>मोबाइल: '+safe(o.customerPhone||'—')+'<br>पता: '+safe(o.deliveryAddress||'—')+'<br>कुल: ₹'+safe(o.total)+'<br>स्थिति: <span class="status">'+safe(labels[o.status]||o.status||'नया')+'</span></div><div class="actions"><button data-status="preparing" data-id="'+safe(o.id)+'">तैयार हो रहा है</button><button data-status="out_for_delivery" data-id="'+safe(o.id)+'">डिलीवरी के लिए निकलें</button><button data-status="delivered" data-id="'+safe(o.id)+'">डिलीवर हो गया</button><button class="primary" data-track="'+safe(o.id)+'">📍 लाइव लोकेशन शुरू करें</button><button data-stop="'+safe(o.id)+'">लोकेशन रोकें</button></div></article>').join('');
  list.querySelectorAll('[data-status]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await updateDoc(doc(db,'orders',b.dataset.id),{status:b.dataset.status,updatedAt:serverTimestamp()});notice.textContent='ऑर्डर की स्थिति अपडेट हो गई।';}catch(e){notice.textContent='स्थिति अपडेट नहीं हुई: '+(e.code||e.message);}finally{b.disabled=false;}});
  list.querySelectorAll('[data-track]').forEach(b=>b.onclick=()=>{const o=activeOrders.find(x=>x.id===b.dataset.track);if(o)startWatch(o);});
