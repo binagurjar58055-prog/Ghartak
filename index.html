@@ -473,12 +473,14 @@ window.placeOrder=async()=>{
   }
   const items=keys.map(k=>({productName:p[Number(k)][0],unit:p[Number(k)][3],unitPrice:p[Number(k)][2],quantity:cart[k],lineTotal:p[Number(k)][2]*cart[k]}));
   const total=items.reduce((sum,item)=>sum+item.lineTotal,0);
-  const orderData={customerUid:user.uid,customerName:name,customerPhone:phone,deliveryAddress:address,items,total,paymentMethod:'cash_on_delivery',status:'placed',createdAt:serverTimestamp()};
+  const now=new Date();
+  const orderNumber='GH-'+now.getFullYear().toString().slice(-2)+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+String(now.getSeconds()).padStart(2,'0')+'-'+String(Math.floor(Math.random()*90)+10);
+  const orderData={orderNumber,customerUid:user.uid,customerName:name,customerPhone:phone,deliveryAddress:address,items,total,paymentMethod:'cash_on_delivery',status:'placed',createdAt:serverTimestamp()};
   if(typeof customer.deliveryLatitude==='number'&&typeof customer.deliveryLongitude==='number'){
    orderData.deliveryLatitude=customer.deliveryLatitude;orderData.deliveryLongitude=customer.deliveryLongitude;
   }
   const saved=await addDoc(collection(profileDb,'orders'),orderData);
-  cart={};render();updateCount();status.textContent='ऑर्डर सफलतापूर्वक दर्ज हो गया! ऑर्डर नंबर: '+saved.id;
+  cart={};render();updateCount();status.textContent='ऑर्डर सफलतापूर्वक दर्ज हो गया! ऑर्डर नंबर: '+orderNumber;
   button.textContent='ऑर्डर हो गया';button.disabled=true;
  }catch(error){
   status.textContent='ऑर्डर सेव नहीं हुआ: '+(error.code||error.message);
