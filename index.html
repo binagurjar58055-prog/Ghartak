@@ -31,12 +31,12 @@ header{background:#fff;padding:14px 18px 12px;position:sticky;top:0;z-index:5;bo
 .carttop{position:relative;border:0;background:transparent;color:#27352c;padding:7px 12px;font-size:27px}
 .carttop span{position:absolute;right:0;top:0;background:#ed2939;color:white;border-radius:50%;min-width:22px;height:22px;font-size:12px;display:grid;place-items:center}
 main{max-width:1180px;margin:auto;padding:16px}
-.banner{height:245px;border-radius:24px;overflow:hidden;background:linear-gradient(105deg,#07833c 0%,#07833c 46%,#ffdf00 46%,#ffdf00 100%);display:flex;align-items:center;justify-content:space-between;padding:24px 30px;color:white;margin-bottom:20px;position:relative}
+.banner{height:205px;border-radius:20px;overflow:hidden;background:linear-gradient(105deg,#07833c 0%,#07833c 46%,#ffdf00 46%,#ffdf00 100%);display:flex;align-items:center;justify-content:space-between;padding:18px 22px;color:white;margin-bottom:12px;position:relative}
 .banner:after{content:"";position:absolute;left:0;bottom:0;width:48%;height:12px;background:#ffdf00;border-radius:0 20px 0 0}
 .banner h1{font-size:clamp(27px,4vw,43px);line-height:1.08;margin:0 0 12px;font-weight:900}
 .banner p{margin:0 0 13px;font-size:clamp(18px,2.5vw,25px);font-weight:900;color:#111;background:var(--yellow);padding:7px 12px;border-radius:9px;display:inline-block}
 .banner button{background:var(--yellow);color:#111;border:0;border-radius:12px;padding:12px 19px;font-weight:900;font-size:15px}
-.banner img{width:49%;height:205px;object-fit:cover;border-radius:18px;mix-blend-mode:normal}
+.banner img{width:49%;height:165px;object-fit:cover;border-radius:15px;mix-blend-mode:normal}
 h2{font-size:22px;margin:20px 0 14px;font-weight:900}
 .sectionhead{display:flex;justify-content:space-between;align-items:center}
 .sectionhead button{border:0;background:none;color:#17251d;font-weight:800;font-size:16px}
@@ -73,8 +73,8 @@ footer{text-align:center;color:#888;font-size:11px;padding:25px 0}
 @media(min-width:650px){
 .categories{grid-template-columns:repeat(6,minmax(0,1fr));gap:20px 10px}
 .products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;overflow:visible}.product{min-width:0}
-.banner{height:270px}
-.banner img{height:225px}
+.banner{height:215px}
+.banner img{height:175px}
 }
 @media(max-width:520px){
 header{padding:12px 14px}
@@ -91,11 +91,11 @@ header{padding:12px 14px}
 .search{padding:12px 14px;font-size:15px}
 .carttop{font-size:24px;padding:6px 9px}
 main{padding:10px 12px}
-.banner{height:166px;padding:13px;border-radius:17px;margin-bottom:12px}
-.banner h1{font-size:23px;margin-bottom:8px}
-.banner p{font-size:13px;padding:6px 8px;margin-bottom:8px}
-.banner button{font-size:13px;padding:9px 12px}
-.banner img{height:137px;width:43%;border-radius:13px}
+.banner{height:124px;padding:9px 10px;border-radius:14px;margin-bottom:7px}
+.banner h1{font-size:18px;line-height:1.05;margin-bottom:5px}
+.banner p{font-size:11px;padding:4px 6px;margin-bottom:5px}
+.banner button{font-size:11px;padding:6px 8px;border-radius:8px}
+.banner img{height:102px;width:43%;border-radius:10px}
 h2{font-size:19px;margin:13px 0 9px}
 .sectionhead button{font-size:13px}
 .categories{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px 3px;margin:5px 0 11px}
@@ -163,10 +163,10 @@ h2{font-size:19px;margin:13px 0 9px}
 <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=500" alt="ताज़ा सब्जियां">
 </section>
 
-<section id="shopChooser" style="background:#fff;border:1px solid #e5ebe5;border-radius:16px;padding:14px;margin:12px 0">
- <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0;font-size:18px">🏪 दुकान चुनें</h2><div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" id="preferredShops" style="border:0;border-radius:9px;background:#174ea6;color:#fff;padding:9px 11px;font-weight:800">❤️ पसंद की दुकानें</button><button type="button" id="nearbyShops" style="border:0;border-radius:9px;background:#087f3d;color:#fff;padding:9px 11px;font-weight:800">📍 नज़दीकी दुकान</button></div></div>
- <p id="shopStatus" class="muted">दुकानें लोड हो रही हैं…</p>
- <div id="shopChoices" style="display:grid;gap:8px"></div>
+<section id="shopChooser" style="background:#fff;border:1px solid #e5ebe5;border-radius:12px;padding:8px 9px;margin:7px 0">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap"><h2 style="margin:0;font-size:15px">🏪 दुकान चुनें</h2><div style="display:flex;gap:5px;flex-wrap:wrap"><button type="button" id="preferredShops" style="border:0;border-radius:7px;background:#174ea6;color:#fff;padding:6px 7px;font-size:11px;font-weight:800">❤️ पसंद की दुकानें</button><button type="button" id="nearbyShops" style="border:0;border-radius:7px;background:#087f3d;color:#fff;padding:6px 7px;font-size:11px;font-weight:800">📍 नज़दीकी दुकान</button></div></div>
+ <p id="shopStatus" class="muted" style="font-size:10px;margin:4px 0">दुकानें लोड हो रही हैं…</p>
+ <div id="shopChoices" style="display:grid;gap:5px"></div>
 </section>
 
 <div class="sectionhead">
@@ -432,7 +432,7 @@ function renderShopChoices(shops){
   shops.sort((a,b)=>distance(a)-distance(b));
  }
  status.textContent=shops.length+' सक्रिय दुकानें मिलीं। अपनी पसंद की दुकान चुनें।';
- holder.innerHTML=shops.map(s=>'<button type="button" data-shop="'+s.uid+'" style="text-align:left;border:1px solid '+(selectedShop?.uid===s.uid?'#087f3d':'#e2e8e2')+';background:'+(selectedShop?.uid===s.uid?'#edf8ef':'#fff')+';border-radius:12px;padding:11px;font-weight:800;color:#17251d">'+(s.shopName||'GharTak दुकान')+'<small style="display:block;font-weight:400;color:#68736c;margin-top:4px">'+(s.address||'पता उपलब्ध नहीं')+(typeof s.latitude==='number'&&nearbyCustomerPoint?' · '+(distance(s).toFixed(1))+' किमी':'')+'</small></button>').join('');
+ holder.innerHTML=shops.map(s=>'<button type="button" data-shop="'+s.uid+'" style="text-align:left;border:1px solid '+(selectedShop?.uid===s.uid?'#087f3d':'#e2e8e2')+';background:'+(selectedShop?.uid===s.uid?'#edf8ef':'#fff')+';border-radius:9px;padding:7px 8px;font-size:12px;font-weight:800;color:#17251d">'+(s.shopName||'GharTak दुकान')+'<small style="display:block;font-size:10px;font-weight:400;color:#68736c;margin-top:2px">'+(s.address||'पता उपलब्ध नहीं')+(typeof s.latitude==='number'&&nearbyCustomerPoint?' · '+(distance(s).toFixed(1))+' किमी':'')+'</small></button>').join('');
  holder.querySelectorAll('[data-shop]').forEach(btn=>btn.addEventListener('click',()=>selectCustomerShop(shops.find(s=>s.uid===btn.dataset.shop))));
 }
 async function selectCustomerShop(shop){
