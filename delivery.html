@@ -9,7 +9,7 @@
 <label>पूरा पता</label><textarea id="pAddress" maxlength="500" rows="2" style="width:100%;padding:11px;border:1px solid #ccd9cc;border-radius:9px;margin:4px 0 9px"></textarea>
 <label>वाहन का प्रकार और नंबर</label><input id="pVehicle" maxlength="100" style="width:100%;padding:11px;border:1px solid #ccd9cc;border-radius:9px;margin:4px 0 9px">
 <button id="savePartnerProfile" class="primary" style="border:0;border-radius:10px;padding:12px;background:#087f3d;color:white;font-weight:bold;width:100%">जानकारी सेव करें</button>
-<div style="border-top:1px solid #d7e3d7;margin-top:14px;padding-top:12px"><h3 style="margin:0 0 8px;font-size:16px">दस्तावेज़ अपलोड</h3><p class="muted">अभी RC, ड्राइविंग लाइसेंस और सेल्फी अपलोड करें। JPG, PNG या WEBP; हर फोटो 6 MB तक। आधार फोटो अभी नहीं माँगी जाएगी।</p><label>वाहन RC फोटो</label><input id="docRc" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;margin:5px 0 12px"><label>ड्राइविंग लाइसेंस फोटो</label><input id="docDl" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;margin:5px 0 12px"><label>अपनी सेल्फी</label><input id="docSelfie" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;margin:5px 0 12px"><button id="uploadDocs" class="primary" style="border:0;border-radius:10px;padding:12px;background:#087f3d;color:white;font-weight:bold;width:100%">चुने हुए दस्तावेज़ अपलोड करें</button><p id="docStatus" class="muted" aria-live="polite"></p></div></section>
+<div style="border-top:1px solid #d7e3d7;margin-top:14px;padding-top:12px"><h3 style="margin:0 0 8px;font-size:16px">दस्तावेज़ अपलोड</h3><p class="muted">अभी RC, ड्राइविंग लाइसेंस और सेल्फी अपलोड करें। JPG, PNG या WEBP; हर फोटो 6 MB तक। आधार फोटो अभी नहीं माँगी जाएगी।</p><label>वाहन RC फोटो</label><input id="docRc" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;margin:5px 0 12px"><label>ड्राइविंग लाइसेंस फोटो</label><input id="docDl" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;margin:5px 0 12px"><label>अपनी सेल्फी</label><input id="docSelfie" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;margin:5px 0 12px"><label>आधार कार्ड फोटो (सामने और पीछे की साफ फोटो एक ही इमेज में)</label><input id="docAadhaar" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;margin:5px 0 12px"><p class="muted">आधार फोटो निजी Drive में सेव होगी। इसे अपलोड करने से पहले सुनिश्चित करें कि फोटो सही व्यक्ति की है।</p><button id="uploadDocs" class="primary" style="border:0;border-radius:10px;padding:12px;background:#087f3d;color:white;font-weight:bold;width:100%">चुने हुए दस्तावेज़ अपलोड करें</button><p id="docStatus" class="muted" aria-live="polite"></p></div></section>
 <section id="orders"><div class="empty">ऑर्डर लोड हो रहे हैं…</div></section></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -64,7 +64,7 @@ function uploadOne(file,kind){
 let currentUserToken='';
 document.getElementById('uploadDocs').onclick=async()=>{
  const button=document.getElementById('uploadDocs'),status=document.getElementById('docStatus');
- const chosen=[['rc',document.getElementById('docRc').files[0]],['drivingLicense',document.getElementById('docDl').files[0]],['selfie',document.getElementById('docSelfie').files[0]]].filter(x=>x[1]);
+ const chosen=[['rc',document.getElementById('docRc').files[0]],['drivingLicense',document.getElementById('docDl').files[0]],['selfie',document.getElementById('docSelfie').files[0]],['aadhaar',document.getElementById('docAadhaar').files[0]]].filter(x=>x[1]);
  if(!chosen.length){status.textContent='पहले कम-से-कम एक फोटो चुनें।';return;}
  button.disabled=true;const uploaded={};
  try{
@@ -73,7 +73,7 @@ document.getElementById('uploadDocs').onclick=async()=>{
   const old=(await getDoc(doc(db,'users',currentUser.uid))).data()?.deliveryDocuments||{};
   await updateDoc(doc(db,'users',currentUser.uid),{deliveryDocuments:{...old,...uploaded},updatedAt:serverTimestamp()});
   status.textContent='चुने हुए दस्तावेज़ निजी Drive में सेव हो गए।';
-  ['docRc','docDl','docSelfie'].forEach(id=>document.getElementById(id).value='');
+  ['docRc','docDl','docSelfie','docAadhaar'].forEach(id=>document.getElementById(id).value='');
  }catch(e){status.textContent='अपलोड पूरा नहीं हुआ: '+(e.message||e.code||'कृपया फिर कोशिश करें।');}
  finally{button.disabled=false;}
 };
