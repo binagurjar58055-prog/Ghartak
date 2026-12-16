@@ -8,10 +8,11 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
       // A user may create only their own basic customer profile.
-      allow create: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['uid','phoneNumber','role','createdAt','displayName','address','deliveryLatitude','deliveryLongitude','updatedAt'])
-        && request.resource.data.uid == uid
-        && request.resource.data.role == 'customer';
+      allow create: if isAdmin()
+        || (isOwner(uid)
+          && request.resource.data.keys().hasOnly(['uid','phoneNumber','role','createdAt','displayName','address','deliveryLatitude','deliveryLongitude','updatedAt'])
+          && request.resource.data.uid == uid
+          && request.resource.data.role == 'customer');
       // Users can update their own contact and delivery profile fields, but not their role.
       allow update: if isAdmin()
         || (isOwner(uid)
@@ -23,6 +24,15 @@ service cloud.firestore {
     match /shopkeeperApplications/{uid} {
       allow create: if isOwner(uid)
         && request.resource.data.keys().hasOnly(['uid','email','phoneNumber','shopName','ownerName','createdAt','status'])
+        && request.resource.data.uid == uid
+        && request.resource.data.status == 'pending';
+      allow read: if isOwner(uid) || isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    match /deliveryApplications/{uid} {
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['uid','email','name','status','createdAt'])
         && request.resource.data.uid == uid
         && request.resource.data.status == 'pending';
       allow read: if isOwner(uid) || isAdmin();
@@ -68,7 +78,31 @@ service cloud.firestore {
         || (signedIn() && resource.data.shopkeeperUid == request.auth.uid);
       allow create: if signedIn()
         && request.resource.data.customerUid == request.auth.uid;
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.deliveryUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
+          && request.resource.data.status in ['preparing','out_for_delivery','delivered']);
+      allow delete: if isAdmin();
+      match /tracking/{trackingId} {
+        function parentOrder() {
+          return get(/databases/$(database)/documents/orders/$(orderId)).data;
+        }
+        allow read: if isAdmin()
+          || (signedIn() && parentOrder().customerUid == request.auth.uid)
+          || (signedIn() && parentOrder().deliveryUid == request.auth.uid);
+        allow create, update: if signedIn()
+          && parentOrder().deliveryUid == request.auth.uid
+          && trackingId == 'current'
+          && request.resource.data.keys().hasOnly(['latitude','longitude','accuracy','updatedAt'])
+          && request.resource.data.latitude is number
+          && request.resource.data.latitude >= -90
+          && request.resource.data.latitude <= 90
+          && request.resource.data.longitude is number
+          && request.resource.data.longitude >= -180
+          && request.resource.data.longitude <= 180;
+        allow delete: if isAdmin();
+      }
     }
 
     match /{document=**} {
