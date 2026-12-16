@@ -117,6 +117,17 @@ h2{font-size:19px;margin:13px 0 9px}
 .navbtn b{font-size:23px}
 }
 
+
+.profile-overlay{display:none;position:fixed;inset:0;background:#0007;z-index:20;align-items:center;justify-content:center;padding:16px}
+.profile-card{width:min(460px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:20px;padding:20px;box-shadow:0 12px 40px #0003}
+.profile-card h2{margin:0 0 6px}.profile-card .muted{margin-bottom:14px}
+.profile-card label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}
+.profile-card input,.profile-card textarea{width:100%;padding:12px;border:1px solid #d8e2d9;border-radius:10px;font:inherit}
+.profile-card textarea{min-height:76px;resize:vertical}
+.profile-actions{display:flex;gap:9px;margin-top:16px}
+.profile-actions button{flex:1;padding:12px;border:0;border-radius:10px;font-weight:800}
+.profile-save{background:var(--green);color:#fff}.profile-close{background:#edf1ed;color:#26352a}
+.profile-status{font-size:13px;margin-top:10px;color:#a13b22;overflow-wrap:anywhere}
 </style>
 </head>
 
@@ -172,6 +183,18 @@ h2{font-size:19px;margin:13px 0 9px}
 <button class="navbtn" id="profileNav" onclick="showProfile()"><b>👤</b>प्रोफ़ाइल</button>
 </nav>
 
+
+<div class="profile-overlay" id="profileOverlay" onclick="if(event.target===this)closeProfile()">
+ <section class="profile-card" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+  <h2 id="profileTitle">👤 मेरी प्रोफ़ाइल</h2>
+  <p class="muted" id="profileEmail">आपकी जानकारी</p>
+  <label for="profileName">पूरा नाम</label><input id="profileName" maxlength="80" placeholder="अपना नाम लिखें">
+  <label for="profilePhone">मोबाइल नंबर</label><input id="profilePhone" type="tel" inputmode="numeric" maxlength="15" placeholder="मोबाइल नंबर">
+  <label for="profileAddress">घर का पता</label><textarea id="profileAddress" maxlength="300" placeholder="मकान नंबर, गली, गाँव/शहर"></textarea>
+  <div class="profile-actions"><button class="profile-close" onclick="closeProfile()">बंद करें</button><button class="profile-save" id="saveProfile" onclick="saveCustomerProfile()">सेव करें</button></div>
+  <div class="profile-status" id="profileStatus" role="status"></div>
+ </section>
+</div>
 <div class="overlay" id="overlay" onclick="if(event.target===this)closeCart()">
 <div class="drawer">
 <div class="drawerhead">
@@ -310,9 +333,12 @@ setNav('catNav');
 }
 
 function showProfile(){
-alert('GharTak प्रोफाइल सुविधा जल्द जोड़ी जाएगी।');
 setNav('profileNav');
+if(window.openCustomerProfile) window.openCustomerProfile();
+else alert('प्रोफ़ाइल खुल नहीं पाई। पेज दोबारा खोलें।');
 }
+function closeProfile(){document.getElementById('profileOverlay').style.display='none';}
+window.closeProfile=closeProfile;
 
 function setNav(id){
 ['homeNav','catNav','cartNav','profileNav'].forEach(x=>
@@ -350,6 +376,50 @@ updateCount();
 }
 
 render();
+</script>
+
+<script type="module">
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
+let profileAuth=null,profileDb=null;
+if(firebaseConfigured){
+ const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
+ profileAuth=getAuth(app);profileDb=getFirestore(app);
+}
+window.openCustomerProfile=async()=>{
+ const status=document.getElementById('profileStatus');
+ status.textContent='';
+ if(!profileAuth||!profileAuth.currentUser){window.location.href='login.html';return;}
+ const user=profileAuth.currentUser;
+ document.getElementById('profileEmail').textContent=user.email||'';
+ document.getElementById('profileOverlay').style.display='flex';
+ try{
+  const snap=await getDoc(doc(profileDb,'users',user.uid));
+  const data=snap.exists()?snap.data():{};
+  document.getElementById('profileName').value=data.displayName||user.displayName||'';
+  document.getElementById('profilePhone').value=data.phoneNumber||'';
+  document.getElementById('profileAddress').value=data.address||'';
+ }catch(error){status.textContent='जानकारी नहीं खुली: '+(error.code||error.message);}
+};
+window.saveCustomerProfile=async()=>{
+ const user=profileAuth?.currentUser;
+ const status=document.getElementById('profileStatus');
+ const button=document.getElementById('saveProfile');
+ if(!user){status.textContent='कृपया दोबारा Login करें।';return;}
+ const displayName=document.getElementById('profileName').value.trim();
+ const phoneNumber=document.getElementById('profilePhone').value.trim();
+ const address=document.getElementById('profileAddress').value.trim();
+ if(!displayName){status.textContent='कृपया अपना नाम लिखें।';return;}
+ if(phoneNumber&&!/^[0-9+() -]{7,15}$/.test(phoneNumber)){status.textContent='मोबाइल नंबर सही लिखें।';return;}
+ button.disabled=true;status.textContent='सेव हो रहा है…';
+ try{
+  await setDoc(doc(profileDb,'users',user.uid),{uid:user.uid,role:'customer',displayName,phoneNumber,address,updatedAt:serverTimestamp()},{merge:true});
+  status.textContent='आपकी प्रोफ़ाइल सेव हो गई।';
+ }catch(error){status.textContent='सेव नहीं हुआ: '+(error.code||error.message);}
+ finally{button.disabled=false;}
+};
 </script>
 <script>
 if ("serviceWorker" in navigator) {
