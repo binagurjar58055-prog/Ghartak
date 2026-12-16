@@ -99,8 +99,9 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
  </div>
 </section>
 
-<header class="top"><div class="brand"><div class="brandmark">🏪</div><div><strong>GharTak</strong><small>दुकानदार पैनल</small></div></div><button class="bell" aria-label="सूचनाएँ">🔔</button></header>
-<section style="background:#fff;border-radius:14px;padding:13px;margin:0 0 14px">
+<header class="top"><div class="brand"><div class="brandmark">🏪</div><div><strong>GharTak</strong><small>दुकानदार पैनल</small></div></div><button class="bell" id="menuToggle" aria-label="मेन्यू">☰</button></header>
+<section id="mainMenu" style="display:none;background:#fff;border:1px solid #e4ece2;border-radius:13px;padding:8px;margin:-8px 0 14px"><button id="openStoreProfile" style="width:100%;text-align:left;border:0;background:#f4f8f2;padding:13px;border-radius:9px;font-weight:800;color:#075f30">🏪 Store Profile — दुकान और दुकानदार की जानकारी</button></section>
+<section id="shopProfileSection" style="background:#fff;border-radius:14px;padding:13px;margin:0 0 14px">
  <strong>🏪 दुकान की जानकारी</strong>
  <p style="font-size:12px;color:#687568;margin:5px 0 10px">ग्राहकों को आपकी दुकान दिखाने के लिए नाम, पता और लोकेशन भरें।</p>
  <label for="shopDisplayName" style="display:block;font-size:12px;font-weight:700;margin:7px 0 3px">दुकान का नाम <span style="color:#c62828">*</span></label><input id="shopDisplayName" required aria-required="true" placeholder="दुकान का नाम भरें" style="width:100%;padding:11px;border:1px solid #dce6d9;border-radius:9px;margin:4px 0">
@@ -114,6 +115,7 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
  <small id="shopProfileStatus" style="display:block;color:#687568;margin-top:7px"></small>
 </section>
 
+<section id="storeProfileView" style="display:none;background:#fff;border-radius:14px;padding:15px;margin:0 0 14px"><div style="display:flex;justify-content:space-between;align-items:center"><strong>🏪 Store Profile</strong><button id="closeStoreProfile" type="button" style="border:0;background:#eef5ec;border-radius:8px;padding:7px 10px">बंद करें ✕</button></div><h3 style="margin:14px 0 8px">दुकान की जानकारी</h3><p id="profileShopName" style="margin:6px 0;font-weight:700"></p><p id="profileShopAddress" style="margin:6px 0;font-size:13px;color:#526052"></p><p id="profileShopLocation" style="margin:6px 0;font-size:13px"></p><hr style="border:0;border-top:1px solid #e8eee6;margin:14px 0"><h3 style="margin:0 0 8px">दुकानदार की डिटेल</h3><p id="profileOwnerName" style="margin:6px 0;font-size:13px"></p><p id="profileOwnerPhone" style="margin:6px 0;font-size:13px"></p><p id="profileOwnerEmail" style="margin:6px 0;font-size:13px"></p><button id="editStoreProfile" type="button" style="margin-top:12px;width:100%;padding:11px;border:0;border-radius:9px;background:#087f3d;color:white;font-weight:800">जानकारी बदलें</button></section>
 <section class="hero"><small>नमस्ते दुकानदार 👋</small><h1>आपकी दुकान</h1><p>आज का कारोबार और ऑर्डर यहाँ देखें</p></section>
 <section class="stats">
  <article class="stat"><span class="ico">📦</span><b id="productCount">24</b><small>कुल सामान</small></article>
@@ -236,11 +238,19 @@ function renderOrders(){
 async function loadShopProfile(){
  const status=document.getElementById('shopProfileStatus');
  try{
-  const [shopSnap,appSnap]=await Promise.all([getDoc(doc(db,'shops',currentUser.uid)),getDoc(doc(db,'shopkeeperApplications',currentUser.uid))]);
-  const data=shopSnap.exists()?shopSnap.data():{},application=appSnap.exists()?appSnap.data():{};
+  const [shopSnap,appSnap,userSnap]=await Promise.all([getDoc(doc(db,'shops',currentUser.uid)),getDoc(doc(db,'shopkeeperApplications',currentUser.uid)),getDoc(doc(db,'users',currentUser.uid))]);
+  const data=shopSnap.exists()?shopSnap.data():{},application=appSnap.exists()?appSnap.data():{},userData=userSnap.exists()?userSnap.data():{};
+  const complete=shopSnap.exists()&&data.status==='active'&&data.shopName&&data.address&&typeof data.latitude==='number'&&typeof data.longitude==='number';
+  document.getElementById('shopProfileSection').style.display=complete?'none':'block';
   document.getElementById('shopDisplayName').value=data.shopName||application.shopName||'';
   document.getElementById('shopDisplayAddress').value=data.address||'';
   if(typeof data.latitude==='number'&&typeof data.longitude==='number'){shopPoint={latitude:data.latitude,longitude:data.longitude};showShopLocation();}
+  document.getElementById('profileShopName').textContent='दुकान: '+(data.shopName||'जानकारी उपलब्ध नहीं');
+  document.getElementById('profileShopAddress').textContent='पता: '+(data.address||'जानकारी उपलब्ध नहीं');
+  const loc=document.getElementById('profileShopLocation');loc.textContent='';if(complete){const a=document.createElement('a');a.href='https://www.google.com/maps?q='+data.latitude+','+data.longitude;a.target='_blank';a.rel='noopener';a.textContent='📍 नक्शे पर दुकान की लोकेशन देखें';loc.append(a);}else loc.textContent='लोकेशन उपलब्ध नहीं';
+  document.getElementById('profileOwnerName').textContent='नाम: '+(userData.name||userData.fullName||application.ownerName||application.name||'जानकारी उपलब्ध नहीं');
+  document.getElementById('profileOwnerPhone').textContent='मोबाइल: '+(userData.phone||userData.mobile||application.phone||application.mobile||'जानकारी उपलब्ध नहीं');
+  document.getElementById('profileOwnerEmail').textContent='ईमेल: '+(userData.email||application.email||currentUser.email||'जानकारी उपलब्ध नहीं');
   status.textContent='दुकान की जानकारी जाँच लें और सेव करें।';
  }catch(e){status.textContent='जानकारी नहीं खुली: '+(e.code||e.message);}
 }
@@ -278,7 +288,12 @@ function jump(id){document.getElementById(id).scrollIntoView({behavior:'smooth',
 document.getElementById('viewOrders').onclick=()=>jump('ordersTitle');
 document.getElementById('navOrders').onclick=()=>jump('ordersTitle');
 document.getElementById('navProducts').onclick=()=>jump('products');
-document.getElementById('navProfile').onclick=()=>showMessage('प्रोफाइल सुविधा अगले अपडेट में जोड़ी जाएगी।');
+function openStoreProfile(){document.getElementById('mainMenu').style.display='none';document.getElementById('storeProfileView').style.display='block';document.getElementById('storeProfileView').scrollIntoView({behavior:'smooth',block:'start'});}
+document.getElementById('menuToggle').onclick=()=>{const menu=document.getElementById('mainMenu');menu.style.display=menu.style.display==='none'?'block':'none';};
+document.getElementById('openStoreProfile').onclick=openStoreProfile;
+document.getElementById('closeStoreProfile').onclick=()=>document.getElementById('storeProfileView').style.display='none';
+document.getElementById('editStoreProfile').onclick=()=>{document.getElementById('storeProfileView').style.display='none';document.getElementById('shopProfileSection').style.display='block';document.getElementById('shopProfileSection').scrollIntoView({behavior:'smooth',block:'start'});};
+document.getElementById('navProfile').onclick=openStoreProfile;
 
 if(!firebaseConfigured){showMessage('Firebase Web App कॉन्फ़िगरेशन उपलब्ध नहीं है।');}
 else{
