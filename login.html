@@ -75,7 +75,7 @@ label{display:block;font-size:13px;font-weight:bold;margin:16px 0 7px}
 </main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 
@@ -135,7 +135,7 @@ continueBtn.addEventListener('click',async()=>{
   if(createMode){
    credential=await createUserWithEmailAndPassword(auth,email,password);
    await sendEmailVerification(credential.user);
-   await auth.signOut();
+   await signOut(auth);
    message('आपका अकाउंट बन गया है। ईमेल पर Verify लिंक भेजा है। Inbox/Spam में लिंक खोलकर ईमेल सत्यापित करें, फिर इसी भूमिका से Login करें। डिलीवरी/दुकानदार आवेदन की जानकारी दोबारा भरनी होगी।');
    return;
   }
@@ -143,14 +143,14 @@ continueBtn.addEventListener('click',async()=>{
   const user=credential.user;
   if(!user.emailVerified){
    await sendEmailVerification(user);
-   await auth.signOut();
+   await signOut(auth);
    message('पहले अपना ईमेल सत्यापित करें। Verify लिंक Inbox/Spam में देखें; लिंक खोलने के बाद फिर Login करें।');
    return;
   }
   const token=await user.getIdTokenResult(true);
   const isGharTakOwner = user.email?.toLowerCase()==='binagurjar58055@gmail.com' && token.claims.email_verified===true;
   if(selectedRole==='admin'){
-   if(token.claims.admin!==true && !isGharTakOwner){await auth.signOut();message('इस अकाउंट को Admin की अनुमति नहीं मिली है।');return;}
+   if(token.claims.admin!==true && !isGharTakOwner){await signOut(auth);message('इस अकाउंट को Admin की अनुमति नहीं मिली है।');return;}
    window.location.href='admin.html';return;
   }
   if(selectedRole==='delivery'){
