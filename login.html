@@ -92,8 +92,8 @@ function updateMode(){
  document.getElementById('modeText').innerHTML=createMode?'पहले से अकाउंट है? <button id="toggleMode" type="button">Login करें</button>':'नया अकाउंट है? <button id="toggleMode" type="button">अकाउंट बनाएँ</button>';
  document.getElementById('toggleMode').addEventListener('click',()=>{createMode=!createMode;updateMode();clearMessage();});
  document.getElementById('reset').hidden=createMode||selectedRole==='admin';
- document.getElementById('shopField').hidden=!(createMode&&selectedRole==='shopkeeper');
-  document.getElementById('deliveryFields').hidden=!(createMode&&selectedRole==='delivery');
+ document.getElementById('shopField').hidden=selectedRole!=='shopkeeper';
+  document.getElementById('deliveryFields').hidden=selectedRole!=='delivery';
  document.getElementById('password').autocomplete=createMode?'new-password':'current-password';
 }
 roleButtons.forEach(button=>button.addEventListener('click',()=>{
@@ -132,13 +132,19 @@ continueBtn.addEventListener('click',async()=>{
  continueBtn.disabled=true;
  try{
   let credential;
-  if(createMode) credential=await createUserWithEmailAndPassword(auth,email,password);
-  else credential=await signInWithEmailAndPassword(auth,email,password);
+  if(createMode){
+   credential=await createUserWithEmailAndPassword(auth,email,password);
+   await sendEmailVerification(credential.user);
+   await auth.signOut();
+   message('आपका अकाउंट बन गया है। ईमेल पर Verify लिंक भेजा है। Inbox/Spam में लिंक खोलकर ईमेल सत्यापित करें, फिर इसी भूमिका से Login करें। डिलीवरी/दुकानदार आवेदन की जानकारी दोबारा भरनी होगी।');
+   return;
+  }
+  credential=await signInWithEmailAndPassword(auth,email,password);
   const user=credential.user;
-  if(selectedRole==='admin' && !user.emailVerified){
+  if(!user.emailVerified){
    await sendEmailVerification(user);
    await auth.signOut();
-   message('आपका ईमेल अभी Verify नहीं है। Firebase ने अभी आपके Gmail पर Verify Email लिंक भेजा है। Inbox और Spam फ़ोल्डर देखें; लिंक पर क्लिक करके फिर Admin Login करें।');
+   message('पहले अपना ईमेल सत्यापित करें। Verify लिंक Inbox/Spam में देखें; लिंक खोलने के बाद फिर Login करें।');
    return;
   }
   const token=await user.getIdTokenResult(true);
@@ -151,34 +157,38 @@ continueBtn.addEventListener('click',async()=>{
    if(isGharTakOwner){window.location.href='delivery.html';return;}
    const deliveryProfile=await getDoc(doc(db,'users',user.uid));
    if(deliveryProfile.exists()&&deliveryProfile.data().role==='delivery'){window.location.href='delivery.html';return;}
-   if(!createMode){
-    const application=await getDoc(doc(db,'deliveryApplications',user.uid));
-    message(application.exists()?'आपका डिलीवरी पार्टनर आवेदन '+(application.data().status==='pending'?'Admin की मंज़ूरी का इंतज़ार कर रहा है।':'का स्टेटस: '+application.data().status):'इस अकाउंट से डिलीवरी आवेदन नहीं मिला। नया अकाउंट बनाकर आवेदन करें।');
+   const applicationRef=doc(db,'deliveryApplications',user.uid);
+   const application=await getDoc(applicationRef);
+   if(application.exists()){
+    const status=application.data().status;
+    message(status==='pending'?'आपका डिलीवरी आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'आपके आवेदन का स्टेटस: '+status);
     return;
    }
-   await setDoc(doc(db,'deliveryApplications',user.uid),{uid:user.uid,email:user.email,name:partnerName,phoneNumber:partnerPhone,address:partnerAddress,vehicleDetails:partnerVehicle,status:'pending',createdAt:serverTimestamp()});
-   message('डिलीवरी पार्टनर आवेदन भेज दिया गया है। Admin की मंज़ूरी के बाद अलग पैनल खुलेगा।');
+   if(!partnerName||!/^\+?[0-9 ()-]{10,15}$/.test(partnerPhone)||!partnerAddress||!partnerVehicle){
+    message('ईमेल सत्यापित हो गया। अब डिलीवरी आवेदन पूरा करने के लिए नाम, सही मोबाइल नंबर, पता और वाहन का प्रकार/नंबर भरें।');
+    return;
+   }
+   await setDoc(applicationRef,{uid:user.uid,email:user.email,name:partnerName,phoneNumber:partnerPhone,address:partnerAddress,vehicleDetails:partnerVehicle,status:'pending',createdAt:serverTimestamp()});
+   message('डिलीवरी आवेदन भेज दिया गया है। Admin की मंज़ूरी के बाद डिलीवरी पैनल खुलेगा।');
    return;
   }
   if(selectedRole==='shopkeeper'){
    if(isGharTakOwner || token.claims.shopkeeper===true){window.location.href='shopkeeper.html';return;}
-   if(!createMode){
-    const application=await getDoc(doc(db,'shopkeeperApplications',user.uid));
-    if(application.exists()){
-     const status=application.data().status;
-     message(status==='pending'?'आपका दुकानदार आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'आपके आवेदन का स्टेटस: '+status);
-    }else message('इस अकाउंट से दुकानदार आवेदन नहीं मिला। नया अकाउंट बनाकर आवेदन करें।');
+   const applicationRef=doc(db,'shopkeeperApplications',user.uid);
+   const application=await getDoc(applicationRef);
+   if(application.exists()){
+    const status=application.data().status;
+    message(status==='pending'?'आपका दुकानदार आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'आपके आवेदन का स्टेटस: '+status);
     return;
    }
-   await setDoc(doc(db,'shopkeeperApplications',user.uid),{
-    uid:user.uid,email:user.email,shopName,ownerName:'',status:'pending',createdAt:serverTimestamp()
-   });
+   if(!shopName){message('ईमेल सत्यापित हो गया। अब आवेदन के लिए दुकान का नाम भरें।');return;}
+   await setDoc(applicationRef,{uid:user.uid,email:user.email,shopName,ownerName:'',status:'pending',createdAt:serverTimestamp()});
    message('दुकानदार आवेदन भेज दिया गया है। Admin की मंज़ूरी के बाद दुकानदार पैनल खुलेगा।');
    return;
   }
   const profileRef=doc(db,'users',user.uid);
   const profile=await getDoc(profileRef);
-  if(!profile.exists()) await setDoc(profileRef,{uid:user.uid,role:'customer',createdAt:serverTimestamp()});
+  if(!profile.exists()) await setDoc(profileRef,{uid:user.uid,role:'customer',emailVerified:true,createdAt:serverTimestamp()});
   window.location.href='index.html';
  }catch(error){
   const messages={
