@@ -508,6 +508,7 @@ window.openCustomerProfile=async()=>{
   const snap=await getDoc(doc(profileDb,'users',user.uid));
   const data=snap.exists()?snap.data():{};
   document.getElementById('profileName').value=data.displayName||user.displayName||'';
+  document.getElementById('saveProfile').textContent=snap.exists()?'अपडेट करें':'सेव करें';
   document.getElementById('profilePhone').value=data.phoneNumber||'';
   document.getElementById('profileAddress').value=data.address||'';
  }catch(error){status.textContent='जानकारी नहीं खुली: '+(error.code||error.message);}
@@ -600,7 +601,7 @@ window.saveCustomerProfile=async()=>{
  try{
   const locationData=window.selectedDeliveryCoordinates?{deliveryLatitude:window.selectedDeliveryCoordinates.latitude,deliveryLongitude:window.selectedDeliveryCoordinates.longitude}:{};
   await setDoc(doc(profileDb,'users',user.uid),{uid:user.uid,role:'customer',displayName,phoneNumber,address,...locationData,updatedAt:serverTimestamp()},{merge:true});
-  status.textContent='आपकी प्रोफ़ाइल सेव हो गई।';
+  status.textContent=snap.exists()?'आपकी प्रोफ़ाइल अपडेट हो गई।':'आपकी प्रोफ़ाइल सेव हो गई।';
  }catch(error){status.textContent='सेव नहीं हुआ: '+(error.code||error.message);}
  finally{button.disabled=false;}
 };
