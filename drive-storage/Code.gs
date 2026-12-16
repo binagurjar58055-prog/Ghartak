@@ -36,7 +36,12 @@ function saveVerifiedUpload_(p) {
   const user = verifyFirebaseUser_(token);
   const profile = readOwnProfile_(token, user.localId);
   const role = profile && profile.fields && profile.fields.role && profile.fields.role.stringValue;
-  if (role !== 'delivery' && role !== 'admin') throw new Error('केवल मंजूर डिलीवरी पार्टनर फोटो अपलोड कर सकते हैं।');
+  const isVerifiedOwner =
+    String(user.email || '').toLowerCase() === 'binagurjar58055@gmail.com' &&
+    user.emailVerified === true;
+  if (!isVerifiedOwner && role !== 'delivery' && role !== 'admin') {
+    throw new Error('केवल मंजूर डिलीवरी पार्टनर फोटो अपलोड कर सकते हैं।');
+  }
 
   const bytes = Utilities.base64Decode(base64);
   if (!bytes.length || bytes.length > CONFIG.MAX_FILE_BYTES) throw new Error('फोटो 6 MB से छोटी होनी चाहिए।');
