@@ -208,11 +208,9 @@ h2{font-size:19px;margin:13px 0 9px}
 </div>
 <div id="cart"></div>
 <div class="total">कुल ₹<span id="total">0</span></div>
-<p>
-<label><input type="radio" name="pay" checked> Cash on Delivery</label><br><br>
-<label><input type="radio" name="pay"> Online Payment</label>
-</p>
-<button class="checkout" onclick="alert('डेमो: ऑर्डर सर्वर अभी कनेक्ट नहीं है')">ऑर्डर करें</button>
+<p><label><input type="radio" name="pay" value="cod" checked> Cash on Delivery (डिलीवरी पर भुगतान)</label></p>
+<div id="orderStatus" class="profile-status" role="status" aria-live="polite"></div>
+<button class="checkout" id="placeOrderButton" onclick="placeOrder()">ऑर्डर करें</button>
 </div>
 </div>
 
@@ -386,7 +384,7 @@ render();
 <script type="module">
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 let profileAuth=null,profileDb=null;
 if(firebaseConfigured){
@@ -451,6 +449,41 @@ window.confirmMapLocation=async()=>{
  status.textContent='चुनी हुई जगह का पता ला रहे हैं…';
  try{const lat=selectedDeliveryPoint.lat,lng=selectedDeliveryPoint.lng;const response=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lng)+'&accept-language=hi');if(!response.ok)throw new Error('पता नहीं मिला');const result=await response.json();const address=result.display_name||('अक्षांश: '+lat.toFixed(6)+', देशांतर: '+lng.toFixed(6));document.getElementById('profileAddress').value=address;window.selectedDeliveryCoordinates={latitude:lat,longitude:lng};document.getElementById('locationStatus').textContent='मैप पर डिलीवरी की जगह चुन ली गई। अब प्रोफ़ाइल सेव करें।';window.closeMapPicker();}
  catch(error){status.textContent='इस जगह का पता नहीं मिला। थोड़ा पास में पिन रखें और फिर कोशिश करें।';}
+};
+window.placeOrder=async()=>{
+ const status=document.getElementById('orderStatus');
+ const button=document.getElementById('placeOrderButton');
+ const keys=Object.keys(cart);
+ if(!keys.length){status.textContent='आपका कार्ट खाली है। पहले सामान जोड़ें।';return;}
+ if(!profileAuth||!profileDb){status.textContent='सर्वर कनेक्ट नहीं है। कृपया बाद में कोशिश करें।';return;}
+ const user=profileAuth.currentUser||await Promise.race([authReady,new Promise(resolve=>setTimeout(()=>resolve(profileAuth.currentUser),8000))]);
+ if(!user){status.textContent='ऑर्डर करने के लिए पहले लॉगिन करें।';setTimeout(()=>{window.location.href='login.html';},900);return;}
+ button.disabled=true;status.textContent='आपकी जानकारी जाँच रहे हैं…';
+ try{
+  const profileSnap=await getDoc(doc(profileDb,'users',user.uid));
+  const customer=profileSnap.exists()?profileSnap.data():{};
+  const name=(customer.displayName||user.displayName||'').trim();
+  const phone=(customer.phoneNumber||'').trim();
+  const address=(customer.address||'').trim();
+  if(!name||!phone||!address){
+   status.textContent='ऑर्डर से पहले प्रोफ़ाइल में नाम, मोबाइल नंबर और डिलीवरी पता भरकर सेव करें।';
+   button.disabled=false;
+   setTimeout(()=>{closeCart();window.openCustomerProfile();},900);
+   return;
+  }
+  const items=keys.map(k=>({productName:p[Number(k)][0],unit:p[Number(k)][3],unitPrice:p[Number(k)][2],quantity:cart[k],lineTotal:p[Number(k)][2]*cart[k]}));
+  const total=items.reduce((sum,item)=>sum+item.lineTotal,0);
+  const orderData={customerUid:user.uid,customerName:name,customerPhone:phone,deliveryAddress:address,items,total,paymentMethod:'cash_on_delivery',status:'placed',createdAt:serverTimestamp()};
+  if(typeof customer.deliveryLatitude==='number'&&typeof customer.deliveryLongitude==='number'){
+   orderData.deliveryLatitude=customer.deliveryLatitude;orderData.deliveryLongitude=customer.deliveryLongitude;
+  }
+  const saved=await addDoc(collection(profileDb,'orders'),orderData);
+  cart={};render();updateCount();status.textContent='ऑर्डर सफलतापूर्वक दर्ज हो गया! ऑर्डर नंबर: '+saved.id;
+  button.textContent='ऑर्डर हो गया';button.disabled=true;
+ }catch(error){
+  status.textContent='ऑर्डर सेव नहीं हुआ: '+(error.code||error.message);
+  button.disabled=false;
+ }
 };
 window.saveCustomerProfile=async()=>{
  const user=profileAuth?.currentUser;
