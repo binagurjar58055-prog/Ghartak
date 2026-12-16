@@ -120,6 +120,7 @@ h2{font-size:19px;margin:13px 0 9px}
 }
 
 
+.orders-overlay{display:none;position:fixed;inset:0;background:#0007;z-index:18;align-items:center;justify-content:center;padding:12px}.orders-card{width:min(620px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:18px;padding:16px}.orders-list{display:grid;gap:10px}.order-card{border:1px solid #e3e9e3;border-radius:12px;padding:12px}.order-card h3{margin:0 0 6px;font-size:15px}.order-meta{font-size:12px;color:#657168;margin:4px 0}.order-items{font-size:13px;line-height:1.55;margin:8px 0}.order-total{font-weight:900;color:#075f30}
 .profile-overlay{display:none;position:fixed;inset:0;background:#0007;z-index:20;align-items:center;justify-content:center;padding:16px}
 .profile-card{position:relative;width:min(460px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:20px;padding:20px;box-shadow:0 12px 40px #0003}.profile-card .profile-top-close{position:absolute;top:10px;right:10px;width:36px;height:36px;border:0;border-radius:50%;background:#edf1ed;color:#26352a;font-size:25px;line-height:1;cursor:pointer}
 .profile-card h2{margin:0 0 6px}.profile-card .muted{margin-bottom:14px}
@@ -183,10 +184,12 @@ h2{font-size:19px;margin:13px 0 9px}
 <button class="navbtn active" id="homeNav" onclick="showAll()"><b>⌂</b>होम</button>
 <button class="navbtn" id="catNav" onclick="goCategories()"><b>▦</b>श्रेणियाँ</button>
 <button class="navbtn" id="cartNav" onclick="openCart()"><b>🛒</b>कार्ट</button>
+<button class="navbtn" id="ordersNav" onclick="showMyOrders()"><b>📦</b>ऑर्डर</button>
 <button class="navbtn" id="profileNav" onclick="showProfile()"><b>👤</b>प्रोफ़ाइल</button>
 </nav>
 
 
+<div class="orders-overlay" id="ordersOverlay" onclick="if(event.target===this)closeMyOrders()"><section class="orders-card"><div class="drawerhead"><h2>📦 मेरे ऑर्डर</h2><button type="button" onclick="closeMyOrders()">✕ बंद करें</button></div><div id="ordersStatus" class="profile-status" role="status" aria-live="polite">ऑर्डर लोड हो रहे हैं…</div><div id="ordersList" class="orders-list"></div></section></div>
 <div class="profile-overlay" id="profileOverlay" onclick="if(event.target===this)closeProfile()">
  <section class="profile-card" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
   <button type="button" class="profile-top-close" onclick="closeProfile()" aria-label="प्रोफ़ाइल बंद करें">×</button><h2 id="profileTitle">👤 मेरी प्रोफ़ाइल</h2>
@@ -344,7 +347,7 @@ function closeProfile(){document.getElementById('profileOverlay').style.display=
 window.closeProfile=closeProfile;
 
 function setNav(id){
-['homeNav','catNav','cartNav','profileNav'].forEach(x=>
+['homeNav','catNav','cartNav','ordersNav','profileNav'].forEach(x=>
 document.getElementById(x).classList.toggle('active',x===id));
 }
 
@@ -384,7 +387,7 @@ render();
 <script type="module">
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, getDocs, query, where, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 let profileAuth=null,profileDb=null;
 if(firebaseConfigured){
@@ -397,6 +400,27 @@ if(profileAuth){
   const unsubscribe=onAuthStateChanged(profileAuth,user=>{unsubscribe();resolve(user);},()=>resolve(null));
  });
 }
+window.closeMyOrders=()=>{document.getElementById('ordersOverlay').style.display='none';};
+window.showMyOrders=async()=>{
+ setNav('ordersNav');
+ const overlay=document.getElementById('ordersOverlay'),status=document.getElementById('ordersStatus'),list=document.getElementById('ordersList');
+ overlay.style.display='flex';status.textContent='आपके ऑर्डर लोड हो रहे हैं…';list.innerHTML='';
+ const user=profileAuth?.currentUser||await Promise.race([authReady||Promise.resolve(null),new Promise(resolve=>setTimeout(()=>resolve(profileAuth?.currentUser||null),8000))]);
+ if(!user){status.textContent='अपने ऑर्डर देखने के लिए पहले लॉगिन करें।';return;}
+ try{
+  const snap=await getDocs(query(collection(profileDb,'orders'),where('customerUid','==',user.uid)));
+  if(snap.empty){status.textContent='अभी आपका कोई ऑर्डर नहीं है।';return;}
+  const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+  const statusText={placed:'ऑर्डर मिल गया',confirmed:'ऑर्डर स्वीकार हुआ',preparing:'तैयार हो रहा है',out_for_delivery:'डिलीवरी के लिए निकल गया',delivered:'डिलीवर हो गया',cancelled:'रद्द हो गया'};
+  list.innerHTML=orders.map(order=>{
+   const date=order.createdAt?.toDate?order.createdAt.toDate().toLocaleString('hi-IN'):'तारीख उपलब्ध नहीं';
+   const items=Array.isArray(order.items)?order.items.map(item=>escapeHtml(item.productName)+' × '+escapeHtml(item.quantity)).join('<br>'):'सामान की जानकारी उपलब्ध नहीं';
+   return '<article class="order-card"><h3>ऑर्डर नंबर: '+escapeHtml(order.orderNumber||'पुराना ऑर्डर')+'</h3><div class="order-meta">'+escapeHtml(date)+'</div><div class="order-meta">स्थिति: <b>'+escapeHtml(statusText[order.status]||order.status||'जानकारी उपलब्ध नहीं')+'</b></div><div class="order-items">'+items+'</div><div class="order-total">कुल रकम: ₹'+escapeHtml(order.total)+'</div><div class="order-meta">भुगतान: डिलीवरी पर नकद</div></article>';
+  }).join('');
+  status.textContent='आपके '+orders.length+' ऑर्डर मिले।';
+ }catch(error){status.textContent='ऑर्डर नहीं खुल पाए: '+(error.code||error.message);}
+};
 window.openCustomerProfile=async()=>{
  const status=document.getElementById('profileStatus');
  status.textContent='';
