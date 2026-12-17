@@ -62,12 +62,19 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
 .sf-rolebar{margin:10px 0 12px;padding:9px 10px;font-size:12px}
 @media(min-width:560px){.sf-top{grid-template-columns:1.2fr 1fr auto}.sf-brand{font-size:25px}.sf-brand small{font-size:10px}.sf-loc{font-size:10px}.sf-delivery{font-size:12px}.sf-cat{font-size:11px}.sf-cat img{max-width:76px}}
 
+
+/* Keep the whole panel covered until its first Firebase state/data load is complete. */
+body.app-loading>*:not(#appLoadingScreen){visibility:hidden!important}
+#appLoadingScreen{display:none}
+body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:99999;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#f3f7f0;color:#075f30;font:700 15px Arial,sans-serif}
+#appLoadingScreen .spinner{width:34px;height:34px;border:4px solid #d7e8d7;border-top-color:#087f3d;border-radius:50%;animation:ghartakSpin .8s linear infinite}
+@keyframes ghartakSpin{to{transform:rotate(360deg)}}
 </style>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#16803d">
 </head>
-<body>
+<body class="app-loading"><div id="appLoadingScreen" role="status" aria-live="polite"><span class="spinner"></span><span>GharTak खुल रहा है…</span></div>
 <main class="app">
 
 <section class="storefront" aria-label="GharTak home design">
@@ -183,6 +190,7 @@ const productList=document.getElementById('products'),orderList=document.getElem
 const notice=document.createElement('p');notice.setAttribute('role','status');notice.style.cssText='font-size:12px;color:#075f30;padding:8px 2px';
 productList.before(notice);
 let db=null,currentUser=null,products=[],orders=[],shopPoint=null;
+let initialShopFeeds=2;function markShopFeedReady(){if(--initialShopFeeds<=0)document.body.classList.remove('app-loading');}
 function showMessage(message){notice.textContent=message;}
 function showShopLocation(){
  const preview=document.getElementById('shopLocationPreview');
@@ -418,7 +426,7 @@ document.getElementById('closeStoreProfile').onclick=()=>document.getElementById
 document.getElementById('editStoreProfile').onclick=()=>{document.getElementById('storeProfileView').style.display='none';document.getElementById('shopProfileSection').style.display='block';document.getElementById('shopProfileSection').scrollIntoView({behavior:'smooth',block:'start'});};
 document.getElementById('navProfile').onclick=openStoreProfile;
 
-if(!firebaseConfigured){showMessage('Firebase Web App कॉन्फ़िगरेशन उपलब्ध नहीं है।');}
+if(!firebaseConfigured){showMessage('Firebase Web App कॉन्फ़िगरेशन उपलब्ध नहीं है।');document.body.classList.remove('app-loading');}
 else{
  const app=initializeApp(firebaseConfig);const auth=getAuth(app);db=getFirestore(app);
  onAuthStateChanged(auth,async user=>{
@@ -429,12 +437,12 @@ else{
    if(token.claims.shopkeeper!==true && !isGharTakOwner){alert('इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।');window.location.replace('login.html');return;}
    currentUser=user;showMessage('दुकान Firebase से कनेक्ट है।');await loadShopProfile();
    onSnapshot(query(collection(db,'shops',user.uid,'products'),orderBy('createdAt','desc')),snapshot=>{
-    products=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderProducts();
-   },error=>showMessage('सामान लोड नहीं हुआ: '+(error.code||error.message)));
+    products=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderProducts();markShopFeedReady();
+   },error=>{showMessage('सामान लोड नहीं हुआ: '+(error.code||error.message));markShopFeedReady();});
    onSnapshot(query(collection(db,'orders'),where('shopkeeperUid','==',user.uid),orderBy('createdAt','desc')),snapshot=>{
-    orders=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderOrders();
-   },error=>{orderList.textContent='ऑर्डर लोड नहीं हुए: '+(error.code||error.message);});
-  }catch(error){showMessage('अकाउंट जाँच नहीं हो सकी: '+(error.code||error.message));}
+    orders=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderOrders();markShopFeedReady();
+   },error=>{orderList.textContent='ऑर्डर लोड नहीं हुए: '+(error.code||error.message);markShopFeedReady();});
+  }catch(error){showMessage('अकाउंट जाँच नहीं हो सकी: '+(error.code||error.message));document.body.classList.remove('app-loading');}
  });
 }
 </script>
