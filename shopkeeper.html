@@ -263,7 +263,8 @@ const itemPhotoFiles={
  'अदरक':'ginger','शिमला मिर्च':'bell_pepper'
 };
 function itemPhotoUrl(name){
- if(name==='भिंडी')return 'https://www.md-store.de/cdn/shop/products/Fresh-Okra-MD-Store-507.jpg?v=1670077499&width=500';
+ if(name==='भिंडी')return 'https://www.md-store.de/cdn/shop/products/Fresh-Okra-MD-Store-507.jpg?v=1670077499';
+ if(name==='करेला')return 'https://organicmandya.com/cdn/shop/files/BitterGourd.jpg?v=1757077481&width=1200';
  if(name==='अंगूर')return 'https://images.unsplash.com/photo-1537640538966-79f369143f8f?w=240&auto=format&fit=crop&q=85';
  if(name==='अमरूद')return 'https://images.pexels.com/photos/5945791/pexels-photo-5945791.jpeg?auto=compress&dpr=1&h=750&w=1260';
  if(name==='तरबूज')return 'https://images6.alphacoders.com/736/thumb-1920-736960.jpg';
@@ -290,7 +291,7 @@ function renderShopCatalog(category){
   const specificPhoto=(category==='fruit'||category==='veg')?itemPhotoUrl(name):null;
   photo.src=specificPhoto||shopCategoryPhotos[category];
   photo.alt=name+' की फोटो';
-  photo.onerror=()=>{photo.onerror=null;if(category==='fruit'){photo.style.visibility='hidden';}else{photo.src=shopCategoryPhotos[category];}};
+  photo.onerror=()=>{const fallbacks={'भिंडी':['https://www.themealdb.com/images/ingredients/Okra.png'],'करेला':['https://dukaan.b-cdn.net/700x700/webp/media/ff59d343-0d1d-45d0-9d3e-fa01bdd8b7af.jpg']};const list=fallbacks[name]||[];const next=Number(photo.dataset.fallbackIndex||0);if(next<list.length){photo.dataset.fallbackIndex=String(next+1);photo.src=list[next];}else{photo.onerror=null;if(category==='fruit'){photo.style.visibility='hidden';}else{photo.src=shopCategoryPhotos[category];}}};
   photo.loading='eager';
   const words=document.createElement('div'),title=document.createElement('b'),sub=document.createElement('small');
   title.textContent=name;sub.textContent=portionUnit+(weighted||liquid?' से शुरू':'');words.append(title,sub);info.append(photo,words);
