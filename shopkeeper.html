@@ -266,7 +266,8 @@ function renderShopCatalog(category){
  document.getElementById('shopCatalogTitle').textContent=shopCategoryNames[category]+' के सभी सामान';
  holder.replaceChildren();
  (shopCategoryItems[category]||[]).forEach(([name,originalUnit],index)=>{
-  const key=category+'_'+index,row=document.createElement('div');row.className='shop-catalog-row';
+  const key=category+'_'+index,minQuantity=name==='केला'?3:1,row=document.createElement('div');row.className='shop-catalog-row';
+  if(!Number.isFinite(Number(catalogQuantities[key]))||Number(catalogQuantities[key])<minQuantity)catalogQuantities[key]=minQuantity;
   const weighted=/किलो|ग्राम/i.test(originalUnit),liquid=/ml|लीटर/i.test(originalUnit);
   const portionUnit=weighted?'100 ग्राम':liquid?'100 ml':originalUnit;
   const info=document.createElement('div');info.style.cssText='display:flex;align-items:center;gap:9px;min-width:0';
@@ -293,7 +294,7 @@ function renderShopCatalog(category){
   };
   price.addEventListener('input',updateTotal);
   price.addEventListener('change',updateTotal);
-  const update=delta=>{catalogQuantities[key]=Math.max(0,Math.min(999,getQuantity()+delta));count.textContent=String(getQuantity());updateTotal();};
+  const update=delta=>{catalogQuantities[key]=Math.max(minQuantity,Math.min(999,getQuantity()+delta));count.textContent=String(getQuantity());updateTotal();};
   minus.onclick=()=>update(-1);plus.onclick=()=>update(1);
   qtyWrap.append(minus,count,plus);
   const add=document.createElement('button');add.type='button';add.textContent='जोड़ें';
@@ -306,7 +307,7 @@ function renderShopCatalog(category){
     const unit=weighted?'100 ग्राम':liquid?'100 ml':originalUnit;
     await addDoc(collection(db,'shops',currentUser.uid,'products'),{name,category,price:rate,unit,stock,active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
     showMessage(name+' दुकान के सामान में जोड़ दिया गया।');
-    catalogQuantities[key]=1;count.textContent='1';price.value='';updateTotal();
+    catalogQuantities[key]=minQuantity;count.textContent=String(minQuantity);price.value='';updateTotal();
    }catch(error){showMessage('सामान नहीं जुड़ा: '+(error.code||error.message));}
    finally{add.disabled=false;}
   };
