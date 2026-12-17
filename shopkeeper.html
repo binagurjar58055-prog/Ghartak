@@ -314,11 +314,12 @@ function renderShopCatalog(category){
   const rateWrap=document.createElement('span');rateWrap.style.cssText='display:inline-flex;align-items:center;gap:0;position:relative';
   const dairyQuantitySelect=category==='dairy'?document.createElement('select'):null;
   if(dairyQuantitySelect){
-   dairyQuantitySelect.style.cssText='width:34px;min-width:34px;height:36px;padding:0 2px;border:1px solid #dce6d9;border-left:0;border-radius:0 7px 7px 0;background:white;color:#075f30;font-weight:800';
+   rateWrap.style.cssText+=';border:1px solid #dce6d9;border-radius:7px;overflow:hidden;background:white';
+   price.style.cssText+=';border:0!important;border-radius:0!important;outline:none;box-shadow:none';
+   dairyQuantitySelect.style.cssText='appearance:none;-webkit-appearance:none;-moz-appearance:none;background-image:none;width:28px;min-width:28px;height:34px;padding:0;border:0;border-left:1px solid #dce6d9;border-radius:0;text-align:center;text-align-last:center;background:white;color:#075f30;font-weight:800';
    const liquidDairy=/ml|लीटर/i.test(originalUnit);
    const choices=liquidDairy?[['▼',''],['250 ml',2.5],['500 ml',5],['1 L',10]]:[['▼',''],['250 ग्राम',2.5],['500 ग्राम',5],['1 किलो',10]];
    choices.forEach(([label,value])=>{const option=document.createElement('option');option.value=String(value);option.textContent=label;dairyQuantitySelect.append(option);});
-   price.style.borderRadius='7px 0 0 7px';
   }
   rateWrap.append(price);if(dairyQuantitySelect)rateWrap.append(dairyQuantitySelect);
   const qtyWrap=document.createElement('span');qtyWrap.style.cssText='display:flex;align-items:center;gap:4px';
