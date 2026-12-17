@@ -322,6 +322,7 @@ function renderShopCatalog(category){
   }
   rateWrap.append(price);if(dairyQuantitySelect)rateWrap.append(dairyQuantitySelect);
   const qtyWrap=document.createElement('span');qtyWrap.style.cssText='display:flex;align-items:center;gap:4px';
+  if(dairyQuantitySelect&&catalogQuantities[key]===undefined)catalogQuantities[key]=/ml|लीटर/i.test(originalUnit)?5:2.5;
   const minus=document.createElement('button');minus.type='button';minus.className='qtybtn';minus.textContent='−';
   const count=document.createElement('b');count.textContent=fruitWeight?((catalogQuantities[key]??minQuantity)*baseGram)+'g':String(catalogQuantities[key]??1);
   const plus=document.createElement('button');plus.type='button';plus.className='qtybtn';plus.textContent='+';
