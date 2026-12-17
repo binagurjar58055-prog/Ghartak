@@ -101,8 +101,8 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong id="shopCatalogTitle">कैटेगरी के सामान</strong><button type="button" id="closeShopCatalog" style="border:0;background:#eef5ec;border-radius:8px;padding:6px 9px">बंद करें ✕</button></div>
   <p style="font-size:11px;color:#687568;margin:5px 0 8px">हर सामान की अपनी दुकान वाली कीमत भरें, मात्रा +/− करें और जोड़ें दबाएँ।</p>
   <div id="shopCatalogItems" style="display:grid;gap:7px"></div>
+  <div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" id="shopMoreButton" style="display:none;border:0;background:transparent;color:#087f3d;font-weight:800;padding:6px 2px;text-decoration:underline">More</button></div>
  </section>
- <div style="display:flex;justify-content:flex-start;margin:-8px 0 12px"><button type="button" id="shopMoreButton" style="border:0;background:transparent;color:#087f3d;font-weight:800;padding:6px 2px;text-decoration:underline">More</button></div>
 </section>
 
 <header class="top"><div class="brand"><div class="brandmark">🏪</div><div><strong>GharTak</strong><small>दुकानदार पैनल</small></div></div><button class="bell" id="menuToggle" aria-label="मेन्यू">☰</button></header>
@@ -230,8 +230,7 @@ const shopCategoryItems={
  clean:[['डिटर्जेंट पाउडर','1 किलो'],['बर्तन साबुन','1 पीस'],['फिनाइल','1 लीटर'],['फ्लोर क्लीनर','1 लीटर'],['स्क्रबर','1 पीस'],['टॉयलेट क्लीनर','500 ml']]
 };
 const catalogQuantities={};
-document.getElementById('shopMoreButton')?.addEventListener('click',()=>document.getElementById('products').scrollIntoView({behavior:'smooth',block:'start'}));
- const shopCategoryPhotos={
+const shopCategoryPhotos={
  fruit:'https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=120',
  veg:'https://images.unsplash.com/photo-1597362925123-77861d3fbac7?w=120',
  dairy:'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=120',
@@ -267,8 +266,13 @@ function renderShopCatalog(category){
  const panel=document.getElementById('shopCategoryCatalog'),holder=document.getElementById('shopCatalogItems');
  document.getElementById('shopCatalogTitle').textContent=shopCategoryNames[category]+' के सभी सामान';
  holder.replaceChildren();
- (shopCategoryItems[category]||[]).forEach(([name,originalUnit],index)=>{
-  const key=category+'_'+index,minQuantity=name==='केला'?3:1,row=document.createElement('div');row.className='shop-catalog-row'+(name==='केला'?' banana-catalog-row':'');
+ const moreButton=document.getElementById('shopMoreButton');
+ const catalogList=shopCategoryItems[category]||[];
+ moreButton.dataset.expanded='false';
+ moreButton.style.display=catalogList.length>8?'block':'none';
+ moreButton.textContent='More';
+ catalogList.forEach(([name,originalUnit],index)=>{
+  const key=category+'_'+index,minQuantity=name==='केला'?3:1,row=document.createElement('div');row.className='shop-catalog-row'+(name==='केला'?' banana-catalog-row':'');if(index>=8)row.hidden=true;
   if(!Number.isFinite(Number(catalogQuantities[key]))||Number(catalogQuantities[key])<minQuantity)catalogQuantities[key]=minQuantity;
   const weighted=/किलो|ग्राम/i.test(originalUnit),liquid=/ml|लीटर/i.test(originalUnit),banana=name==='केला',singlePiece=name==='पपीता'||name==='तरबूज';
   const portionUnit=weighted?'100 ग्राम':liquid?'100 ml':originalUnit;
@@ -317,6 +321,7 @@ function renderShopCatalog(category){
  });
  panel.style.display='block';panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
+document.getElementById('shopMoreButton').addEventListener('click',()=>{const holder=document.getElementById('shopCatalogItems'),button=document.getElementById('shopMoreButton'),expanded=button.dataset.expanded!=='true';Array.from(holder.children).forEach((row,index)=>{if(index>=8)row.hidden=!expanded;});button.dataset.expanded=String(expanded);button.textContent=expanded?'कम देखें':'More';});
 document.querySelectorAll('[data-shop-cat]').forEach(button=>button.addEventListener('click',()=>renderShopCatalog(button.dataset.shopCat)));
 document.getElementById('closeShopCatalog').onclick=()=>document.getElementById('shopCategoryCatalog').style.display='none';
 
