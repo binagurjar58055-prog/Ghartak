@@ -276,8 +276,8 @@ function renderShopCatalog(category){
  holder.replaceChildren();
  const moreButton=document.getElementById('shopMoreButton');
  const catalogList=shopCategoryItems[category]||[];
- moreButton.dataset.expanded='false';
- moreButton.style.display=catalogList.length>10?'block':'none';
+ moreButton.dataset.visibleCount='10';
+ moreButton.style.display=catalogList.length>15?'block':'none';
  moreButton.textContent='More';
  catalogList.forEach(([name,originalUnit],index)=>{
   const key=category+'_'+index,minQuantity=name==='केला'?3:1,row=document.createElement('div');row.className='shop-catalog-row'+(name==='केला'?' banana-catalog-row':'');if(index>=10)row.hidden=true;
@@ -329,7 +329,7 @@ function renderShopCatalog(category){
  });
  panel.style.display='block';panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
-document.getElementById('shopMoreButton').addEventListener('click',()=>{const holder=document.getElementById('shopCatalogItems'),button=document.getElementById('shopMoreButton'),expanded=button.dataset.expanded!=='true';Array.from(holder.children).forEach((row,index)=>{if(index>=10)row.hidden=!expanded;});button.dataset.expanded=String(expanded);button.textContent=expanded?'कम देखें':'More';});
+document.getElementById('shopMoreButton').addEventListener('click',()=>{const holder=document.getElementById('shopCatalogItems'),button=document.getElementById('shopMoreButton'),visibleCount=Number(button.dataset.visibleCount||10)+5;Array.from(holder.children).forEach((row,index)=>{row.hidden=index>=visibleCount;});button.dataset.visibleCount=String(visibleCount);if(visibleCount>=holder.children.length)button.style.display='none';});
 document.querySelectorAll('[data-shop-cat]').forEach(button=>button.addEventListener('click',()=>renderShopCatalog(button.dataset.shopCat)));
 document.getElementById('closeShopCatalog').onclick=()=>document.getElementById('shopCategoryCatalog').style.display='none';
 
