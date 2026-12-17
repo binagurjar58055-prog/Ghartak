@@ -262,7 +262,11 @@ function renderShopCatalog(category){
   const minus=document.createElement('button');minus.type='button';minus.className='qtybtn';minus.textContent='−';
   const count=document.createElement('b');count.textContent=String(catalogQuantities[key]||initial);
   const plus=document.createElement('button');plus.type='button';plus.className='qtybtn';plus.textContent='+';
-  const update=delta=>{catalogQuantities[key]=Math.max(0,Math.min(999,(catalogQuantities[key]||initial)+delta));count.textContent=String(catalogQuantities[key]);};
+  const total=document.createElement('small');total.style.cssText='display:block;flex-basis:100%;text-align:right;color:#075f30;font-weight:800;font-size:11px';
+  const unitLabel=weighted?'100 ग्राम':liquid?'100 ml':originalUnit;
+  const updateTotal=()=>{const amount=(Number(price.value)||0)*(catalogQuantities[key]||initial);const chosen=weighted?(catalogQuantities[key]||initial)*100+' ग्राम':liquid?(catalogQuantities[key]||initial)*100+' ml':(catalogQuantities[key]||initial)+' '+originalUnit;total.textContent=chosen+' · कुल ₹'+amount.toLocaleString('en-IN',{maximumFractionDigits:2});};
+  price.addEventListener('input',updateTotal);
+  const update=delta=>{catalogQuantities[key]=Math.max(0,Math.min(999,(catalogQuantities[key]||initial)+delta));count.textContent=String(catalogQuantities[key]);updateTotal();};
   minus.onclick=()=>update(-step);plus.onclick=()=>update(step);
   qtyWrap.append(minus,count,plus);
   const add=document.createElement('button');add.type='button';add.textContent='जोड़ें';
@@ -279,7 +283,7 @@ function renderShopCatalog(category){
    }catch(error){showMessage('सामान नहीं जुड़ा: '+(error.code||error.message));}
    finally{add.disabled=false;}
   };
-  actions.append(price,qtyWrap,add);row.append(info,actions);holder.append(row);
+  actions.append(price,qtyWrap,total,add);row.append(info,actions);holder.append(row);updateTotal();
  });
  panel.style.display='block';panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
