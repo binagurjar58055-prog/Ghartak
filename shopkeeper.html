@@ -101,7 +101,8 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong id="shopCatalogTitle">कैटेगरी के सामान</strong><button type="button" id="closeShopCatalog" style="border:0;background:#eef5ec;border-radius:8px;padding:6px 9px">बंद करें ✕</button></div>
   <p style="font-size:11px;color:#687568;margin:5px 0 8px">हर सामान की अपनी दुकान वाली कीमत भरें, मात्रा +/− करें और जोड़ें दबाएँ।</p>
   <div id="shopCatalogItems" style="display:grid;gap:7px"></div>
- </section>>
+ </section>
+ <div style="display:flex;justify-content:flex-start;margin:-8px 0 12px"><button type="button" id="shopMoreButton" style="border:0;background:transparent;color:#087f3d;font-weight:800;padding:6px 2px;text-decoration:underline">More</button></div>
 </section>
 
 <header class="top"><div class="brand"><div class="brandmark">🏪</div><div><strong>GharTak</strong><small>दुकानदार पैनल</small></div></div><button class="bell" id="menuToggle" aria-label="मेन्यू">☰</button></header>
@@ -229,7 +230,8 @@ const shopCategoryItems={
  clean:[['डिटर्जेंट पाउडर','1 किलो'],['बर्तन साबुन','1 पीस'],['फिनाइल','1 लीटर'],['फ्लोर क्लीनर','1 लीटर'],['स्क्रबर','1 पीस'],['टॉयलेट क्लीनर','500 ml']]
 };
 const catalogQuantities={};
-const shopCategoryPhotos={
+document.getElementById('shopMoreButton')?.addEventListener('click',()=>document.getElementById('products').scrollIntoView({behavior:'smooth',block:'start'}));
+ const shopCategoryPhotos={
  fruit:'https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=120',
  veg:'https://images.unsplash.com/photo-1597362925123-77861d3fbac7?w=120',
  dairy:'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=120',
