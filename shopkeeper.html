@@ -290,7 +290,7 @@ function renderShopCatalog(category){
  catalogList.forEach(([name,originalUnit],index)=>{
   const key=category+'_'+index,minQuantity=name==='केला'?3:1,row=document.createElement('div');row.className='shop-catalog-row'+(name==='केला'?' banana-catalog-row':'');if(index>=10)row.hidden=true;
   if(!Number.isFinite(Number(catalogQuantities[key]))||Number(catalogQuantities[key])<minQuantity)catalogQuantities[key]=minQuantity;
-  const weighted=/किलो|ग्राम/i.test(originalUnit),liquid=/ml|लीटर/i.test(originalUnit),banana=name==='केला',singlePiece=['पपीता','तरबूज','खीरा','मूली','फूलगोभी','पत्तागोभी'].includes(name);
+  const weighted=/किलो|ग्राम/i.test(originalUnit),liquid=/ml|लीटर/i.test(originalUnit),banana=name==='केला',pieceBased=/पीस/i.test(originalUnit),singlePiece=pieceBased;
   const portionUnit=weighted?'100 ग्राम':liquid?'100 ml':originalUnit;
   const info=document.createElement('div');info.style.cssText='display:flex;align-items:center;gap:9px;min-width:0';
   const photo=document.createElement('img');photo.className='shop-catalog-photo';
@@ -316,7 +316,7 @@ function renderShopCatalog(category){
   };
   price.addEventListener('input',updateTotal);
   price.addEventListener('change',updateTotal);
-  const update=delta=>{catalogQuantities[key]=Math.max(minQuantity,Math.min(999,getQuantity()+delta));count.textContent=String(getQuantity());updateTotal();};
+  const update=delta=>{if(pieceBased){const steps=[1,2,3,4,5,6,7,8,9,10,15,20,25,30].filter(value=>value>=minQuantity);const current=getQuantity();let position=steps.findIndex(value=>value>=current);if(position<0)position=steps.length-1;if(delta>0&&steps[position]<=current)position=Math.min(position+1,steps.length-1);else if(delta<0&&steps[position]>=current)position=Math.max(0,position-1);catalogQuantities[key]=steps[position];}else{catalogQuantities[key]=Math.max(minQuantity,Math.min(999,getQuantity()+delta));}count.textContent=String(getQuantity());updateTotal();};
   minus.onclick=()=>update(-1);plus.onclick=()=>update(1);
   qtyWrap.append(minus,count,plus);
   const add=document.createElement('button');add.type='button';add.textContent='जोड़ें';
