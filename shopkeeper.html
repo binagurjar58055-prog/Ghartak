@@ -34,7 +34,7 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
 .sf-banner p{display:inline-block;background:#ffdf00;color:#111;padding:6px 8px;border-radius:7px;font-weight:900;font-size:12px;margin:0}
 .sf-banner img{width:100%;height:100%;min-height:155px;object-fit:cover}
 .sf-cats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 5px;margin:15px 0 18px}
-.sf-cat{text-align:center;min-width:0;font-size:10px;font-weight:800;color:#17251d}.sf-cat{border:0;background:transparent;padding:0;cursor:pointer}.sf-cat:focus{outline:2px solid #087f3d;outline-offset:3px}.shop-catalog-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid #e8eee6;border-radius:10px;padding:8px}.shop-catalog-row small{display:block;color:#687568;font-size:10px;margin-top:2px}.shop-catalog-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}.shop-catalog-actions input{width:68px;padding:7px;border:1px solid #dce6d9;border-radius:7px}.shop-catalog-actions button{border:0;border-radius:7px;background:#087f3d;color:white;padding:7px 10px;font-weight:800}.shop-catalog-actions .qtybtn{background:#e8f4e8;color:#075f30;font-size:16px;padding:4px 10px}
+.sf-cat{text-align:center;min-width:0;font-size:10px;font-weight:800;color:#17251d}.sf-cat{border:0;background:transparent;padding:0;cursor:pointer}.sf-cat:focus{outline:2px solid #087f3d;outline-offset:3px}.shop-catalog-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid #e8eee6;border-radius:10px;padding:8px}.shop-catalog-photo{width:48px;height:48px;flex:0 0 48px;border-radius:9px;object-fit:cover;background:#eef5ec}.shop-catalog-row small{display:block;color:#687568;font-size:10px;margin-top:2px}.shop-catalog-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}.shop-catalog-actions input{width:76px;padding:7px;border:1px solid #dce6d9;border-radius:7px}.shop-catalog-actions button{border:0;border-radius:7px;background:#087f3d;color:white;padding:7px 10px;font-weight:800}.shop-catalog-actions .qtybtn{background:#e8f4e8;color:#075f30;font-size:16px;padding:4px 10px}
 .sf-cat img{width:100%;max-width:58px;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#eef5ec;border:2px solid white;box-shadow:0 2px 8px #0002}
 .sf-cat span{display:block;margin-top:4px;line-height:1.15}
 @media(min-width:560px){.sf-banner{min-height:190px}.sf-banner img{min-height:190px}.sf-banner h2{font-size:30px}.sf-cat{font-size:12px}.sf-cat img{max-width:78px}}
@@ -229,33 +229,53 @@ const shopCategoryItems={
  clean:[['डिटर्जेंट पाउडर','1 किलो'],['बर्तन साबुन','1 पीस'],['फिनाइल','1 लीटर'],['फ्लोर क्लीनर','1 लीटर'],['स्क्रबर','1 पीस'],['टॉयलेट क्लीनर','500 ml']]
 };
 const catalogQuantities={};
+const shopCategoryPhotos={
+ fruit:'https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=120',
+ veg:'https://images.unsplash.com/photo-1597362925123-77861d3fbac7?w=120',
+ dairy:'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=120',
+ grocery:'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=120',
+ oil:'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=120',
+ spice:'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=120',
+ snack:'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=120',
+ bakery:'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=120',
+ drink:'https://images.unsplash.com/photo-1532634896-26909d0d4b6b?w=120',
+ dry:'https://images.unsplash.com/photo-1608797178974-15b35a64ede9?w=120',
+ care:'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=120',
+ clean:'https://images.unsplash.com/photo-1585421514738-01798e348b17?w=120'
+};
 function renderShopCatalog(category){
  const panel=document.getElementById('shopCategoryCatalog'),holder=document.getElementById('shopCatalogItems');
  document.getElementById('shopCatalogTitle').textContent=shopCategoryNames[category]+' के सभी सामान';
  holder.replaceChildren();
- (shopCategoryItems[category]||[]).forEach(([name,unit],index)=>{
+ (shopCategoryItems[category]||[]).forEach(([name,originalUnit],index)=>{
   const key=category+'_'+index,row=document.createElement('div');row.className='shop-catalog-row';
-  const info=document.createElement('div'),title=document.createElement('b'),sub=document.createElement('small');
-  title.textContent=name;sub.textContent=unit;info.append(title,sub);
+  const weighted=/किलो|ग्राम/i.test(originalUnit),liquid=/ml|लीटर/i.test(originalUnit);
+  const portionUnit=weighted?'100 ग्राम':liquid?'100 ml':originalUnit;
+  const step=1,initial=1;
+  const info=document.createElement('div');info.style.cssText='display:flex;align-items:center;gap:9px;min-width:0';
+  const photo=document.createElement('img');photo.className='shop-catalog-photo';photo.src=shopCategoryPhotos[category];photo.alt=name;photo.loading='lazy';
+  const words=document.createElement('div'),title=document.createElement('b'),sub=document.createElement('small');
+  title.textContent=name;sub.textContent=portionUnit+(weighted||liquid?' से शुरू':'');words.append(title,sub);info.append(photo,words);
   const actions=document.createElement('div');actions.className='shop-catalog-actions';
-  const price=document.createElement('input');price.type='number';price.min='0.01';price.step='0.01';price.placeholder='रेट ₹';price.setAttribute('aria-label',name+' की कीमत');
+  const price=document.createElement('input');price.type='number';price.min='0.01';price.step='0.01';price.placeholder=weighted?'₹/100g':liquid?'₹/100ml':'रेट ₹';price.setAttribute('aria-label',name+' की कीमत');
   const qtyWrap=document.createElement('span');qtyWrap.style.cssText='display:flex;align-items:center;gap:4px';
   const minus=document.createElement('button');minus.type='button';minus.className='qtybtn';minus.textContent='−';
-  const count=document.createElement('b');count.textContent=String(catalogQuantities[key]||1);
+  const count=document.createElement('b');count.textContent=String(catalogQuantities[key]||initial);
   const plus=document.createElement('button');plus.type='button';plus.className='qtybtn';plus.textContent='+';
-  const update=delta=>{catalogQuantities[key]=Math.max(0,Math.min(999,(catalogQuantities[key]||1)+delta));count.textContent=String(catalogQuantities[key]);};
-  minus.onclick=()=>update(-1);plus.onclick=()=>update(1);
+  const update=delta=>{catalogQuantities[key]=Math.max(0,Math.min(999,(catalogQuantities[key]||initial)+delta));count.textContent=String(catalogQuantities[key]);};
+  minus.onclick=()=>update(-step);plus.onclick=()=>update(step);
   qtyWrap.append(minus,count,plus);
   const add=document.createElement('button');add.type='button';add.textContent='जोड़ें';
   add.onclick=async()=>{
-   const rate=Number(price.value),stock=Number(catalogQuantities[key]||1);
+   const rate=Number(price.value),stock=Number(catalogQuantities[key]||initial);
    if(!Number.isFinite(rate)||rate<=0){showMessage(name+' का सही रेट भरें।');price.focus();return;}
    if(!stock){showMessage(name+' की मात्रा + से बढ़ाएँ।');return;}
    add.disabled=true;
    try{
+    const unit=weighted?'100 ग्राम':liquid?'100 ml':originalUnit;
     await addDoc(collection(db,'shops',currentUser.uid,'products'),{name,category,price:rate,unit,stock,active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
     showMessage(name+' दुकान के सामान में जोड़ दिया गया।');
-    catalogQuantities[key]=1;count.textContent='1';price.value='';
+    catalogQuantities[key]=initial;count.textContent=String(initial);price.value='';
    }catch(error){showMessage('सामान नहीं जुड़ा: '+(error.code||error.message));}
    finally{add.disabled=false;}
   };
