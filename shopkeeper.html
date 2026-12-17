@@ -295,7 +295,8 @@ function renderShopCatalog(category){
   const weighted=/किलो|ग्राम/i.test(originalUnit),liquid=/ml|लीटर/i.test(originalUnit),banana=name==='केला',pieceBased=/पीस/i.test(originalUnit),singlePiece=pieceBased;
   const fruitWeight=(category==='fruit'||category==='veg')&&!pieceBased&&weighted,baseGram=fruitWeight?(category==='fruit'&&name==='अंगूर'?50:100):100;
   const minQuantity=fruitWeight?200/baseGram:name==='केला'?3:1;
-  if(!Number.isFinite(Number(catalogQuantities[key]))||Number(catalogQuantities[key])<minQuantity)catalogQuantities[key]=minQuantity;
+  if(category==='dairy')catalogQuantities[key]=liquid?5:2.5;
+  else if(!Number.isFinite(Number(catalogQuantities[key]))||Number(catalogQuantities[key])<minQuantity)catalogQuantities[key]=minQuantity;
   const portionUnit=fruitWeight?baseGram+' ग्राम':weighted?'100 ग्राम':liquid?'100 ml':originalUnit;
   const info=document.createElement('div');info.style.cssText='display:flex;align-items:center;gap:9px;min-width:0';
   const photo=document.createElement('img');photo.className='shop-catalog-photo';
@@ -348,7 +349,7 @@ function renderShopCatalog(category){
     const unit=fruitWeight?baseGram+' ग्राम':weighted?'100 ग्राम':liquid?'100 ml':originalUnit;
     await addDoc(collection(db,'shops',currentUser.uid,'products'),{name,category,price:fruitWeight?rate*baseGram/200:banana?rate/3:rate,unit,stock,active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
     showMessage(name+' दुकान के सामान में जोड़ दिया गया।');
-    catalogQuantities[key]=minQuantity;count.textContent=fruitWeight?minQuantity*baseGram+'g':String(minQuantity);price.value='';updateTotal();
+    catalogQuantities[key]=category==='dairy'?(liquid?5:2.5):minQuantity;if(dairyQuantitySelect)dairyQuantitySelect.value=String(catalogQuantities[key]);count.textContent=fruitWeight?minQuantity*baseGram+'g':String(catalogQuantities[key]);price.value='';updateTotal();
    }catch(error){showMessage('सामान नहीं जुड़ा: '+(error.code||error.message));}
    finally{add.disabled=false;}
   };
