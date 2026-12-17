@@ -303,11 +303,10 @@ function renderShopCatalog(category){
   photo.loading='eager';
   const words=document.createElement('div'),title=document.createElement('b'),sub=document.createElement('small');
   title.textContent=name;
-  sub.textContent=fruitWeight?(name==='अंगूर'?'200 ग्राम से शुरू · हर बार 50 ग्राम बढ़ेगा · अधिकतम 30 किलो':'200 ग्राम से शुरू · 1 किलो तक +100 ग्राम · 2 किलो तक +250 ग्राम · 30 किलो तक +500 ग्राम'):portionUnit+(weighted||liquid?' से शुरू':'');
+  sub.textContent=fruitWeight?'200g से शुरू':portionUnit+(weighted||liquid?' से शुरू':'');
   words.append(title,sub);info.append(photo,words);
   const actions=document.createElement('div');actions.className='shop-catalog-actions';
   const price=document.createElement('input');price.type='number';price.min='0.01';price.step='0.01';price.placeholder=fruitWeight?'₹/'+baseGram+'g':weighted?'₹/100g':liquid?'₹/100ml':banana?'₹/3 पीस':singlePiece?'₹/1 पीस':'रेट ₹';price.setAttribute('aria-label',name+' की कीमत');
-  const rateHint=document.createElement('small');rateHint.textContent=fruitWeight?'रेट प्रति '+baseGram+' ग्राम':weighted?'रेट प्रति 100 ग्राम':liquid?'रेट प्रति 100 ml':'';rateHint.style.cssText='display:block;font-size:11px;color:#526052;margin-top:-5px';
   const qtyWrap=document.createElement('span');qtyWrap.style.cssText='display:flex;align-items:center;gap:4px';
   const minus=document.createElement('button');minus.type='button';minus.className='qtybtn';minus.textContent='−';
   const count=document.createElement('b');count.textContent=fruitWeight?((catalogQuantities[key]??minQuantity)*baseGram)+'g':String(catalogQuantities[key]??1);
@@ -338,7 +337,7 @@ function renderShopCatalog(category){
    }catch(error){showMessage('सामान नहीं जुड़ा: '+(error.code||error.message));}
    finally{add.disabled=false;}
   };
-  actions.append(price);if(rateHint.textContent)actions.append(rateHint);actions.append(qtyWrap,add);row.append(info,actions,total);holder.append(row);updateTotal();
+  actions.append(price,qtyWrap,add);row.append(info,actions,total);holder.append(row);updateTotal();
  });
  panel.style.display='block';panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
