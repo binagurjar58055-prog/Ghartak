@@ -306,7 +306,7 @@ function renderShopCatalog(category){
   sub.textContent=fruitWeight?'200g से शुरू':portionUnit+(weighted||liquid?' से शुरू':'');
   words.append(title,sub);info.append(photo,words);
   const actions=document.createElement('div');actions.className='shop-catalog-actions';
-  const price=document.createElement('input');price.type='number';price.min='0.01';price.step='0.01';price.placeholder=fruitWeight?'₹/'+baseGram+'g':weighted?'₹/100g':liquid?'₹/100ml':banana?'₹/3 पीस':singlePiece?'₹/1 पीस':'रेट ₹';price.setAttribute('aria-label',name+' की कीमत');
+  const price=document.createElement('input');price.type='number';price.min='0.01';price.step='0.01';price.placeholder=fruitWeight?'₹/200g':weighted?'₹/100g':liquid?'₹/100ml':banana?'₹/3 पीस':singlePiece?'₹/1 पीस':'रेट ₹';price.setAttribute('aria-label',name+' की कीमत');
   const qtyWrap=document.createElement('span');qtyWrap.style.cssText='display:flex;align-items:center;gap:4px';
   const minus=document.createElement('button');minus.type='button';minus.className='qtybtn';minus.textContent='−';
   const count=document.createElement('b');count.textContent=fruitWeight?((catalogQuantities[key]??minQuantity)*baseGram)+'g':String(catalogQuantities[key]??1);
@@ -316,7 +316,7 @@ function renderShopCatalog(category){
   const updateTotal=()=>{
    const quantity=getQuantity(),rate=Number(price.value)||0;
    const chosen=fruitWeight?quantity*baseGram+' ग्राम':weighted?quantity*100+' ग्राम':liquid?quantity*100+' ml':quantity+' '+originalUnit;
-   total.textContent=chosen+' · कुल ₹'+(rate*(banana?quantity/3:quantity)).toLocaleString('en-IN',{maximumFractionDigits:2});
+   total.textContent=chosen+' · कुल ₹'+(rate*(fruitWeight?quantity*baseGram/200:banana?quantity/3:quantity)).toLocaleString('en-IN',{maximumFractionDigits:2});
   };
   price.addEventListener('input',updateTotal);
   price.addEventListener('change',updateTotal);
@@ -331,7 +331,7 @@ function renderShopCatalog(category){
    add.disabled=true;
    try{
     const unit=fruitWeight?baseGram+' ग्राम':weighted?'100 ग्राम':liquid?'100 ml':originalUnit;
-    await addDoc(collection(db,'shops',currentUser.uid,'products'),{name,category,price:banana?rate/3:rate,unit,stock,active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    await addDoc(collection(db,'shops',currentUser.uid,'products'),{name,category,price:fruitWeight?rate*baseGram/200:banana?rate/3:rate,unit,stock,active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
     showMessage(name+' दुकान के सामान में जोड़ दिया गया।');
     catalogQuantities[key]=minQuantity;count.textContent=fruitWeight?minQuantity*baseGram+'g':String(minQuantity);price.value='';updateTotal();
    }catch(error){showMessage('सामान नहीं जुड़ा: '+(error.code||error.message));}
