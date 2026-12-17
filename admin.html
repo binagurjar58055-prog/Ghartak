@@ -258,10 +258,10 @@ else{
    },error=>{document.getElementById('deliveryApplications').textContent='आवेदन लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
    onSnapshot(query(collection(db,'users'),where('role','==','delivery')),snapshot=>{
     approvedDeliveryPeople=snapshot.docs.map(d=>({uid:d.id,...d.data()}));renderDeliveryPeople();renderAdminOrders();markAdminFeedReady();
-   },error=>toast('डिलीवरी पार्टनर लोड नहीं हुए: '+(error.code||error.message));markAdminFeedReady());
+   },error=>{toast('डिलीवरी पार्टनर लोड नहीं हुए: '+(error.code||error.message));markAdminFeedReady();});
    onSnapshot(query(collection(db,'shops'),where('status','==','active')),snapshot=>{
     approvedShopkeepers=snapshot.docs.map(d=>({uid:d.id,...d.data()}));renderAdminOrders();markAdminFeedReady();
-   },error=>toast('दुकानदार सूची लोड नहीं हुई: '+(error.code||error.message));markAdminFeedReady());
+   },error=>{toast('दुकानदार सूची लोड नहीं हुई: '+(error.code||error.message));markAdminFeedReady();});
    onSnapshot(query(collection(db,'users'),where('role','==','customer')),snapshot=>{
     renderAdminUsers(snapshot.docs.map(d=>({uid:d.id,...d.data()})));markAdminFeedReady();
    },error=>{document.getElementById('userList').textContent='ग्राहक लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
