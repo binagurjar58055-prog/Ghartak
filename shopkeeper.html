@@ -288,10 +288,12 @@ function renderShopCatalog(category){
  moreButton.style.display=catalogList.length>15?'block':'none';
  moreButton.textContent='More';
  catalogList.forEach(([name,originalUnit],index)=>{
-  const key=category+'_'+index,minQuantity=name==='केला'?3:1,row=document.createElement('div');row.className='shop-catalog-row'+(name==='केला'?' banana-catalog-row':'');if(index>=10)row.hidden=true;
-  if(!Number.isFinite(Number(catalogQuantities[key]))||Number(catalogQuantities[key])<minQuantity)catalogQuantities[key]=minQuantity;
+  const key=category+'_'+index,row=document.createElement('div');row.className='shop-catalog-row'+(name==='केला'?' banana-catalog-row':'');if(index>=10)row.hidden=true;
   const weighted=/किलो|ग्राम/i.test(originalUnit),liquid=/ml|लीटर/i.test(originalUnit),banana=name==='केला',pieceBased=/पीस/i.test(originalUnit),singlePiece=pieceBased;
-  const portionUnit=weighted?'100 ग्राम':liquid?'100 ml':originalUnit;
+  const fruitWeight=category==='fruit'&&!pieceBased&&weighted,baseGram=fruitWeight?(name==='अंगूर'?50:100):100;
+  const minQuantity=fruitWeight?200/baseGram:name==='केला'?3:1;
+  if(!Number.isFinite(Number(catalogQuantities[key]))||Number(catalogQuantities[key])<minQuantity)catalogQuantities[key]=minQuantity;
+  const portionUnit=fruitWeight?baseGram+' ग्राम':weighted?'100 ग्राम':liquid?'100 ml':originalUnit;
   const info=document.createElement('div');info.style.cssText='display:flex;align-items:center;gap:9px;min-width:0';
   const photo=document.createElement('img');photo.className='shop-catalog-photo';
   const specificPhoto=(category==='fruit'||category==='veg')?itemPhotoUrl(name):null;
@@ -302,21 +304,21 @@ function renderShopCatalog(category){
   const words=document.createElement('div'),title=document.createElement('b'),sub=document.createElement('small');
   title.textContent=name;sub.textContent=portionUnit+(weighted||liquid?' से शुरू':'');words.append(title,sub);info.append(photo,words);
   const actions=document.createElement('div');actions.className='shop-catalog-actions';
-  const price=document.createElement('input');price.type='number';price.min='0.01';price.step='0.01';price.placeholder=weighted?'₹/100g':liquid?'₹/100ml':banana?'₹/3 पीस':singlePiece?'₹/1 पीस':'रेट ₹';price.setAttribute('aria-label',name+' की कीमत');
+  const price=document.createElement('input');price.type='number';price.min='0.01';price.step='0.01';price.placeholder=fruitWeight?'₹/'+baseGram+'g':weighted?'₹/100g':liquid?'₹/100ml':banana?'₹/3 पीस':singlePiece?'₹/1 पीस':'रेट ₹';price.setAttribute('aria-label',name+' की कीमत');
   const qtyWrap=document.createElement('span');qtyWrap.style.cssText='display:flex;align-items:center;gap:4px';
   const minus=document.createElement('button');minus.type='button';minus.className='qtybtn';minus.textContent='−';
-  const count=document.createElement('b');count.textContent=String(catalogQuantities[key]??1);
+  const count=document.createElement('b');count.textContent=fruitWeight?((catalogQuantities[key]??minQuantity)*baseGram)+'g':String(catalogQuantities[key]??1);
   const plus=document.createElement('button');plus.type='button';plus.className='qtybtn';plus.textContent='+';
   const total=document.createElement('small');total.style.cssText='grid-column:1 / -1;display:block;text-align:right;color:#075f30;font-weight:800;font-size:12px;padding:2px 4px';
   const getQuantity=()=>Number(catalogQuantities[key]??1);
   const updateTotal=()=>{
    const quantity=getQuantity(),rate=Number(price.value)||0;
-   const chosen=weighted?quantity*100+' ग्राम':liquid?quantity*100+' ml':quantity+' '+originalUnit;
+   const chosen=fruitWeight?quantity*baseGram+' ग्राम':weighted?quantity*100+' ग्राम':liquid?quantity*100+' ml':quantity+' '+originalUnit;
    total.textContent=chosen+' · कुल ₹'+(rate*(banana?quantity/3:quantity)).toLocaleString('en-IN',{maximumFractionDigits:2});
   };
   price.addEventListener('input',updateTotal);
   price.addEventListener('change',updateTotal);
-  const update=delta=>{if(pieceBased){const steps=[1,2,3,4,5,6,7,8,9,10,15,20,25,30].filter(value=>value>=minQuantity);const current=getQuantity();let position=steps.findIndex(value=>value>=current);if(position<0)position=steps.length-1;if(delta>0&&steps[position]<=current)position=Math.min(position+1,steps.length-1);else if(delta<0&&steps[position]>=current)position=Math.max(0,position-1);catalogQuantities[key]=steps[position];}else{catalogQuantities[key]=Math.max(minQuantity,Math.min(999,getQuantity()+delta));}count.textContent=String(getQuantity());updateTotal();};
+  const update=delta=>{if(fruitWeight){const gramsSteps=[];if(name==='अंगूर'){for(let grams=200;grams<=30000;grams+=50)gramsSteps.push(grams);}else{for(let grams=200;grams<=1000;grams+=100)gramsSteps.push(grams);for(let grams=1250;grams<=2000;grams+=250)gramsSteps.push(grams);for(let grams=2500;grams<=30000;grams+=500)gramsSteps.push(grams);}const currentGrams=getQuantity()*baseGram;let position=gramsSteps.findIndex(value=>value>=currentGrams);if(position<0)position=gramsSteps.length-1;if(delta>0&&gramsSteps[position]<=currentGrams)position=Math.min(position+1,gramsSteps.length-1);else if(delta<0&&gramsSteps[position]>=currentGrams)position=Math.max(0,position-1);catalogQuantities[key]=gramsSteps[position]/baseGram;}else if(pieceBased){const steps=[1,2,3,4,5,6,7,8,9,10,15,20,25,30].filter(value=>value>=minQuantity);const current=getQuantity();let position=steps.findIndex(value=>value>=current);if(position<0)position=steps.length-1;if(delta>0&&steps[position]<=current)position=Math.min(position+1,steps.length-1);else if(delta<0&&steps[position]>=current)position=Math.max(0,position-1);catalogQuantities[key]=steps[position];}else{catalogQuantities[key]=Math.max(minQuantity,Math.min(999,getQuantity()+delta));}count.textContent=fruitWeight?getQuantity()*baseGram+'g':String(getQuantity());updateTotal();};
   minus.onclick=()=>update(-1);plus.onclick=()=>update(1);
   qtyWrap.append(minus,count,plus);
   const add=document.createElement('button');add.type='button';add.textContent='जोड़ें';
@@ -326,10 +328,10 @@ function renderShopCatalog(category){
    if(stock<=0){showMessage(name+' की मात्रा + से बढ़ाएँ।');return;}
    add.disabled=true;
    try{
-    const unit=weighted?'100 ग्राम':liquid?'100 ml':originalUnit;
+    const unit=fruitWeight?baseGram+' ग्राम':weighted?'100 ग्राम':liquid?'100 ml':originalUnit;
     await addDoc(collection(db,'shops',currentUser.uid,'products'),{name,category,price:banana?rate/3:rate,unit,stock,active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
     showMessage(name+' दुकान के सामान में जोड़ दिया गया।');
-    catalogQuantities[key]=minQuantity;count.textContent=String(minQuantity);price.value='';updateTotal();
+    catalogQuantities[key]=minQuantity;count.textContent=fruitWeight?minQuantity*baseGram+'g':String(minQuantity);price.value='';updateTotal();
    }catch(error){showMessage('सामान नहीं जुड़ा: '+(error.code||error.message));}
    finally{add.disabled=false;}
   };
