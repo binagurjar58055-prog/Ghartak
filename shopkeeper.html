@@ -245,17 +245,17 @@ const shopCategoryPhotos={
 };
 // फल और सब्जियों के लिए नाम के अनुसार अलग-अलग स्थिर ingredient फोटो।
 const itemPhotoFiles={
- 'सेब':'Apple','केला':'Banana','संतरा':'Orange','अंगूर':'Grapes','अनार':'Pomegranate',
- 'अमरूद':'Guava','पपीता':'Papaya','आम':'Mango','तरबूज':'Watermelon','मौसंबी':'Sweet Lime',
- 'आलू':'Potatoes','प्याज':'Onion','टमाटर':'Tomato','भिंडी':'Okra','बैंगन':'Aubergine',
- 'फूलगोभी':'Cauliflower','पत्तागोभी':'Cabbage','हरी मिर्च':'Green Chillies','धनिया':'Coriander',
- 'खीरा':'Cucumber','लौकी':'Bottle Gourd','तोरई':'Ridge Gourd','करेला':'Bitter Gourd',
- 'गाजर':'Carrots','मूली':'Radish','पालक':'Spinach','नींबू':'Lemon','लहसुन':'Garlic',
- 'अदरक':'Ginger','शिमला मिर्च':'Bell Pepper'
+ 'सेब':'apple','केला':'banana','संतरा':'orange','अंगूर':'grapes','अनार':'pomegranate',
+ 'अमरूद':'guava','पपीता':'papaya','आम':'mango','तरबूज':'watermelon','मौसंबी':'sweet_lime',
+ 'आलू':'potato','प्याज':'onion','टमाटर':'tomato','भिंडी':'okra','बैंगन':'aubergine',
+ 'फूलगोभी':'cauliflower','पत्तागोभी':'cabbage','हरी मिर्च':'green_chillies','धनिया':'coriander',
+ 'खीरा':'cucumber','लौकी':'bottle_gourd','तोरई':'ridge_gourd','करेला':'bitter_gourd',
+ 'गाजर':'carrot','मूली':'radish','पालक':'spinach','नींबू':'lemon','लहसुन':'garlic',
+ 'अदरक':'ginger','शिमला मिर्च':'bell_pepper'
 };
 function itemPhotoUrl(name){
  const file=itemPhotoFiles[name];
- return file?'https://www.themealdb.com/images/ingredients/'+encodeURIComponent(file)+'.png':null;
+ return file?'https://www.themealdb.com/images/ingredients/'+file+'.png':null;
 }
 function renderShopCatalog(category){
  const panel=document.getElementById('shopCategoryCatalog'),holder=document.getElementById('shopCatalogItems');
@@ -270,7 +270,7 @@ function renderShopCatalog(category){
   const specificPhoto=(category==='fruit'||category==='veg')?itemPhotoUrl(name):null;
   photo.src=specificPhoto||shopCategoryPhotos[category];
   photo.alt=name+' की फोटो';
-  photo.onerror=()=>{photo.onerror=null;photo.src=shopCategoryPhotos[category];};
+  photo.onerror=()=>{photo.onerror=null;if(category==='fruit'){photo.style.visibility='hidden';}else{photo.src=shopCategoryPhotos[category];}};
   photo.loading='eager';
   const words=document.createElement('div'),title=document.createElement('b'),sub=document.createElement('small');
   title.textContent=name;sub.textContent=portionUnit+(weighted||liquid?' से शुरू':'');words.append(title,sub);info.append(photo,words);
