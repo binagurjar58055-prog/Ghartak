@@ -311,7 +311,7 @@ document.getElementById('cats').innerHTML=cats.map(c=>
 }
 
 function cartQuantityLabel(unit,quantity){
- const match=String(unit||'').match(/^100\\s*(ग्राम|ml)$/i);
+ const match=String(unit||'').match(/^100\s*(ग्राम|ml)$/i);
  if(match){const amount=Number(quantity||0)*100;return amount+' '+match[1];}
  return Number(quantity||0)+' '+String(unit||'');
 }
@@ -328,7 +328,7 @@ return `<div class="product">
 <div class="muted">${x[3]}</div>
 <div class="productbottom">
 <div class="price">₹${x[2]}</div>
-${n?`<span class="qty"><button onclick="change(${i},-1)">−</button>${n}<button onclick="change(${i},1)">+</button></span>`:`<button class="add" onclick="change(${i},1)">ADD +</button>`}
+${n?`<span class="qty"><button onclick="change(${i},-1)">−</button>${cartQuantityLabel(x[3],n)}<button onclick="change(${i},1)">+</button></span>`:`<button class="add" onclick="change(${i},1)">ADD +</button>`}
 </div>
 </div>`}).join(''):'<div class="empty">इस कैटेगरी में सामान नहीं मिला।</div>';
 }
