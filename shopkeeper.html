@@ -264,6 +264,8 @@ const itemPhotoFiles={
  'दूध':'milk','दही':'yogurt','पनीर':'paneer','मक्खन':'butter','घी':'ghee','छाछ':'buttermilk','क्रीम':'cream'
 };
 function itemPhotoUrl(name){
+ if(name==='छाछ')return 'https://indiacaloriestorage.blob.core.windows.net/food-images-public/foods/india/homemade-buttermilk-054cdc5b_v1/card.png';
+ if(name==='क्रीम')return 'https://www.cucinare.it/uploads/rubriche/2018/01/pannafresca.jpg';
  if(name==='फूलगोभी')return 'https://www.azistore.in/static/images/fruits/cauliflower.png';
  if(name==='हरी मिर्च')return 'https://cdn.shopify.com/s/files/1/0273/5551/2875/products/chilliJWALA1_1200x1200.jpg?v=1594131364';
  if(name==='शिमला मिर्च')return 'https://cdn.shopify.com/s/files/1/0451/1101/7626/products/greencapsicum.jpg?v=1606107907';
