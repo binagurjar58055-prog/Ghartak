@@ -290,7 +290,7 @@ function renderShopCatalog(category){
  catalogList.forEach(([name,originalUnit],index)=>{
   const key=category+'_'+index,row=document.createElement('div');row.className='shop-catalog-row'+(name==='केला'?' banana-catalog-row':'');if(index>=10)row.hidden=true;
   const weighted=/किलो|ग्राम/i.test(originalUnit),liquid=/ml|लीटर/i.test(originalUnit),banana=name==='केला',pieceBased=/पीस/i.test(originalUnit),singlePiece=pieceBased;
-  const fruitWeight=category==='fruit'&&!pieceBased&&weighted,baseGram=fruitWeight?(name==='अंगूर'?50:100):100;
+  const fruitWeight=(category==='fruit'||category==='veg')&&!pieceBased&&weighted,baseGram=fruitWeight?(category==='fruit'&&name==='अंगूर'?50:100):100;
   const minQuantity=fruitWeight?200/baseGram:name==='केला'?3:1;
   if(!Number.isFinite(Number(catalogQuantities[key]))||Number(catalogQuantities[key])<minQuantity)catalogQuantities[key]=minQuantity;
   const portionUnit=fruitWeight?baseGram+' ग्राम':weighted?'100 ग्राम':liquid?'100 ml':originalUnit;
