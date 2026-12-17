@@ -54,11 +54,18 @@
 .sf-rolebar{margin:10px 0 12px;padding:9px 10px;font-size:12px}
 @media(min-width:560px){.sf-top{grid-template-columns:1.2fr 1fr auto}.sf-brand{font-size:25px}.sf-brand small{font-size:10px}.sf-loc{font-size:10px}.sf-delivery{font-size:12px}.sf-cat{font-size:11px}.sf-cat img{max-width:76px}}
 
+
+/* Keep the whole panel covered until its first Firebase state/data load is complete. */
+body.app-loading>*:not(#appLoadingScreen){visibility:hidden!important}
+#appLoadingScreen{display:none}
+body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:99999;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#f3f7f0;color:#075f30;font:700 15px Arial,sans-serif}
+#appLoadingScreen .spinner{width:34px;height:34px;border:4px solid #d7e8d7;border-top-color:#087f3d;border-radius:50%;animation:ghartakSpin .8s linear infinite}
+@keyframes ghartakSpin{to{transform:rotate(360deg)}}
 </style>
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#16803d">
 </head>
-<body>
+<body class="app-loading"><div id="appLoadingScreen" role="status" aria-live="polite"><span class="spinner"></span><span>GharTak खुल रहा है…</span></div>
 <div class="app">
 <header class="top">
  <div class="topline"><div class="brand"><div class="brandmark">⌂🛒</div><div>GharTak<div class="adminlabel">ADMIN CONTROL PANEL</div></div></div><div class="avatar" title="Admin profile">👤</div></div>
@@ -230,6 +237,7 @@ function showApplications(applications){
   actions.append(approve,reject);main.append(name,details,status,actions);row.append(avatar,main);list.append(row);
  });
 }
+let initialAdminFeeds=6;function markAdminFeedReady(){if(--initialAdminFeeds<=0)document.body.classList.remove('app-loading');}
 let functions=null;
 if(!firebaseConfigured){alert('Firebase setup पूरा नहीं है।');window.location.replace('login.html');}
 else{
@@ -246,25 +254,25 @@ else{
    if(token.claims.admin!==true && !isGharTakOwner){alert('इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।');window.location.replace('login.html');return;}
    adminUser=user;
    onSnapshot(query(collection(db,'deliveryApplications'),where('status','==','pending')),snapshot=>{
-    renderDeliveryApplications(snapshot.docs.map(d=>({uid:d.id,...d.data()})));
-   },error=>{document.getElementById('deliveryApplications').textContent='आवेदन लोड नहीं हुए: '+(error.code||error.message);});
+    renderDeliveryApplications(snapshot.docs.map(d=>({uid:d.id,...d.data()})));markAdminFeedReady();
+   },error=>{document.getElementById('deliveryApplications').textContent='आवेदन लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
    onSnapshot(query(collection(db,'users'),where('role','==','delivery')),snapshot=>{
-    approvedDeliveryPeople=snapshot.docs.map(d=>({uid:d.id,...d.data()}));renderDeliveryPeople();renderAdminOrders();
-   },error=>toast('डिलीवरी पार्टनर लोड नहीं हुए: '+(error.code||error.message)));
+    approvedDeliveryPeople=snapshot.docs.map(d=>({uid:d.id,...d.data()}));renderDeliveryPeople();renderAdminOrders();markAdminFeedReady();
+   },error=>toast('डिलीवरी पार्टनर लोड नहीं हुए: '+(error.code||error.message));markAdminFeedReady());
    onSnapshot(query(collection(db,'shops'),where('status','==','active')),snapshot=>{
-    approvedShopkeepers=snapshot.docs.map(d=>({uid:d.id,...d.data()}));renderAdminOrders();
-   },error=>toast('दुकानदार सूची लोड नहीं हुई: '+(error.code||error.message)));
+    approvedShopkeepers=snapshot.docs.map(d=>({uid:d.id,...d.data()}));renderAdminOrders();markAdminFeedReady();
+   },error=>toast('दुकानदार सूची लोड नहीं हुई: '+(error.code||error.message));markAdminFeedReady());
    onSnapshot(query(collection(db,'users'),where('role','==','customer')),snapshot=>{
-    renderAdminUsers(snapshot.docs.map(d=>({uid:d.id,...d.data()})));
-   },error=>{document.getElementById('userList').textContent='ग्राहक लोड नहीं हुए: '+(error.code||error.message);});
+    renderAdminUsers(snapshot.docs.map(d=>({uid:d.id,...d.data()})));markAdminFeedReady();
+   },error=>{document.getElementById('userList').textContent='ग्राहक लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
    onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc')),snapshot=>{
-    adminOrders=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderAdminOrders();
-   },error=>{document.getElementById('orderList').textContent='ऑर्डर लोड नहीं हुए: '+(error.code||error.message);});
+    adminOrders=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderAdminOrders();markAdminFeedReady();
+   },error=>{document.getElementById('orderList').textContent='ऑर्डर लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
    onSnapshot(query(collection(db,'shopkeeperApplications'),where('status','==','pending')),snapshot=>{
     const applications=snapshot.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
-    showApplications(applications);
-   },error=>{document.getElementById('shopList').textContent='आवेदन लोड नहीं हुए: '+(error.code||error.message);});
-  }catch(error){toast('एडमिन जाँच नहीं हो सकी: '+(error.code||error.message));}
+    showApplications(applications);markAdminFeedReady();
+   },error=>{document.getElementById('shopList').textContent='आवेदन लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
+  }catch(error){toast('एडमिन जाँच नहीं हो सकी: '+(error.code||error.message));document.body.classList.remove('app-loading');}
  });
 }
 </script>
