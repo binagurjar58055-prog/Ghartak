@@ -260,7 +260,8 @@ const itemPhotoFiles={
  'फूलगोभी':'cauliflower','पत्तागोभी':'cabbage','हरी मिर्च':'green_chillies','धनिया':'coriander',
  'खीरा':'cucumber','लौकी':'bottle_gourd','तोरई':'ridge_gourd','करेला':'bitter_gourd',
  'गाजर':'carrot','मूली':'radish','पालक':'spinach','नींबू':'lemon','लहसुन':'garlic',
- 'अदरक':'ginger','शिमला मिर्च':'bell_pepper'
+ 'अदरक':'ginger','शिमला मिर्च':'bell_pepper',
+ 'दूध':'milk','दही':'yogurt','पनीर':'paneer','मक्खन':'butter','घी':'ghee','छाछ':'buttermilk','क्रीम':'cream'
 };
 function itemPhotoUrl(name){
  if(name==='फूलगोभी')return 'https://www.azistore.in/static/images/fruits/cauliflower.png';
@@ -296,7 +297,7 @@ function renderShopCatalog(category){
   const portionUnit=fruitWeight?baseGram+' ग्राम':weighted?'100 ग्राम':liquid?'100 ml':originalUnit;
   const info=document.createElement('div');info.style.cssText='display:flex;align-items:center;gap:9px;min-width:0';
   const photo=document.createElement('img');photo.className='shop-catalog-photo';
-  const specificPhoto=(category==='fruit'||category==='veg')?itemPhotoUrl(name):null;
+  const specificPhoto=(category==='fruit'||category==='veg'||category==='dairy')?itemPhotoUrl(name):null;
   photo.src=specificPhoto||shopCategoryPhotos[category];
   photo.alt=name+' की फोटो';
   photo.onerror=()=>{const fallbacks={'भिंडी':['https://www.themealdb.com/images/ingredients/Okra.png'],'लौकी':['https://foodbhasha.com/img/bottle-gourd.webp'],'करेला':['https://dukaan.b-cdn.net/700x700/webp/media/ff59d343-0d1d-45d0-9d3e-fa01bdd8b7af.jpg']};const list=fallbacks[name]||[];const next=Number(photo.dataset.fallbackIndex||0);if(next<list.length){photo.dataset.fallbackIndex=String(next+1);photo.src=list[next];}else{photo.onerror=null;if(category==='fruit'){photo.style.visibility='hidden';}else{photo.src=shopCategoryPhotos[category];}}};
