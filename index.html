@@ -318,8 +318,8 @@ document.getElementById('cats').innerHTML=cats.map(c=>
 }
 
 function cartQuantityLabel(unit,quantity){
- const match=String(unit||'').match(/^100\s*(ग्राम|ml)$/i);
- if(match){const amount=Number(quantity||0)*100;return amount+' '+match[1];}
+ const match=String(unit||'').match(/^(\d+)\s*(ग्राम|ml)$/i);
+ if(match){const amount=Number(quantity||0)*Number(match[1]);return amount+' '+match[2];}
  return Number(quantity||0)+' '+String(unit||'');
 }
 function renderProducts(){
@@ -376,10 +376,18 @@ document.getElementById(x).classList.toggle('active',x===id));
 }
 
 function change(i,d){
-cart[i]=(cart[i]||0)+d;
-if(cart[i]<=0)delete cart[i];
-render();
-updateCount();
+ const unit=String(p[i]?.[3]||''),category=p[i]?.[1],gramMatch=unit.match(/^(50|100)\s*ग्राम$/i);
+ if(category==='fruit'&&gramMatch){
+  const baseGram=Number(gramMatch[1]),name=p[i]?.[0],isGrapes=name==='अंगूर';
+  const steps=[];
+  if(isGrapes){for(let grams=200;grams<=30000;grams+=50)steps.push(grams);}
+  else{for(let grams=200;grams<=1000;grams+=100)steps.push(grams);for(let grams=1250;grams<=2000;grams+=250)steps.push(grams);for(let grams=2500;grams<=30000;grams+=500)steps.push(grams);}
+  const current=cart[i]||0,currentGrams=current*baseGram;
+  if(!current){cart[i]=steps[0]/baseGram;}
+  else{let position=steps.findIndex(value=>value>=currentGrams);if(position<0)position=steps.length-1;if(d>0&&steps[position]<=currentGrams)position=Math.min(position+1,steps.length-1);else if(d<0&&steps[position]>=currentGrams)position=Math.max(0,position-1);if(d<0&&position===0)delete cart[i];else cart[i]=steps[position]/baseGram;}
+ }else{cart[i]=(cart[i]||0)+d;if(cart[i]<=0)delete cart[i];}
+ render();
+ updateCount();
 }
 
 function updateCount(){
