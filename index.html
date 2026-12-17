@@ -310,6 +310,11 @@ document.getElementById('cats').innerHTML=cats.map(c=>
 </button>`).join('');
 }
 
+function cartQuantityLabel(unit,quantity){
+ const match=String(unit||'').match(/^100\\s*(ग्राम|ml)$/i);
+ if(match){const amount=Number(quantity||0)*100;return amount+' '+match[1];}
+ return Number(quantity||0)+' '+String(unit||'');
+}
 function renderProducts(){
 let q=document.getElementById('search').value.toLowerCase();
 let list=p.filter(x=>(active==='all'||x[1]===active)&&x[0].toLowerCase().includes(q));
@@ -379,7 +384,7 @@ setNav('cartNav');
 document.getElementById('overlay').style.display='block';
 let ks=Object.keys(cart);
 document.getElementById('cart').innerHTML=ks.length?ks.map(k=>
-`<div class="cartline"><span>${p[k][0]} × ${cart[k]}</span><b>₹${p[k][2]*cart[k]}</b></div>`).join(''):'<div class="empty">आपका कार्ट खाली है।</div>';
+`<div class="cartline"><span>${p[k][0]} · ${cartQuantityLabel(p[k][3],cart[k])}</span><b>₹${p[k][2]*cart[k]}</b></div>`).join(''):'<div class="empty">आपका कार्ट खाली है।</div>';
 document.getElementById('total').textContent=ks.reduce((s,k)=>s+p[k][2]*cart[k],0);
 }
 
@@ -487,7 +492,7 @@ window.showMyOrders=async()=>{
    const statusText={placed:'ऑर्डर मिल गया',confirmed:'ऑर्डर स्वीकार हुआ',preparing:'तैयार हो रहा है',out_for_delivery:'डिलीवरी के लिए निकल गया',delivered:'डिलीवर हो गया',cancelled:'रद्द हो गया'};
    list.innerHTML=orders.map(order=>{
     const date=order.createdAt?.toDate?order.createdAt.toDate().toLocaleString('hi-IN'):'तारीख उपलब्ध नहीं';
-    const items=Array.isArray(order.items)?order.items.map(item=>escapeHtml(item.productName)+' × '+escapeHtml(item.quantity)).join('<br>'):'सामान की जानकारी उपलब्ध नहीं';
+    const items=Array.isArray(order.items)?order.items.map(item=>escapeHtml(item.productName)+' · '+escapeHtml(item.displayQuantity||item.quantity+' '+(item.unit||''))).join('<br>'):'सामान की जानकारी उपलब्ध नहीं';
     const trackButton=order.deliveryUid&&!['delivered','cancelled'].includes(order.status)?'<button class="track-order-btn" data-track-order="'+escapeHtml(order.id)+'">🛵 मैप पर डिलीवरी देखें</button>':'';
     return '<article class="order-card"><h3>ऑर्डर नंबर: '+escapeHtml(order.orderNumber||'पुराना ऑर्डर')+'</h3><div class="order-meta">'+escapeHtml(date)+'</div><div class="order-meta">स्थिति: <b>'+escapeHtml(statusText[order.status]||order.status||'जानकारी उपलब्ध नहीं')+'</b></div><div class="order-items">'+items+'</div><div class="order-total">कुल रकम: ₹'+escapeHtml(order.total)+'</div><div class="order-meta">भुगतान: डिलीवरी पर नकद</div>'+trackButton+'</article>';
    }).join('');
@@ -571,7 +576,7 @@ window.placeOrder=async()=>{
    setTimeout(()=>{closeCart();window.openCustomerProfile();},900);
    return;
   }
-  const items=keys.map(k=>({productName:p[Number(k)][0],unit:p[Number(k)][3],unitPrice:p[Number(k)][2],quantity:cart[k],lineTotal:p[Number(k)][2]*cart[k]}));
+  const items=keys.map(k=>({productName:p[Number(k)][0],unit:p[Number(k)][3],unitPrice:p[Number(k)][2],quantity:cart[k],displayQuantity:cartQuantityLabel(p[Number(k)][3],cart[k]),lineTotal:p[Number(k)][2]*cart[k]}));
   const total=items.reduce((sum,item)=>sum+item.lineTotal,0);
   const now=new Date();
   const orderNumber='GH-'+now.getFullYear().toString().slice(-2)+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+String(now.getSeconds()).padStart(2,'0')+'-'+String(Math.floor(Math.random()*90)+10);
