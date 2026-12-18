@@ -271,7 +271,22 @@ const itemPhotoFiles={
  'कोला ड्रिंक':'cola','लेमन सोडा':'lemon_soda','ऑरेंज ड्रिंक':'orange_juice','पानी की बोतल':'water_bottle','सोडा':'soda_water',
  'बादाम':'almonds','काजू':'cashews','किशमिश':'raisins','अखरोट':'walnuts','पिस्ता':'pistachios','छुहारा':'dates'
 };
+const itemPhotoDirect={
+ 'फेस वॉश':'https://biggestlittleskincareco.com/cdn/shop/files/a_green_bottle_that_says_hydrating_face_wash.jpg?v=1772225804',
+ 'हेयर ऑयल':'https://martie.com/cdn/shop/files/810049444969_R_1024x1024.png?v=1758289556',
+ 'डिटर्जेंट पाउडर':'https://cdn.store-assets.com/s/377840/i/54180559.jpeg',
+ 'फ्लोर क्लीनर':'https://cdn.dotpe.in/longtail/store-items/5655638/P84m5S4h.jpeg',
+ 'स्क्रबर':'https://i5.walmartimages.com/asr/5fcef671-ba44-414e-8f6a-42018981fed7.b36aef07f29093adb710594b9732a2e7.jpeg?odnBg=FFFFFF&odnHeight=768&odnWidth=768',
+ 'नहाने का साबुन':'https://images.unsplash.com/photo-1600857544200-b2f666a9a2ec?w=240&auto=format&fit=crop&q=85',
+ 'शैम्पू':'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=240&auto=format&fit=crop&q=85',
+ 'टूथपेस्ट':'https://images.unsplash.com/photo-1609840114035-3c981b782dfe?w=240&auto=format&fit=crop&q=85',
+ 'टूथब्रश':'https://images.unsplash.com/photo-1609840114035-3c981b782dfe?w=240&auto=format&fit=crop&q=85',
+ 'बर्तन साबुन':'https://shinexhomecare.com/assets/hero-products-CHijMW1C.jpg',
+ 'फिनाइल':'https://standardbrands.com.pk/cdn/shop/files/fresco_phenyl.png?v=1750421929&width=720',
+ 'टॉयलेट क्लीनर':'https://cleanxnep.netlify.app/images/ProductsImage/harpic.PNG'
+};
 function itemPhotoUrl(name){
+ if(itemPhotoDirect[name])return itemPhotoDirect[name];
  if(name==='छाछ')return 'https://indiacaloriestorage.blob.core.windows.net/food-images-public/foods/india/homemade-buttermilk-054cdc5b_v1/card.png';
  if(name==='क्रीम')return 'https://www.cucinare.it/uploads/rubriche/2018/01/pannafresca.jpg';
  if(name==='फूलगोभी')return 'https://www.azistore.in/static/images/fruits/cauliflower.png';
@@ -316,10 +331,10 @@ function renderShopCatalog(category){
   if(!Number.isFinite(Number(catalogQuantities[key]))||Number(catalogQuantities[key])<1)catalogQuantities[key]=1;
   const info=document.createElement('div');info.style.cssText='display:flex;align-items:center;gap:9px;min-width:0';
   const photo=document.createElement('img');photo.className='shop-catalog-photo';
-  const specificPhoto=(category==='fruit'||category==='veg'||category==='dairy'||category==='grocery'||category==='oil'||category==='spice'||category==='snack'||category==='bakery'||category==='drink'||category==='dry')?itemPhotoUrl(name):null;
+  const specificPhoto=(category==='fruit'||category==='veg'||category==='dairy'||category==='grocery'||category==='oil'||category==='spice'||category==='snack'||category==='bakery'||category==='drink'||category==='dry'||category==='care'||category==='clean')?itemPhotoUrl(name):null;
   photo.src=specificPhoto||shopCategoryPhotos[category];
   photo.alt=name+' की फोटो';
-  photo.onerror=()=>{const fallbacks={'भिंडी':['https://www.themealdb.com/images/ingredients/Okra.png'],'लौकी':['https://foodbhasha.com/img/bottle-gourd.webp'],'करेला':['https://dukaan.b-cdn.net/700x700/webp/media/ff59d343-0d1d-45d0-9d3e-fa01bdd8b7af.jpg']};const list=fallbacks[name]||[];const next=Number(photo.dataset.fallbackIndex||0);if(next<list.length){photo.dataset.fallbackIndex=String(next+1);photo.src=list[next];}else{photo.onerror=null;if(category==='fruit'){photo.style.visibility='hidden';}else{photo.src=shopCategoryPhotos[category];}}};
+  photo.onerror=()=>{const fallbacks={'भिंडी':['https://www.themealdb.com/images/ingredients/Okra.png'],'लौकी':['https://foodbhasha.com/img/bottle-gourd.webp'],'करेला':['https://dukaan.b-cdn.net/700x700/webp/media/ff59d343-0d1d-45d0-9d3e-fa01bdd8b7af.jpg']};const list=fallbacks[name]||[];const next=Number(photo.dataset.fallbackIndex||0);if(next<list.length){photo.dataset.fallbackIndex=String(next+1);photo.src=list[next];}else{photo.onerror=null;photo.removeAttribute('src');photo.style.visibility='hidden';photo.title=name+' की सही फोटो उपलब्ध नहीं है';}};
   photo.loading='eager';
   const words=document.createElement('div'),title=document.createElement('b'),sub=document.createElement('small');
   title.textContent=name;
