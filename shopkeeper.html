@@ -455,7 +455,7 @@ function syncOrderSiren(){
  document.getElementById('sirenHint').textContent=pending?(sirenEnabled?'नया ऑर्डर है — स्वीकार होने तक सायरन बजेगा':'नया ऑर्डर है — सायरन चालू करें'):'नया ऑर्डर आने पर सायरन बजेगा';
  if(!pending||!sirenEnabled) stopOrderSiren(); else startOrderSiren();
 }
-let sirenEnabled=localStorage.getItem('ghartakOrderSirenEnabled')==='true';
+let sirenEnabled=false;
 let sirenContext=null,sirenOscillator=null,sirenGain=null,sirenPulseTimer=null,sirenHigh=true;
 function startOrderSiren(){
  if(sirenOscillator||!sirenEnabled)return;
@@ -480,7 +480,7 @@ function stopOrderSiren(){
 const sirenToggle=document.getElementById('sirenToggle');
 function renderSirenButton(){sirenToggle.textContent=sirenEnabled?'सायरन बंद करें':'सायरन चालू करें';sirenToggle.classList.toggle('off',sirenEnabled);}
 sirenToggle.addEventListener('click',async()=>{
- sirenEnabled=!sirenEnabled;localStorage.setItem('ghartakOrderSirenEnabled',String(sirenEnabled));
+ sirenEnabled=!sirenEnabled;
  if(sirenEnabled&&sirenContext?.state==='suspended'){try{await sirenContext.resume();}catch(error){}}
  renderSirenButton();syncOrderSiren();
 });
@@ -496,7 +496,7 @@ function renderOrders(){
   const accepted=orderIsAccepted(order);
   tag.className='tag'+(accepted?' ready':'');tag.textContent=accepted?'Accepted':'नया ऑर्डर';
   info.append(title,detail);item.append(info,tag);
-  if(!accepted){
+  if(!accepted && order.status==='placed'){
    const accept=document.createElement('button');accept.type='button';accept.textContent='Accept Order';
    accept.style.cssText='border:0;border-radius:9px;background:#087f3d;color:white;padding:9px 11px;font-weight:800;white-space:nowrap';
    accept.addEventListener('click',async()=>{
