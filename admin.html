@@ -117,12 +117,13 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
  <button class="wide approve" data-go="delivery" style="margin:0 0 12px;border-radius:14px;font-size:15px;padding:16px">🛵 डिलीवरी कंट्रोल खोलें</button>
  <div class="tiles">
   <button class="tile" data-go="users"><b>👥</b><span>ग्राहक</span></button><button class="tile" data-go="shops"><b>🏪</b><span>दुकानदार अप्रूवल</span></button><button class="tile" data-go="orders"><b>🛍️</b><span>ऑर्डर</span></button>
-  <button class="tile" data-go="delivery"><b>🛵</b><span>डिलीवरी कंट्रोल</span></button><button class="tile" data-go="finance"><b>💳</b><span>पेमेंट / कमीशन</span></button><button class="tile" data-go="support"><b>🎧</b><span>शिकायतें</span></button><button class="tile" data-go="settings"><b>⚙️</b><span>ऐप कंट्रोल</span></button>
+  <button class="tile" data-go="delivery"><b>🛵</b><span>डिलीवरी कंट्रोल</span></button><button class="tile" data-go="products"><b>📦</b><span>सामान प्रबंधन</span></button><button class="tile" data-go="finance"><b>💳</b><span>पेमेंट / कमीशन</span></button><button class="tile" data-go="support"><b>🎧</b><span>शिकायतें</span></button><button class="tile" data-go="settings"><b>⚙️</b><span>ऐप कंट्रोल</span></button>
  </div>
  <div class="panel"><div class="sectionhead"><h3>🔔 गतिविधियाँ</h3><span class="muted">लाइव डेटा कनेक्शन बाकी</span></div><p class="muted">इस समय Admin dashboard की गतिविधि सूची Firebase से कनेक्ट नहीं है। वास्तविक घटनाएँ जुड़ने तक यहाँ कोई काल्पनिक गतिविधि नहीं दिखाई जाएगी।</p></div>
 </section>
 <section class="screen" id="users"><div class="sectionhead"><h2>👥 ग्राहक प्रबंधन</h2><span class="muted">Firebase के असली ग्राहक</span></div><input class="search" placeholder="नाम या मोबाइल नंबर खोजें..." data-search="userList"><div class="panel" id="userList"><div class="empty">Firebase से ग्राहक लोड हो रहे हैं…</div></div></section>
 <section class="screen" id="shops"><div class="sectionhead"><h2>🏪 दुकानदार अप्रूवल</h2><span class="pill pending" id="pendingShopCount">लोड हो रहा है…</span></div><input class="search" placeholder="दुकान या मालिक का नाम खोजें..." data-search="shopList"><div class="panel" id="shopList"><div class="empty">दुकानदार आवेदन लोड हो रहे हैं…</div></div><div class="notice">यहाँ Firebase में आए असली आवेदन दिखेंगे। अप्रूवल के बाद दुकानदार का पैनल सक्रिय होगा।</div></section>
+<section class="screen" id="products"><div class="sectionhead"><h2>📦 सामान प्रबंधन</h2><span class="muted">केवल एडमिन</span></div><div class="panel"><label for="adminProductShop" class="muted">दुकान चुनें</label><select id="adminProductShop" class="search"><option value="">दुकान चुनें</option></select><div id="adminProductList" style="margin-top:12px"><div class="empty">पहले दुकान चुनें।</div></div></div></section>
 <section class="screen" id="delivery"><div class="sectionhead"><h2>🛵 डिलीवरी मैनेजमेंट</h2><span class="muted">पार्टनर कंट्रोल</span></div><div class="panel"><h3>लंबित आवेदन</h3><div id="deliveryApplications"><div class="empty">आवेदन लोड हो रहे हैं…</div></div></div><div class="panel"><h3>रजिस्टर्ड डिलीवरी पार्टनर</h3><div id="deliveryPeople"><div class="empty">पार्टनर लोड हो रहे हैं…</div></div></div></section>
 <section class="screen" id="orders"><div class="sectionhead"><h2>🛒 ऑर्डर मैनेजमेंट</h2><span class="muted">Firebase के असली ऑर्डर</span></div><input class="search" placeholder="ऑर्डर ID खोजें..." data-search="orderList"><div class="panel" id="orderList"><div class="empty">Firebase से असली ऑर्डर लोड हो रहे हैं…</div></div></section>
 <section class="screen" id="finance"><div class="sectionhead"><h2>💳 पेमेंट और कमीशन</h2><span class="pill pending">सेटअप बाकी</span></div><div class="panel"><h3>वास्तविक पेमेंट कनेक्शन अभी नहीं जुड़ा है</h3><p class="muted">अभी ऐप में कोई सत्यापित पेमेंट गेटवे, कमीशन हिसाब या रिफंड रिकॉर्ड कनेक्ट नहीं है। इसलिए यहाँ बिक्री या कमाई के नकली आँकड़े नहीं दिखाए जाएँगे।</p></div><div class="notice">पेमेंट शुरू करने से पहले पेमेंट गेटवे अकाउंट, सर्वर-साइड भुगतान सत्यापन और रिफंड प्रक्रिया जोड़नी होगी।</div></section>
@@ -189,6 +190,47 @@ function renderAdminUsers(users){
   main.append(name,detail);row.append(avatar,main);list.append(row);
  });
 }
+function renderAdminProductShops(){
+ const select=document.getElementById('adminProductShop');if(!select)return;
+ const current=select.value;select.replaceChildren();
+ const first=document.createElement('option');first.value='';first.textContent='दुकान चुनें';select.append(first);
+ approvedShopkeepers.forEach(shop=>{const option=document.createElement('option');option.value=shop.uid;option.textContent=shop.shopName||shop.ownerName||shop.uid;select.append(option);});
+ if(approvedShopkeepers.some(shop=>shop.uid===current))select.value=current;
+}
+let stopAdminProducts=null;
+function watchAdminProducts(shopUid){
+ if(stopAdminProducts){stopAdminProducts();stopAdminProducts=null;}
+ const list=document.getElementById('adminProductList');list.replaceChildren();
+ if(!shopUid){list.innerHTML='<div class="empty">पहले दुकान चुनें।</div>';return;}
+ list.innerHTML='<div class="empty">सामान लोड हो रहा है…</div>';
+ stopAdminProducts=onSnapshot(collection(db,'shops',shopUid,'products'),snapshot=>{
+  list.replaceChildren();
+  if(snapshot.empty){list.innerHTML='<div class="empty">इस दुकान में सामान नहीं है।</div>';return;}
+  snapshot.docs.forEach(productDoc=>{
+   const product={id:productDoc.id,...productDoc.data()};
+   const row=document.createElement('div');row.className='record';
+   const main=document.createElement('div');main.className='recordmain';
+   const name=document.createElement('strong');name.textContent=product.name||'बिना नाम का सामान';
+   const detail=document.createElement('small');detail.textContent='₹'+Number(product.price||0)+' · '+(product.unit||'')+' · स्टॉक '+Number(product.stock||0);
+   const edit=document.createElement('button');edit.className='btn neutral';edit.textContent='अपडेट करें';
+   edit.onclick=async()=>{
+    const nextName=prompt('सामान का नाम:',product.name||'');if(nextName===null)return;
+    const price=prompt('रेट (₹):',String(product.price??''));if(price===null)return;
+    const stock=prompt('स्टॉक की मात्रा:',String(product.stock??0));if(stock===null)return;
+    const unit=prompt('मात्रा / यूनिट:',product.unit||'');if(unit===null)return;
+    const category=prompt('कैटेगरी:',product.category||'grocery');if(category===null)return;
+    const image=prompt('फोटो का पूरा https लिंक (खाली छोड़ने पर पुरानी फोटो हटेगी):',product.image||'');if(image===null)return;
+    const n=nextName.trim(),p=Number(price),q=Number(stock),u=unit.trim(),c=category.trim(),img=image.trim();
+    if(!n||!Number.isFinite(p)||p<=0||!Number.isInteger(q)||q<0||!u||!c||(img&&!/^https?:\\/\\//i.test(img))){toast('जानकारी सही भरें।');return;}
+    edit.disabled=true;
+    try{await updateDoc(doc(db,'shops',shopUid,'products',product.id),{name:n,price:p,stock:q,unit:u,category:c,image:img,active:q>0,updatedAt:serverTimestamp()});toast('सामान अपडेट हो गया। ग्राहक पैनल में अपने-आप बदल जाएगा।');}
+    catch(e){toast('अपडेट नहीं हुआ: '+(e.code||e.message));}
+    finally{edit.disabled=false;}
+   };
+   main.append(name,detail,edit);row.append(main);list.append(row);
+  });
+ },error=>{list.textContent='सामान लोड नहीं हुआ: '+(error.code||error.message);});
+}
 function renderAdminOrders(){
  const list=document.getElementById('orderList');list.replaceChildren();
  if(!adminOrders.length){list.innerHTML='<div class="empty">अभी कोई असली ऑर्डर उपलब्ध नहीं है।</div>';return;}
@@ -237,6 +279,7 @@ function showApplications(applications){
   actions.append(approve,reject);main.append(name,details,status,actions);row.append(avatar,main);list.append(row);
  });
 }
+document.getElementById('adminProductShop')?.addEventListener('change',e=>watchAdminProducts(e.target.value));
 let initialAdminFeeds=6;function markAdminFeedReady(){if(--initialAdminFeeds<=0)document.body.classList.remove('app-loading');}
 let functions=null;
 if(!firebaseConfigured){alert('Firebase setup पूरा नहीं है।');window.location.replace('login.html');}
@@ -260,7 +303,7 @@ else{
     approvedDeliveryPeople=snapshot.docs.map(d=>({uid:d.id,...d.data()}));renderDeliveryPeople();renderAdminOrders();markAdminFeedReady();
    },error=>{toast('डिलीवरी पार्टनर लोड नहीं हुए: '+(error.code||error.message));markAdminFeedReady();});
    onSnapshot(query(collection(db,'shops'),where('status','==','active')),snapshot=>{
-    approvedShopkeepers=snapshot.docs.map(d=>({uid:d.id,...d.data()}));renderAdminOrders();markAdminFeedReady();
+    approvedShopkeepers=snapshot.docs.map(d=>({uid:d.id,...d.data()}));renderAdminOrders();renderAdminProductShops();markAdminFeedReady();
    },error=>{toast('दुकानदार सूची लोड नहीं हुई: '+(error.code||error.message));markAdminFeedReady();});
    onSnapshot(query(collection(db,'users'),where('role','==','customer')),snapshot=>{
     renderAdminUsers(snapshot.docs.map(d=>({uid:d.id,...d.data()})));markAdminFeedReady();
