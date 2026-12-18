@@ -132,6 +132,7 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
 
 <section id="storeProfileView" style="display:none;background:#fff;border-radius:14px;padding:15px;margin:0 0 14px"><div style="display:flex;justify-content:space-between;align-items:center"><strong>🏪 Store Profile</strong><button id="closeStoreProfile" type="button" style="border:0;background:#eef5ec;border-radius:8px;padding:7px 10px">बंद करें ✕</button></div><h3 style="margin:14px 0 8px">दुकान की जानकारी</h3><p id="profileShopName" style="margin:6px 0;font-weight:700"></p><p id="profileShopAddress" style="margin:6px 0;font-size:13px;color:#526052"></p><p id="profileShopLocation" style="margin:6px 0;font-size:13px"></p><hr style="border:0;border-top:1px solid #e8eee6;margin:14px 0"><h3 style="margin:0 0 8px">दुकानदार की डिटेल</h3><p id="profileOwnerName" style="margin:6px 0;font-size:13px"></p><p id="profileOwnerPhone" style="margin:6px 0;font-size:13px"></p><p id="profileAlternatePhone" style="margin:6px 0;font-size:13px"></p><p id="profileOwnerEmail" style="margin:6px 0;font-size:13px"></p><button id="editStoreProfile" type="button" style="margin-top:12px;width:100%;padding:11px;border:0;border-radius:9px;background:#087f3d;color:white;font-weight:800">जानकारी बदलें</button></section>
 <section class="hero"><small id="shopWelcome">नमस्ते दुकानदार 👋</small><h1>आपकी दुकान</h1><p>आज का कारोबार और ऑर्डर यहाँ देखें</p></section>
+<section id="shopOpenControl" style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid #e2e8e2;border-radius:12px;padding:12px;margin:10px 0"><div><b>दुकान की स्थिति</b><small id="shopOpenStatus" style="display:block;color:#687568;margin-top:4px">लोड हो रही है…</small></div><button type="button" id="shopOpenToggle" style="border:0;border-radius:9px;padding:10px 14px;background:#087f3d;color:#fff;font-weight:800">दुकान बंद करें</button></section>
 <section class="stats">
  <article class="stat"><span class="ico">📦</span><b id="productCount">24</b><small>कुल सामान</small></article>
  <article class="stat"><span class="ico">🛍️</span><b id="orderCount">08</b><small>नए ऑर्डर</small></article>
@@ -191,6 +192,8 @@ const productList=document.getElementById('products'),orderList=document.getElem
 const notice=document.createElement('p');notice.setAttribute('role','status');notice.style.cssText='font-size:12px;color:#075f30;padding:8px 2px';
 productList.before(notice);
 let db=null,currentUser=null,products=[],orders=[],shopPoint=null,activeShopCategory=null;
+let shopIsOpen=true;function renderShopOpenControl(){const b=document.getElementById('shopOpenToggle'),t=document.getElementById('shopOpenStatus');if(!b||!t)return;b.textContent=shopIsOpen?'दुकान बंद करें':'दुकान खोलें';b.style.background=shopIsOpen?'#b3261e':'#087f3d';t.textContent=shopIsOpen?'अभी दुकान खुली है — ग्राहक ऑर्डर कर सकते हैं।':'अभी दुकान बंद है — ग्राहक ऑर्डर नहीं कर पाएँगे।';}
+document.getElementById('shopOpenToggle').addEventListener('click',async()=>{if(!currentUser||!db)return;const b=document.getElementById('shopOpenToggle');b.disabled=true;try{const next=!shopIsOpen;await updateDoc(doc(db,'shops',currentUser.uid),{shopOpen:next,updatedAt:serverTimestamp()});shopIsOpen=next;renderShopOpenControl();showMessage(next?'दुकान खोल दी गई।':'दुकान बंद कर दी गई।');}catch(e){showMessage('दुकान की स्थिति नहीं बदली: '+(e.code||e.message));}finally{b.disabled=false;}});
 let initialShopFeeds=2;function markShopFeedReady(){if(--initialShopFeeds<=0)document.body.classList.remove('app-loading');}
 function showMessage(message){notice.textContent=message;}
 function showShopLocation(){
@@ -525,7 +528,7 @@ async function loadShopProfile(){
  try{
   const [shopSnap,appSnap,userSnap]=await Promise.all([getDoc(doc(db,'shops',currentUser.uid)),getDoc(doc(db,'shopkeeperApplications',currentUser.uid)),getDoc(doc(db,'users',currentUser.uid))]);
   const data=shopSnap.exists()?shopSnap.data():{},application=appSnap.exists()?appSnap.data():{},userData=userSnap.exists()?userSnap.data():{};
-  document.getElementById('shopWelcome').textContent='नमस्ते '+(data.shopName||application.shopName||'दुकानदार')+' 👋';
+  shopIsOpen=data.shopOpen!==false;renderShopOpenControl();document.getElementById('shopOpenControl').style.display=shopSnap.exists()&&data.status==='active'?'flex':'none';document.getElementById('shopWelcome').textContent='नमस्ते '+(data.shopName||application.shopName||'दुकानदार')+' 👋';
   const complete=shopSnap.exists()&&data.status==='active'&&data.shopName&&data.address&&typeof data.latitude==='number'&&typeof data.longitude==='number';
   document.getElementById('shopProfileSection').style.display=complete?'none':'block';
   document.getElementById('saveShopProfile').textContent=shopSnap.exists()?'दुकान की जानकारी अपडेट करें':'दुकान की जानकारी सेव करें';
