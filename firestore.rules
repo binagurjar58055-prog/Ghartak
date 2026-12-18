@@ -95,7 +95,9 @@ service cloud.firestore {
         && request.auth.uid == shopId
         && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid
         && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['price','stock','active','updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['price','unit','stock','active','updatedAt'])
+        && request.resource.data.unit is string
+        && request.resource.data.unit.size() > 0
         && request.resource.data.price is number
         && request.resource.data.price > 0
         && request.resource.data.stock is int
