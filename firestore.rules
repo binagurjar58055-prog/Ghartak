@@ -95,6 +95,7 @@ service cloud.firestore {
         && request.auth.uid == shopId
         && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid
         && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+        && resource.data.adminLocked != true
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['price','unit','stock','active','updatedAt'])
         && request.resource.data.unit is string
         && request.resource.data.unit.size() > 0
