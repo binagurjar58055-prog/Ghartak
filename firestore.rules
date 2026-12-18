@@ -78,8 +78,10 @@ service cloud.firestore {
         && request.auth.uid == shopId
         && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid
         && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
-        && request.resource.data.keys().hasOnly(['name','price','stock','active','createdAt','updatedAt'])
+        && request.resource.data.keys().hasOnly(['name','category','price','unit','stock','active','createdAt','updatedAt'])
         && request.resource.data.name is string
+        && request.resource.data.category is string
+        && request.resource.data.unit is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 60
         && request.resource.data.price is number
@@ -91,7 +93,7 @@ service cloud.firestore {
         && request.auth.uid == shopId
         && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid
         && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','price','stock','active','updatedAt']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','category','price','unit','stock','active','updatedAt']));
       allow delete: if isAdmin() || (signedIn()
         && request.auth.token.shopkeeper == true
         && request.auth.uid == shopId
