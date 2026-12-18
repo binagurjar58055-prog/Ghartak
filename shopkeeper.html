@@ -456,25 +456,30 @@ function syncOrderSiren(){
  if(!pending||!sirenEnabled) stopOrderSiren(); else startOrderSiren();
 }
 let sirenEnabled=false;
-let sirenContext=null,sirenOscillator=null,sirenGain=null,sirenPulseTimer=null,sirenHigh=true;
+let sirenContext=null,sirenOscillators=[],sirenGain=null,sirenPulseTimer=null,sirenHigh=true;
 function startOrderSiren(){
- if(sirenOscillator||!sirenEnabled)return;
+ if(sirenOscillators.length||!sirenEnabled)return;
  try{
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
   if(!AudioCtx)return;
   sirenContext=sirenContext||new AudioCtx();
   if(sirenContext.state==='suspended')sirenContext.resume().catch(()=>{});
-  sirenOscillator=sirenContext.createOscillator();sirenGain=sirenContext.createGain();
-  sirenOscillator.type='sawtooth';sirenOscillator.frequency.value=880;
-  sirenGain.gain.value=0.001;
-  sirenOscillator.connect(sirenGain);sirenGain.connect(sirenContext.destination);sirenOscillator.start();
-  const pulse=()=>{if(!sirenOscillator||!sirenContext)return;const now=sirenContext.currentTime;sirenHigh=!sirenHigh;sirenOscillator.frequency.setTargetAtTime(sirenHigh?880:660,now,0.025);sirenGain.gain.cancelScheduledValues(now);sirenGain.gain.setValueAtTime(0.001,now);sirenGain.gain.linearRampToValueAtTime(0.19,now+0.04);sirenGain.gain.setValueAtTime(0.19,now+0.27);sirenGain.gain.linearRampToValueAtTime(0.001,now+0.35);};
+  sirenGain=sirenContext.createGain();sirenGain.gain.value=0.001;sirenGain.connect(sirenContext.destination);
+  [1,2,3].forEach((multiple,index)=>{
+   const oscillator=sirenContext.createOscillator(),partialGain=sirenContext.createGain();
+   oscillator.type='sine';oscillator.frequency.value=880*multiple;
+   partialGain.gain.value=[1,0.28,0.08][index];
+   oscillator.connect(partialGain);partialGain.connect(sirenGain);oscillator.start();
+   sirenOscillators.push(oscillator);
+  });
+  const pulse=()=>{if(!sirenOscillators.length||!sirenContext)return;const now=sirenContext.currentTime;sirenHigh=!sirenHigh;const base=sirenHigh?880:660;sirenOscillators.forEach((oscillator,index)=>oscillator.frequency.setTargetAtTime(base*(index+1),now,0.025));sirenGain.gain.cancelScheduledValues(now);sirenGain.gain.setValueAtTime(0.001,now);sirenGain.gain.linearRampToValueAtTime(0.19,now+0.04);sirenGain.gain.setValueAtTime(0.19,now+0.27);sirenGain.gain.linearRampToValueAtTime(0.001,now+0.35);};
   pulse();sirenPulseTimer=setInterval(pulse,360);
  }catch(error){console.warn('Order siren could not start:',error);}
 }
 function stopOrderSiren(){
  if(sirenPulseTimer){clearInterval(sirenPulseTimer);sirenPulseTimer=null;}
- if(sirenOscillator){try{sirenOscillator.stop();}catch(error){}try{sirenOscillator.disconnect();}catch(error){}sirenOscillator=null;}
+ sirenOscillators.forEach(oscillator=>{try{oscillator.stop();}catch(error){}try{oscillator.disconnect();}catch(error){}});
+ sirenOscillators=[];
  if(sirenGain){try{sirenGain.disconnect();}catch(error){}sirenGain=null;}
 }
 const sirenToggle=document.getElementById('sirenToggle');
