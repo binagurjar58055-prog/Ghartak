@@ -227,6 +227,34 @@ function watchAdminProducts(shopUid){
     catch(e){toast('अपडेट नहीं हुआ: '+(e.code||e.message));}
     finally{edit.disabled=false;}
    };
+   const controls=document.createElement('div');controls.style.cssText='display:grid;grid-template-columns:minmax(110px,1fr) auto;gap:7px;align-items:center;margin-top:9px;width:100%';
+   const unitText=String(product.unit||'1 पीस'),match=unitText.match(/(\\d+(?:\\.\\d+)?)\\s*(किलो|kg|ग्राम|g|ml|लीटर|l)/i);
+   let amount=match?Number(match[1]):1,kind=match?match[2].toLowerCase():'piece';
+   if(/किलो|kg|लीटर|l/i.test(kind))amount*=1000;
+   const grams=/ग्राम|g|किलो|kg/i.test(kind),ml=/ml|लीटर|l/i.test(kind);
+   const label=v=>grams?(v>=1000?(v/1000)+' किलो':v+' ग्राम'):ml?(v>=1000?(v/1000)+' L':v+' ml'):v+' '+unitText.replace(/^\\d+(?:\\.\\d+)?\\s*/,'');
+   const amounts=grams?[200,250,500,750,1000,2000,5000,10000]:ml?[250,500,750,1000,2000,5000]:[1,2,3,5,10,15,20,25,30];
+   const rateBox=document.createElement('div');rateBox.style.cssText='display:flex;border:1px solid #dce6d9;border-radius:7px;overflow:hidden;background:white;min-width:0';
+   const rateInput=document.createElement('input');rateInput.type='number';rateInput.min='0.01';rateInput.step='0.01';rateInput.value=String(product.price??'');rateInput.placeholder='₹/'+label(amount);rateInput.style.cssText='width:100%;min-width:0;border:0;padding:8px';
+   const unitSelect=document.createElement('select');unitSelect.style.cssText='width:82px;min-width:82px;border:0;border-left:1px solid #dce6d9;background:white';
+   amounts.forEach(v=>{const o=document.createElement('option');o.value=String(v);o.textContent=label(v);unitSelect.append(o);});
+   if(!amounts.includes(amount)){const o=document.createElement('option');o.value=String(amount);o.textContent=label(amount);unitSelect.append(o);}
+   unitSelect.value=String(amount);rateBox.append(rateInput,unitSelect);
+   const quantity=document.createElement('div');quantity.style.cssText='display:flex;align-items:center;gap:5px;justify-content:flex-end';
+   const minus=document.createElement('button');minus.type='button';minus.className='btn neutral';minus.textContent='−';minus.style.padding='6px 11px';
+   const qty=document.createElement('b');qty.textContent=String(Number(product.stock||0));qty.style.minWidth='18px';qty.style.textAlign='center';
+   const plus=document.createElement('button');plus.type='button';plus.className='btn neutral';plus.textContent='+';plus.style.padding='6px 11px';
+   let chosen=amount;
+   const total=document.createElement('small');total.style.cssText='grid-column:1/-1;text-align:right;color:#075f30;font-weight:800';
+   const refresh=()=>{total.textContent='कुल वजन: '+label(chosen*Number(qty.textContent))+' · कुल पैसे: ₹'+(Number(rateInput.value||0)*Number(qty.textContent)).toLocaleString('en-IN',{maximumFractionDigits:2});};
+   minus.onclick=()=>{qty.textContent=String(Math.max(0,Number(qty.textContent)-1));refresh();};
+   plus.onclick=()=>{qty.textContent=String(Math.min(999,Number(qty.textContent)+1));refresh();};
+   unitSelect.onchange=()=>{chosen=Number(unitSelect.value);rateInput.value='';rateInput.placeholder='₹/'+label(chosen);refresh();rateInput.focus();};
+   rateInput.oninput=refresh;refresh();quantity.append(minus,qty,plus);
+   const saveControls=document.createElement('button');saveControls.type='button';saveControls.className='btn primary';saveControls.textContent='रेट/मात्रा अपडेट';
+   saveControls.style.gridColumn='1/-1';
+   saveControls.onclick=async()=>{const p=Number(rateInput.value),q=Number(qty.textContent);if(!Number.isFinite(p)||p<=0){toast('सही रेट भरें।');rateInput.focus();return;}saveControls.disabled=true;try{await updateDoc(doc(db,'shops',shopUid,'products',product.id),{price:p,unit:label(chosen),stock:q,active:q>0,updatedAt:serverTimestamp()});toast('रेट, वजन और स्टॉक अपडेट हो गया।');}catch(e){toast('अपडेट नहीं हुआ: '+(e.code||e.message));}finally{saveControls.disabled=false;}};
+   controls.append(rateBox,quantity,total,saveControls);main.append(controls);
    main.append(name,detail,edit);row.append(main);list.append(row);
   });
  },error=>{list.textContent='सामान लोड नहीं हुआ: '+(error.code||error.message);});
