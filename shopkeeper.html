@@ -263,7 +263,13 @@ const itemPhotoFiles={
  'अदरक':'ginger','शिमला मिर्च':'bell_pepper',
  'दूध':'milk','दही':'yogurt','पनीर':'paneer','मक्खन':'butter','घी':'ghee','छाछ':'buttermilk','क्रीम':'cream',
  'आटा':'flour','चावल':'rice','चीनी':'sugar','नमक':'salt','बेसन':'gram_flour','सूजी':'semolina','मैदा':'plain_flour',
- 'दाल अरहर':'toor_dal','दाल मूंग':'mung_beans','चना':'chickpeas','राजमा':'kidney_beans','पोहा':'rice_flakes'
+ 'दाल अरहर':'toor_dal','दाल मूंग':'mung_beans','चना':'chickpeas','राजमा':'kidney_beans','पोहा':'rice_flakes',
+ 'सरसों तेल':'mustard_oil','रिफाइंड तेल':'sunflower_oil','मूंगफली तेल':'peanut_oil','देसी घी':'ghee',
+ 'हल्दी पाउडर':'turmeric','लाल मिर्च':'chili_powder','धनिया पाउडर':'coriander_powder','जीरा':'cumin','गरम मसाला':'garam_masala','राई':'mustard_seeds','हींग':'asafoetida',
+ 'पारले-जी बिस्कुट':'biscuits','ग्लूकोज बिस्कुट':'cookies','नमकीन':'sev','चिप्स':'potato_chips','कुरकुरे':'crisps','भुजिया':'bhujia',
+ 'ब्रेड':'bread','पाव':'bread_rolls','बन':'burger_buns','रस्क':'rusk','केक':'cake',
+ 'कोला ड्रिंक':'cola','लेमन सोडा':'lemon_soda','ऑरेंज ड्रिंक':'orange_juice','पानी की बोतल':'water_bottle','सोडा':'soda_water',
+ 'बादाम':'almonds','काजू':'cashews','किशमिश':'raisins','अखरोट':'walnuts','पिस्ता':'pistachios','छुहारा':'dates'
 };
 function itemPhotoUrl(name){
  if(name==='छाछ')return 'https://indiacaloriestorage.blob.core.windows.net/food-images-public/foods/india/homemade-buttermilk-054cdc5b_v1/card.png';
@@ -310,7 +316,7 @@ function renderShopCatalog(category){
   if(!Number.isFinite(Number(catalogQuantities[key]))||Number(catalogQuantities[key])<1)catalogQuantities[key]=1;
   const info=document.createElement('div');info.style.cssText='display:flex;align-items:center;gap:9px;min-width:0';
   const photo=document.createElement('img');photo.className='shop-catalog-photo';
-  const specificPhoto=(category==='fruit'||category==='veg'||category==='dairy'||category==='grocery')?itemPhotoUrl(name):null;
+  const specificPhoto=(category==='fruit'||category==='veg'||category==='dairy'||category==='grocery'||category==='oil'||category==='spice'||category==='snack'||category==='bakery'||category==='drink'||category==='dry')?itemPhotoUrl(name):null;
   photo.src=specificPhoto||shopCategoryPhotos[category];
   photo.alt=name+' की फोटो';
   photo.onerror=()=>{const fallbacks={'भिंडी':['https://www.themealdb.com/images/ingredients/Okra.png'],'लौकी':['https://foodbhasha.com/img/bottle-gourd.webp'],'करेला':['https://dukaan.b-cdn.net/700x700/webp/media/ff59d343-0d1d-45d0-9d3e-fa01bdd8b7af.jpg']};const list=fallbacks[name]||[];const next=Number(photo.dataset.fallbackIndex||0);if(next<list.length){photo.dataset.fallbackIndex=String(next+1);photo.src=list[next];}else{photo.onerror=null;if(category==='fruit'){photo.style.visibility='hidden';}else{photo.src=shopCategoryPhotos[category];}}};
