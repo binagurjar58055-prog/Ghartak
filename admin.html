@@ -254,8 +254,8 @@ function watchAdminProducts(shopUid){
    const saveControls=document.createElement('button');saveControls.type='button';saveControls.className='btn primary';saveControls.textContent='रेट/मात्रा अपडेट';
    saveControls.style.gridColumn='1/-1';
    saveControls.onclick=async()=>{const p=Number(rateInput.value),q=Number(qty.textContent);if(!Number.isFinite(p)||p<=0){toast('सही रेट भरें।');rateInput.focus();return;}saveControls.disabled=true;try{await updateDoc(doc(db,'shops',shopUid,'products',product.id),{price:p,unit:label(chosen),stock:q,active:q>0,updatedAt:serverTimestamp()});toast('रेट, वजन और स्टॉक अपडेट हो गया।');}catch(e){toast('अपडेट नहीं हुआ: '+(e.code||e.message));}finally{saveControls.disabled=false;}};
-   controls.append(rateBox,quantity,total,saveControls);main.append(controls);
-   main.append(name,detail,edit);row.append(main);list.append(row);
+   controls.append(rateBox,quantity,total,saveControls);
+   main.append(name,detail,edit,controls);row.append(main);list.append(row);
   });
  },error=>{list.textContent='सामान लोड नहीं हुआ: '+(error.code||error.message);});
 }
