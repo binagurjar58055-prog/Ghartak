@@ -592,9 +592,10 @@ if(!firebaseConfigured){showMessage('Firebase Web App कॉन्फ़िग�
 else{
  const app=initializeApp(firebaseConfig);const auth=getAuth(app);db=getFirestore(app);
  onAuthStateChanged(auth,async user=>{
+  document.body.classList.remove('app-loading');
   if(!user){window.location.replace('login.html');return;}
   try{
-   const token=await user.getIdTokenResult(true);
+   const token=await user.getIdTokenResult();
    const isGharTakOwner=user.email?.toLowerCase()==='binagurjar58055@gmail.com' && token.claims.email_verified===true;
    if(token.claims.shopkeeper!==true && !isGharTakOwner){alert('इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।');window.location.replace('login.html');return;}
    currentUser=user;document.body.classList.remove('app-loading');showMessage('दुकान Firebase से कनेक्ट है।');await loadShopProfile();
