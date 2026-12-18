@@ -212,7 +212,7 @@ function watchAdminProducts(shopUid){
    const main=document.createElement('div');main.className='recordmain';
    const name=document.createElement('strong');name.textContent=product.name||'बिना नाम का सामान';
    const detail=document.createElement('small');detail.textContent='₹'+Number(product.price||0)+' · '+(product.unit||'')+' · स्टॉक '+Number(product.stock||0);
-   const edit=document.createElement('button');edit.className='btn neutral';edit.textContent='अपडेट करें';
+   const edit=document.createElement('button');edit.className='btn neutral';edit.textContent='जानकारी बदलें';
    edit.onclick=async()=>{
     const nextName=prompt('सामान का नाम:',product.name||'');if(nextName===null)return;
     const price=prompt('रेट (₹):',String(product.price??''));if(price===null)return;
