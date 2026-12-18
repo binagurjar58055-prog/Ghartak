@@ -423,11 +423,11 @@ function renderProducts(){
   const info=document.createElement('div'),title=document.createElement('b'),detail=document.createElement('small'),tag=document.createElement('span'),photo=document.createElement('img');
   photo.src=product.image||itemPhotoUrl(product.name||'')||'';photo.alt=(product.name||'सामान')+' की फोटो';photo.style.cssText='width:42px;height:42px;object-fit:cover;border-radius:8px;margin-right:8px;vertical-align:middle';photo.onerror=()=>{photo.style.display='none';};
   title.textContent=product.name||'बिना नाम का सामान';
-  const stockUnit=String(product.unit||'1 पीस'),stockMatch=stockUnit.match(/(\\d+(?:\\.\\d+)?)\\s*(किलो|kg|ग्राम|g|ml|लीटर|l)/i);
+  const stockUnit=String(product.unit||'1 पीस'),stockMatch=stockUnit.match(/(\d+(?:\.\d+)?)\s*(किलो|kg|ग्राम|g|ml|लीटर|l)/i);
   let stockPack=stockMatch?Number(stockMatch[1]):1;const stockKind=stockMatch?stockMatch[2].toLowerCase():'piece';
   if(/किलो|kg|लीटर|l/i.test(stockKind))stockPack*=1000;
   const stockGram=/ग्राम|g|किलो|kg/i.test(stockKind),stockMl=/ml|लीटर|l/i.test(stockKind);
-  const stockLabel=amount=>stockGram?(amount>=1000?(amount/1000)+' किलो':amount+' ग्राम'):stockMl?(amount>=1000?(amount/1000)+' L':amount+' ml'):amount+' '+stockUnit.replace(/^\\d+(?:\\.\\d+)?\\s*/,'');
+  const stockLabel=amount=>stockGram?(amount>=1000?(amount/1000)+' किलो':amount+' ग्राम'):stockMl?(amount>=1000?(amount/1000)+' L':amount+' ml'):amount+' '+stockUnit.replace(/^\d+(?:\.\d+)?\s*/,'');
   const currentStock=Number(product.stock||0);
   detail.textContent='₹'+Number(product.price||0).toLocaleString('en-IN')+' · स्टॉक: '+currentStock+' पैक ('+stockLabel(currentStock*stockPack)+')';
   tag.className='tag '+(currentStock>0?'ready':'');tag.textContent=currentStock>0?'स्टॉक में':'स्टॉक खत्म';
