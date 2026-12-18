@@ -372,7 +372,7 @@ function renderShopCatalog(category){
   price.addEventListener('input',updateTotal);price.addEventListener('change',updateTotal);
   const update=delta=>{catalogQuantities[key]=Math.max(existingProduct?0:1,Math.min(999,getQuantity()+delta));count.textContent=String(getQuantity());updateTotal();};
   minus.onclick=()=>update(-1);plus.onclick=()=>update(1);
-  quantitySelect.onchange=()=>{if(quantitySelect.value){selectedAmount=Number(quantitySelect.value);rateUnitLabel=unitLabel(selectedAmount);price.placeholder='₹/'+rateUnitLabel;catalogQuantities[key]=1;count.textContent='1';updateTotal();}};
+  quantitySelect.onchange=()=>{if(quantitySelect.value){selectedAmount=Number(quantitySelect.value);rateUnitLabel=unitLabel(selectedAmount);price.value='';price.placeholder='₹/'+rateUnitLabel;catalogQuantities[key]=1;count.textContent='1';updateTotal();price.focus();}};
   qtyWrap.append(minus,count,plus);
   const add=document.createElement('button');add.type='button';add.textContent=existingProduct?'अपडेट करें':'जोड़ें';
   add.onclick=async()=>{
