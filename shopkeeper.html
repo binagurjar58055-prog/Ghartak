@@ -399,6 +399,25 @@ function renderProducts(){
   detail.textContent='₹'+Number(product.price||0).toLocaleString('en-IN')+' · स्टॉक: '+Number(product.stock||0);
   tag.className='tag '+(Number(product.stock)>0?'ready':'');tag.textContent=Number(product.stock)>0?'स्टॉक में':'स्टॉक खत्म';
   info.append(photo,title,detail);
+  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:6px;align-items:center;margin-top:7px';
+  const editButton=document.createElement('button');editButton.type='button';editButton.textContent='रेट / स्टॉक बदलें';editButton.style.cssText='border:0;border-radius:8px;background:#087f3d;color:white;padding:7px 10px;font-weight:800;font-size:11px';
+  editButton.onclick=async()=>{
+   const priceText=prompt((product.name||'सामान')+' का नया रेट (₹) लिखें:',String(product.price??''));
+   if(priceText===null)return;
+   const price=Number(priceText);
+   if(!Number.isFinite(price)||price<=0){showMessage('सही रेट लिखें।');return;}
+   const stockText=prompt((product.name||'सामान')+' का नया स्टॉक लिखें:',String(product.stock??0));
+   if(stockText===null)return;
+   const stock=Number(stockText);
+   if(!Number.isInteger(stock)||stock<0){showMessage('स्टॉक 0 या उससे ज्यादा पूरा अंक होना चाहिए।');return;}
+   editButton.disabled=true;
+   try{
+    await updateDoc(doc(db,'shops',currentUser.uid,'products',product.id),{price,stock,active:stock>0,updatedAt:serverTimestamp()});
+    showMessage('रेट और स्टॉक अपडेट हो गए। ग्राहक पैनल में अपने-आप नया रेट दिखेगा।');
+   }catch(error){showMessage('अपडेट नहीं हुआ: '+(error.code||error.message));}
+   finally{editButton.disabled=false;}
+  };
+  actions.append(editButton);info.append(actions);
   item.append(info,tag);productList.append(item);
  });
  document.getElementById('productCount').textContent=products.length;
