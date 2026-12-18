@@ -354,7 +354,7 @@ function renderShopCatalog(category){
   const savedUnitMatch=String(existingProduct?.unit||'').match(/(\d+(?:\.\d+)?)\s*(किलो|kg|ग्राम|g|ml|लीटर|l)/i);
   let selectedAmount=savedUnitMatch?Number(savedUnitMatch[1]):minimumAmount;
   if(savedUnitMatch&&/किलो|kg|लीटर|l/i.test(savedUnitMatch[2]))selectedAmount*=1000;
-  if(!optionAmounts.includes(selectedAmount))optionAmounts.unshift(selectedAmount);
+  if(!optionAmounts.includes(selectedAmount)){const savedOption=document.createElement('option');savedOption.value=String(selectedAmount);savedOption.textContent=unitLabel(selectedAmount);quantitySelect.append(savedOption);}
   let rateUnitLabel=existingProduct?.unit||unitLabel(selectedAmount);
   if(existingProduct)quantitySelect.value=String(selectedAmount);
   rateWrap.append(price,quantitySelect);
@@ -372,7 +372,7 @@ function renderShopCatalog(category){
   price.addEventListener('input',updateTotal);price.addEventListener('change',updateTotal);
   const update=delta=>{catalogQuantities[key]=Math.max(existingProduct?0:1,Math.min(999,getQuantity()+delta));count.textContent=String(getQuantity());updateTotal();};
   minus.onclick=()=>update(-1);plus.onclick=()=>update(1);
-  quantitySelect.onchange=()=>{if(quantitySelect.value){selectedAmount=Number(quantitySelect.value);rateUnitLabel=unitLabel(selectedAmount);price.placeholder='₹/'+rateUnitLabel;catalogQuantities[key]=1;count.textContent='1';updateTotal();}quantitySelect.value='';};
+  quantitySelect.onchange=()=>{if(quantitySelect.value){selectedAmount=Number(quantitySelect.value);rateUnitLabel=unitLabel(selectedAmount);price.placeholder='₹/'+rateUnitLabel;catalogQuantities[key]=1;count.textContent='1';updateTotal();}};
   qtyWrap.append(minus,count,plus);
   const add=document.createElement('button');add.type='button';add.textContent=existingProduct?'अपडेट करें':'जोड़ें';
   add.onclick=async()=>{
