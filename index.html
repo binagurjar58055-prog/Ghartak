@@ -480,7 +480,7 @@ async function selectCustomerShop(shop){
  renderShopChoices(window.ghartakShops||[]);
  shopProductsUnsubscribe=onSnapshot(query(collection(profileDb,'shops',shop.uid,'products'),where('active','==',true)),snap=>{
   const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>Number(x.stock)>0);
-  p=rows.map(x=>[x.name||'सामान',x.category||'all',Number(x.price)||0,x.unit||'दुकान का सामान',x.image||'']);
+  p=rows.map(x=>[x.name||'सामान',x.category||'all',Number(x.price)||0,x.unit||'दुकान का सामान',x.image||itemPhotoUrl(x.name||'')||'']);
   cart={};render();
   document.getElementById('shopStatus').textContent=(shop.shopName||'दुकान')+' चुनी गई · '+rows.length+' सामान उपलब्ध';
   if(!rows.length)document.getElementById('products').innerHTML='<div class="empty">इस दुकान ने अभी सामान नहीं जोड़ा है। दूसरी दुकान चुनें।</div>';
