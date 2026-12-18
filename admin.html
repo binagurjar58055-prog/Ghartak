@@ -212,6 +212,20 @@ function watchAdminProducts(shopUid){
    const main=document.createElement('div');main.className='recordmain';
    const name=document.createElement('strong');name.textContent=product.name||'बिना नाम का सामान';
    const detail=document.createElement('small');detail.textContent='₹'+Number(product.price||0)+' · '+(product.unit||'')+' · स्टॉक '+Number(product.stock||0);
+   const stockUnit=String(product.unit||'1 पीस'),stockMatch=stockUnit.match(/(\\d+(?:\\.\\d+)?)\\s*(किलो|kg|ग्राम|g|ml|लीटर|l)/i);
+   let stockPack=stockMatch?Number(stockMatch[1]):1;const stockKind=stockMatch?stockMatch[2].toLowerCase():'piece';
+   if(/किलो|kg|लीटर|l/i.test(stockKind))stockPack*=1000;
+   const stockGram=/ग्राम|g|किलो|kg/i.test(stockKind),stockMl=/ml|लीटर|l/i.test(stockKind);
+   const stockLabel=amount=>stockGram?(amount>=1000?(amount/1000)+' किलो':amount+' ग्राम'):stockMl?(amount>=1000?(amount/1000)+' L':amount+' ml'):amount+' '+stockUnit.replace(/^\\d+(?:\\.\\d+)?\\s*/,'');
+   const currentStock=Number(product.stock||0);
+   const stockControls=document.createElement('div');stockControls.style.cssText='display:flex;align-items:center;gap:7px;margin:7px 0';
+   const stockTitle=document.createElement('small');stockTitle.textContent='मौजूदा स्टॉक: '+currentStock+' पैक ('+stockLabel(currentStock*stockPack)+')';stockTitle.style.marginRight='auto';
+   const stockMinus=document.createElement('button');stockMinus.type='button';stockMinus.className='btn neutral';stockMinus.textContent='−';stockMinus.title='एक '+stockLabel(stockPack)+' स्टॉक घटाएँ';
+   const stockCount=document.createElement('b');stockCount.textContent=String(currentStock);
+   const stockPlus=document.createElement('button');stockPlus.type='button';stockPlus.className='btn neutral';stockPlus.textContent='+';stockPlus.title='एक '+stockLabel(stockPack)+' स्टॉक बढ़ाएँ';
+   const changeStock=async delta=>{const next=Math.max(0,currentStock+delta);if(next===currentStock)return;stockMinus.disabled=true;stockPlus.disabled=true;try{await updateDoc(doc(db,'shops',shopUid,'products',product.id),{stock:next,active:next>0,adminLocked:true,updatedAt:serverTimestamp()});toast((product.name||'सामान')+' का स्टॉक '+(delta>0?'बढ़ा दिया':'घटा दिया')+'।');}catch(e){toast('स्टॉक नहीं बदला: '+(e.code||e.message));}finally{stockMinus.disabled=false;stockPlus.disabled=false;}};
+   stockMinus.disabled=currentStock<=0;stockMinus.onclick=()=>changeStock(-1);stockPlus.onclick=()=>changeStock(1);
+   stockControls.append(stockTitle,stockMinus,stockCount,stockPlus);
    const edit=document.createElement('button');edit.className='btn neutral';edit.textContent='जानकारी बदलें';
    edit.onclick=async()=>{
     const nextName=prompt('सामान का नाम:',product.name||'');if(nextName===null)return;
@@ -265,7 +279,7 @@ function watchAdminProducts(shopUid){
     saveControls.disabled=true;try{await updateDoc(doc(db,'shops',shopUid,'products',product.id),{price:p,unit:label(chosen),stock:finalStock,active:finalStock>0,adminLocked:true,updatedAt:serverTimestamp()});toast(addQty+' मात्रा सामान स्टॉक में जोड़ दिया गया।');qty.textContent='1';refresh();}
     catch(e){toast('सामान नहीं जुड़ा: '+(e.code||e.message));}finally{saveControls.disabled=false;}};
    controls.append(rateBox,quantity,total,saveControls);
-   main.append(name,detail,edit,controls);row.append(main);list.append(row);
+   main.append(name,detail,stockControls,edit,controls);row.append(main);list.append(row);
   });
  },error=>{list.textContent='सामान लोड नहीं हुआ: '+(error.code||error.message);});
 }
