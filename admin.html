@@ -242,7 +242,7 @@ function watchAdminProducts(shopUid){
    unitSelect.value=String(amount);rateBox.append(rateInput,unitSelect);
    const quantity=document.createElement('div');quantity.style.cssText='display:flex;align-items:center;gap:5px;justify-content:flex-end';
    const minus=document.createElement('button');minus.type='button';minus.className='btn neutral';minus.textContent='−';minus.style.padding='6px 11px';
-   const qty=document.createElement('b');qty.textContent=String(Number(product.stock||0));qty.style.minWidth='18px';qty.style.textAlign='center';
+   const qty=document.createElement('b');qty.textContent='1';qty.style.minWidth='18px';qty.style.textAlign='center';
    const plus=document.createElement('button');plus.type='button';plus.className='btn neutral';plus.textContent='+';plus.style.padding='6px 11px';
    let chosen=amount;
    const total=document.createElement('small');total.style.cssText='grid-column:1/-1;text-align:right;color:#075f30;font-weight:800';
@@ -251,9 +251,19 @@ function watchAdminProducts(shopUid){
    plus.onclick=()=>{qty.textContent=String(Math.min(999,Number(qty.textContent)+1));refresh();};
    unitSelect.onchange=()=>{chosen=Number(unitSelect.value);rateInput.value='';rateInput.placeholder='₹/'+label(chosen);refresh();rateInput.focus();};
    rateInput.oninput=refresh;refresh();quantity.append(minus,qty,plus);
-   const saveControls=document.createElement('button');saveControls.type='button';saveControls.className='btn primary';saveControls.textContent='रेट/मात्रा अपडेट';
+   const saveControls=document.createElement('button');saveControls.type='button';saveControls.className='btn primary';saveControls.textContent='जोड़ें';
    saveControls.style.gridColumn='1/-1';
-   saveControls.onclick=async()=>{const p=Number(rateInput.value),q=Number(qty.textContent);if(!Number.isFinite(p)||p<=0){toast('सही रेट भरें।');rateInput.focus();return;}saveControls.disabled=true;try{await updateDoc(doc(db,'shops',shopUid,'products',product.id),{price:p,unit:label(chosen),stock:q,active:q>0,adminLocked:true,updatedAt:serverTimestamp()});toast('रेट, वजन और स्टॉक अपडेट हो गया।');}catch(e){toast('अपडेट नहीं हुआ: '+(e.code||e.message));}finally{saveControls.disabled=false;}};
+   saveControls.onclick=async()=>{const p=Number(rateInput.value),addQty=Number(qty.textContent);if(!Number.isFinite(p)||p<=0){toast('सही रेट भरें।');rateInput.focus();return;}if(!Number.isInteger(addQty)||addQty<1){toast('जोड़ने की मात्रा कम से कम 1 रखें।');return;}
+    const oldMatch=String(product.unit||'').match(/(\\d+(?:\\.\\d+)?)\\s*(किलो|kg|ग्राम|g|ml|लीटर|l)/i);
+    let oldAmount=oldMatch?Number(oldMatch[1]):1;const oldKind=oldMatch?oldMatch[2].toLowerCase():'piece';
+    if(/किलो|kg|लीटर|l/i.test(oldKind))oldAmount*=1000;
+    const oldIsGram=/ग्राम|g|किलो|kg/i.test(oldKind),oldIsMl=/ml|लीटर|l/i.test(oldKind);
+    const sameMeasure=(grams&&oldIsGram)||(ml&&oldIsMl);
+    const existingStock=Number(product.stock||0);
+    const carriedStock=sameMeasure?Math.round((existingStock*oldAmount)/chosen*1000)/1000:existingStock;
+    const finalStock=carriedStock+addQty;
+    saveControls.disabled=true;try{await updateDoc(doc(db,'shops',shopUid,'products',product.id),{price:p,unit:label(chosen),stock:finalStock,active:finalStock>0,adminLocked:true,updatedAt:serverTimestamp()});toast(addQty+' मात्रा सामान स्टॉक में जोड़ दिया गया।');qty.textContent='1';refresh();}
+    catch(e){toast('सामान नहीं जुड़ा: '+(e.code||e.message));}finally{saveControls.disabled=false;}};
    controls.append(rateBox,quantity,total,saveControls);
    main.append(name,detail,edit,controls);row.append(main);list.append(row);
   });
