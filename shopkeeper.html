@@ -192,8 +192,8 @@ const productList=document.getElementById('products'),orderList=document.getElem
 const notice=document.createElement('p');notice.setAttribute('role','status');notice.style.cssText='font-size:12px;color:#075f30;padding:8px 2px';
 productList.before(notice);
 let db=null,currentUser=null,products=[],orders=[],shopPoint=null,activeShopCategory=null;
-let shopIsOpen=true;function renderShopOpenControl(){const b=document.getElementById('shopOpenToggle'),t=document.getElementById('shopOpenStatus');if(!b||!t)return;b.textContent=shopIsOpen?'दुकान बंद करें':'दुकान खोलें';b.style.background=shopIsOpen?'#b3261e':'#087f3d';t.textContent=shopIsOpen?'अभी दुकान खुली है — ग्राहक ऑर्डर कर सकते हैं।':'अभी दुकान बंद है — ग्राहक ऑर्डर नहीं कर पाएँगे।';}
-document.getElementById('shopOpenToggle').addEventListener('click',async()=>{if(!currentUser||!db)return;const b=document.getElementById('shopOpenToggle');b.disabled=true;try{const next=!shopIsOpen;await updateDoc(doc(db,'shops',currentUser.uid),{shopOpen:next,updatedAt:serverTimestamp()});shopIsOpen=next;renderShopOpenControl();showMessage(next?'दुकान खोल दी गई।':'दुकान बंद कर दी गई।');}catch(e){showMessage('दुकान की स्थिति नहीं बदली: '+(e.code||e.message));}finally{b.disabled=false;}});
+let shopIsOpen=true,shopOpenLocked=false;function renderShopOpenControl(){const b=document.getElementById('shopOpenToggle'),t=document.getElementById('shopOpenStatus');if(!b||!t)return;b.textContent=shopIsOpen?'OPEN':'CLOSE';b.style.background=shopIsOpen?'#087f3d':'#b3261e';b.disabled=shopOpenLocked;b.style.opacity=shopOpenLocked?'.55':'1';b.title=shopOpenLocked?'एडमिन ने यह कंट्रोल लॉक किया है।':'';t.textContent=shopOpenLocked?'Admin locked this control':(shopIsOpen?'दुकान खुली है':'दुकान बंद है');}
+document.getElementById('shopOpenToggle').addEventListener('click',async()=>{if(!currentUser||!db||shopOpenLocked)return;const b=document.getElementById('shopOpenToggle');b.disabled=true;try{const next=!shopIsOpen;await updateDoc(doc(db,'shops',currentUser.uid),{shopOpen:next,updatedAt:serverTimestamp()});shopIsOpen=next;renderShopOpenControl();showMessage(next?'दुकान OPEN कर दी गई।':'दुकान CLOSE कर दी गई।');}catch(e){showMessage('दुकान की स्थिति नहीं बदली: '+(e.code||e.message));}finally{renderShopOpenControl();}});
 let initialShopFeeds=2;function markShopFeedReady(){if(--initialShopFeeds<=0)document.body.classList.remove('app-loading');}
 function showMessage(message){notice.textContent=message;}
 function showShopLocation(){
@@ -528,7 +528,7 @@ async function loadShopProfile(){
  try{
   const [shopSnap,appSnap,userSnap]=await Promise.all([getDoc(doc(db,'shops',currentUser.uid)),getDoc(doc(db,'shopkeeperApplications',currentUser.uid)),getDoc(doc(db,'users',currentUser.uid))]);
   const data=shopSnap.exists()?shopSnap.data():{},application=appSnap.exists()?appSnap.data():{},userData=userSnap.exists()?userSnap.data():{};
-  shopIsOpen=data.shopOpen!==false;renderShopOpenControl();document.getElementById('shopOpenControl').style.display=shopSnap.exists()&&data.status==='active'?'flex':'none';document.getElementById('shopWelcome').textContent='नमस्ते '+(data.shopName||application.shopName||'दुकानदार')+' 👋';
+  shopIsOpen=data.shopOpen!==false;shopOpenLocked=data.shopOpenLocked===true;renderShopOpenControl();document.getElementById('shopOpenControl').style.display=shopSnap.exists()&&data.status==='active'?'flex':'none';document.getElementById('shopWelcome').textContent='नमस्ते '+(data.shopName||application.shopName||'दुकानदार')+' 👋';
   const complete=shopSnap.exists()&&data.status==='active'&&data.shopName&&data.address&&typeof data.latitude==='number'&&typeof data.longitude==='number';
   document.getElementById('shopProfileSection').style.display=complete?'none':'block';
   document.getElementById('saveShopProfile').textContent=shopSnap.exists()?'दुकान की जानकारी अपडेट करें':'दुकान की जानकारी सेव करें';
