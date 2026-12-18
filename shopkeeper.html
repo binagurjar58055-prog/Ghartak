@@ -374,14 +374,14 @@ function renderShopCatalog(category){
   minus.onclick=()=>update(-1);plus.onclick=()=>update(1);
   quantitySelect.onchange=()=>{if(quantitySelect.value){selectedAmount=Number(quantitySelect.value);rateUnitLabel=unitLabel(selectedAmount);price.value='';price.placeholder='₹/'+rateUnitLabel;catalogQuantities[key]=1;count.textContent='1';updateTotal();price.focus();}};
   qtyWrap.append(minus,count,plus);
-  const add=document.createElement('button');add.type='button';add.textContent=existingProduct?'अपडेट करें':'जोड़ें';
+  const add=document.createElement('button');add.type='button';add.textContent='जोड़ें';
   if(existingProduct?.adminLocked){
    price.disabled=true;quantitySelect.disabled=true;minus.disabled=true;plus.disabled=true;add.disabled=true;
    const lockedNote=document.createElement('small');lockedNote.textContent='इस सामान में एडमिन ने बदलाव लॉक किए हैं। दुकानदार इसे नहीं बदल सकता।';lockedNote.style.cssText='grid-column:1/-1;color:#a15c00;font-weight:700';
    actions.append(lockedNote);
   }
   add.onclick=async()=>{
-   const rate=Number(price.value),stock=getQuantity();
+   const rate=Number(price.value),addQty=getQuantity();
    if(!Number.isFinite(rate)||rate<=0){showMessage(name+' का सही रेट भरें।');price.focus();return;}
    add.disabled=true;
    try{
@@ -389,7 +389,7 @@ function renderShopCatalog(category){
      await updateDoc(doc(db,'shops',currentUser.uid,'products',existingProduct.id),{price:rate,unit:unitLabel(selectedAmount),stock,active:stock>0,updatedAt:serverTimestamp()});
      showMessage(name+' का रेट और स्टॉक अपडेट हो गया। ग्राहक पैनल में अपने-आप दिखेगा।');
     }else{
-     if(stock<=0){showMessage(name+' की मात्रा + से बढ़ाएँ।');return;}
+     if(addQty<=0){showMessage(name+' की मात्रा + से बढ़ाएँ।');return;}
      const unit=unitLabel(selectedAmount);
      await addDoc(collection(db,'shops',currentUser.uid,'products'),{name,category,price:rate,unit,stock,image:photo.currentSrc||photo.src,active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
      showMessage(name+' दुकान के सामान में जोड़ दिया गया।');
