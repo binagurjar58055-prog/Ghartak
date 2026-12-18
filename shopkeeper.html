@@ -385,16 +385,25 @@ function renderShopCatalog(category){
    if(!Number.isFinite(rate)||rate<=0){showMessage(name+' का सही रेट भरें।');price.focus();return;}
    add.disabled=true;
    try{
-    if(existingProduct){
-     await updateDoc(doc(db,'shops',currentUser.uid,'products',existingProduct.id),{price:rate,unit:unitLabel(selectedAmount),stock,active:stock>0,updatedAt:serverTimestamp()});
-     showMessage(name+' का रेट और स्टॉक अपडेट हो गया। ग्राहक पैनल में अपने-आप दिखेगा।');
-    }else{
-     if(addQty<=0){showMessage(name+' की मात्रा + से बढ़ाएँ।');return;}
-     const unit=unitLabel(selectedAmount);
-     await addDoc(collection(db,'shops',currentUser.uid,'products'),{name,category,price:rate,unit,stock,image:photo.currentSrc||photo.src,active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
-     showMessage(name+' दुकान के सामान में जोड़ दिया गया।');
-     catalogQuantities[key]=1;count.textContent='1';price.value='';updateTotal();
-    }
+    if(addQty<=0){showMessage(name+' की मात्रा + से बढ़ाएँ।');return;}
+   if(existingProduct){
+    const oldMatch=String(existingProduct.unit||'').match(/(\d+(?:\.\d+)?)\s*(किलो|kg|ग्राम|g|ml|लीटर|l)/i);
+    let oldAmount=oldMatch?Number(oldMatch[1]):1;
+    const oldKind=oldMatch?oldMatch[2].toLowerCase():'piece';
+    if(/किलो|kg|लीटर|l/i.test(oldKind))oldAmount*=1000;
+    const oldIsGram=/ग्राम|g|किलो|kg/i.test(oldKind),oldIsMl=/ml|लीटर|l/i.test(oldKind);
+    const sameMeasure=(isGram&&oldIsGram)||(isMl&&oldIsMl);
+    const existingStock=Number(existingProduct.stock||0);
+    const carriedStock=sameMeasure?Math.round((existingStock*oldAmount)/selectedAmount):existingStock;
+    const finalStock=carriedStock+addQty;
+    await updateDoc(doc(db,'shops',currentUser.uid,'products',existingProduct.id),{price:rate,unit:unitLabel(selectedAmount),stock:finalStock,active:finalStock>0,updatedAt:serverTimestamp()});
+    showMessage(name+' की '+addQty+' मात्रा मौजूदा स्टॉक में जोड़ दी गई। ग्राहक पैनल में अपने-आप दिखेगा।');
+   }else{
+    const unit=unitLabel(selectedAmount);
+    await addDoc(collection(db,'shops',currentUser.uid,'products'),{name,category,price:rate,unit,stock:addQty,image:photo.currentSrc||photo.src,active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    showMessage(name+' दुकान के सामान में जोड़ दिया गया।');
+   }
+   catalogQuantities[key]=1;count.textContent='1';price.value='';updateTotal();
    }catch(error){showMessage('सामान सेव नहीं हुआ: '+(error.code||error.message));}
    finally{add.disabled=false;}
   };
