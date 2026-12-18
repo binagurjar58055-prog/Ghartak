@@ -467,7 +467,7 @@ else{
    const token=await user.getIdTokenResult(true);
    const isGharTakOwner=user.email?.toLowerCase()==='binagurjar58055@gmail.com' && token.claims.email_verified===true;
    if(token.claims.shopkeeper!==true && !isGharTakOwner){alert('इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।');window.location.replace('login.html');return;}
-   currentUser=user;showMessage('दुकान Firebase से कनेक्ट है।');await loadShopProfile();
+   currentUser=user;document.body.classList.remove('app-loading');showMessage('दुकान Firebase से कनेक्ट है।');await loadShopProfile();
    onSnapshot(query(collection(db,'shops',user.uid,'products'),orderBy('createdAt','desc')),snapshot=>{
     products=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderProducts();markShopFeedReady();
    },error=>{showMessage('सामान लोड नहीं हुआ: '+(error.code||error.message));markShopFeedReady();});
