@@ -13,7 +13,8 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}.stat{background:white;border-radius:15px;padding:14px;min-height:104px}.stat .ico{font-size:19px}.stat b{display:block;font-size:22px;margin:7px 0 3px}.stat small{color:var(--muted);font-size:11px}
 .sectionhead{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 10px}.sectionhead h2{font-size:16px;margin:0}.sectionhead span{font-size:11px;color:var(--green)}
 .quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.quick button{border:1px solid #e7eee6;background:white;border-radius:15px;padding:16px 10px;text-align:center;color:var(--ink);font-weight:bold;font-size:13px}.quick i{display:block;font-style:normal;font-size:25px;margin-bottom:7px;color:var(--green)}.quick small{display:block;color:var(--muted);font-size:10px;font-weight:normal;margin-top:4px}
-.orders{background:white;border-radius:15px;padding:4px 14px}.order{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #edf1eb;gap:10px}.order:last-child{border:0}.order b{font-size:13px}.order small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.tag{font-size:10px;border-radius:20px;padding:6px 9px;background:#fff4d7;color:#805e00;white-space:nowrap}.tag.ready{background:#e6f4e7;color:#075f30}
+.orders{background:white;border-radius:15px;padding:4px 14px}
+.siren-control{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff8e6;border:1px solid #f1d98c;border-radius:12px;padding:10px 12px;margin:0 0 9px}.siren-control small{font-size:11px;color:#6d5b22}.siren-control button{border:0;border-radius:9px;background:#087f3d;color:white;padding:9px 12px;font-weight:800;white-space:nowrap}.siren-control button.off{background:#eef2ec;color:#183323}.order{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #edf1eb;gap:10px}.order:last-child{border:0}.order b{font-size:13px}.order small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.tag{font-size:10px;border-radius:20px;padding:6px 9px;background:#fff4d7;color:#805e00;white-space:nowrap}.tag.ready{background:#e6f4e7;color:#075f30}
 .bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e6ece3;display:flex;justify-content:center;z-index:5}.nav{max-width:520px;width:100%;display:flex;justify-content:space-around;padding:10px 4px 8px}.nav button{border:0;background:none;color:#748072;font-size:10px;min-width:60px}.nav button span{display:block;font-size:19px;margin-bottom:3px}.nav button.active{color:var(--green);font-weight:bold}
 .modal{display:none;position:fixed;inset:0;background:#14251588;z-index:10;align-items:flex-end;justify-content:center;padding:12px}.modal.show{display:flex}.sheet{background:white;border-radius:20px 20px 14px 14px;padding:20px;width:100%;max-width:500px}.sheet h2{font-size:18px;margin:0 0 14px}.field{margin:10px 0}.field label{display:block;font-size:12px;font-weight:bold;margin-bottom:6px}.field input{width:100%;padding:12px;border:1px solid #dce6d9;border-radius:10px;font-size:15px}.actions{display:flex;gap:8px;margin-top:15px}.actions button{flex:1;padding:13px;border:0;border-radius:11px;font-weight:bold}.save{background:var(--green);color:white}.cancel{background:#eef2ec;color:var(--ink)}
 @media(min-width:560px){body{padding-top:28px}.modal{align-items:center}.sheet{border-radius:20px}}
@@ -143,6 +144,7 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
  <button id="viewOrders"><i>📋</i>ऑर्डर देखें<small>नए ऑर्डर</small></button>
 </section>
 <div class="sectionhead" id="ordersTitle"><h2>हाल के ऑर्डर</h2><span>डेमो ऑर्डर</span></div>
+<div class="siren-control"><div><b>🚨 नए ऑर्डर का सायरन</b><small id="sirenHint" style="display:block">आवाज़ चालू करने के लिए एक बार दबाएँ</small></div><button type="button" id="sirenToggle">सायरन चालू करें</button></div>
 <section class="orders" id="orders"><p style="padding:14px 0;color:#687568;font-size:12px">ऑर्डर लोड हो रहे हैं…</p></section>
 <div class="sectionhead"><h2>आपके सामान</h2><span id="productTotal">24 सामान</span></div>
 <section class="orders" id="products"><p style="padding:14px 0;color:#687568;font-size:12px">सामान लोड हो रहा है…</p></section>
@@ -445,19 +447,70 @@ function renderProducts(){
  document.getElementById('productCount').textContent=products.length;
  document.getElementById('productTotal').textContent=products.length+' सामान';
 }
+function orderIsAccepted(order){
+ return !!order.acceptedAt || order.status==='accepted' || order.status==='Accepted';
+}
+function syncOrderSiren(){
+ const pending=orders.some(order=>!orderIsAccepted(order)&&!['delivered','cancelled','पूरा','रद्द'].includes(String(order.status||'').toLowerCase()));
+ document.getElementById('sirenHint').textContent=pending?(sirenEnabled?'नया ऑर्डर है — स्वीकार होने तक सायरन बजेगा':'नया ऑर्डर है — सायरन चालू करें'):'नया ऑर्डर आने पर सायरन बजेगा';
+ if(!pending||!sirenEnabled) stopOrderSiren(); else startOrderSiren();
+}
+let sirenEnabled=localStorage.getItem('ghartakOrderSirenEnabled')==='true';
+let sirenContext=null,sirenOscillator=null,sirenGain=null,sirenPulseTimer=null,sirenHigh=true;
+function startOrderSiren(){
+ if(sirenOscillator||!sirenEnabled)return;
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtx)return;
+  sirenContext=sirenContext||new AudioCtx();
+  if(sirenContext.state==='suspended')sirenContext.resume().catch(()=>{});
+  sirenOscillator=sirenContext.createOscillator();sirenGain=sirenContext.createGain();
+  sirenOscillator.type='sawtooth';sirenOscillator.frequency.value=880;
+  sirenGain.gain.value=0.001;
+  sirenOscillator.connect(sirenGain);sirenGain.connect(sirenContext.destination);sirenOscillator.start();
+  const pulse=()=>{if(!sirenOscillator||!sirenContext)return;const now=sirenContext.currentTime;sirenHigh=!sirenHigh;sirenOscillator.frequency.setTargetAtTime(sirenHigh?880:660,now,0.025);sirenGain.gain.cancelScheduledValues(now);sirenGain.gain.setValueAtTime(0.001,now);sirenGain.gain.linearRampToValueAtTime(0.19,now+0.04);sirenGain.gain.setValueAtTime(0.19,now+0.27);sirenGain.gain.linearRampToValueAtTime(0.001,now+0.35);};
+  pulse();sirenPulseTimer=setInterval(pulse,360);
+ }catch(error){console.warn('Order siren could not start:',error);}
+}
+function stopOrderSiren(){
+ if(sirenPulseTimer){clearInterval(sirenPulseTimer);sirenPulseTimer=null;}
+ if(sirenOscillator){try{sirenOscillator.stop();}catch(error){}try{sirenOscillator.disconnect();}catch(error){}sirenOscillator=null;}
+ if(sirenGain){try{sirenGain.disconnect();}catch(error){}sirenGain=null;}
+}
+const sirenToggle=document.getElementById('sirenToggle');
+function renderSirenButton(){sirenToggle.textContent=sirenEnabled?'सायरन बंद करें':'सायरन चालू करें';sirenToggle.classList.toggle('off',sirenEnabled);}
+sirenToggle.addEventListener('click',async()=>{
+ sirenEnabled=!sirenEnabled;localStorage.setItem('ghartakOrderSirenEnabled',String(sirenEnabled));
+ if(sirenEnabled&&sirenContext?.state==='suspended'){try{await sirenContext.resume();}catch(error){}}
+ renderSirenButton();syncOrderSiren();
+});
+renderSirenButton();
 function renderOrders(){
  orderList.replaceChildren();
- if(!orders.length){orderList.innerHTML='<p style="padding:14px 0;color:#687568;font-size:12px">अभी कोई नया ऑर्डर नहीं है।</p>';return;}
+ if(!orders.length){orderList.innerHTML='<p style="padding:14px 0;color:#687568;font-size:12px">अभी कोई नया ऑर्डर नहीं है।</p>';syncOrderSiren();return;}
  orders.forEach(order=>{
   const item=document.createElement('div');item.className='order';
   const info=document.createElement('div'),title=document.createElement('b'),detail=document.createElement('small'),tag=document.createElement('span');
   title.textContent='ऑर्डर '+(order.orderNumber||String(order.id||'').slice(-6).toUpperCase());
   detail.textContent=(order.items?.length||0)+' आइटम · ₹'+Number(order.total||0).toLocaleString('en-IN');
-  tag.className='tag';tag.textContent=order.status||'नया';
-  info.append(title,detail);item.append(info,tag);orderList.append(item);
+  const accepted=orderIsAccepted(order);
+  tag.className='tag'+(accepted?' ready':'');tag.textContent=accepted?'Accepted':'नया ऑर्डर';
+  info.append(title,detail);item.append(info,tag);
+  if(!accepted){
+   const accept=document.createElement('button');accept.type='button';accept.textContent='Accept Order';
+   accept.style.cssText='border:0;border-radius:9px;background:#087f3d;color:white;padding:9px 11px;font-weight:800;white-space:nowrap';
+   accept.addEventListener('click',async()=>{
+    accept.disabled=true;accept.textContent='स्वीकार हो रहा है…';
+    try{await updateDoc(doc(db,'orders',order.id),{status:'accepted',acceptedBy:currentUser.uid,acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()});showMessage('ऑर्डर स्वीकार हो गया।');}
+    catch(error){accept.disabled=false;accept.textContent='Accept Order';showMessage('ऑर्डर स्वीकार नहीं हुआ: '+(error.code||error.message));}
+   });
+   item.append(accept);
+  }
+  orderList.append(item);
  });
  document.getElementById('orderCount').textContent=orders.length;
  document.getElementById('pendingCount').textContent=orders.filter(o=>!['delivered','cancelled','पूरा','रद्द'].includes(String(o.status||'').toLowerCase())).length;
+ syncOrderSiren();
 }
 async function loadShopProfile(){
  const status=document.getElementById('shopProfileStatus');
