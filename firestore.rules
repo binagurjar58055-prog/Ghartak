@@ -59,12 +59,13 @@ service cloud.firestore {
         && request.resource.data.shopName is string && request.resource.data.shopName.size() > 0
         && request.resource.data.address is string && request.resource.data.address.size() > 0
         && request.resource.data.latitude is number
-        && request.resource.data.longitude is number);
+        && request.resource.data.longitude is number
+        && (!('shopOpen' in request.resource.data) || request.resource.data.shopOpen is bool));
       allow delete: if isAdmin();
       allow update: if isAdmin() || (signedIn() && request.auth.uid == shopId
         && resource.data.ownerUid == request.auth.uid
         && resource.data.status == 'active'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shopName','address','alternatePhone','latitude','longitude','updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shopName','address','alternatePhone','latitude','longitude','shopOpen','updatedAt'])
         && request.resource.data.shopName is string && request.resource.data.shopName.size() > 0
         && request.resource.data.address is string && request.resource.data.address.size() > 0
         && request.resource.data.latitude is number
