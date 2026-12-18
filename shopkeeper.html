@@ -348,12 +348,15 @@ function renderShopCatalog(category){
   const rateWrap=document.createElement('span');rateWrap.style.cssText='display:inline-flex;align-items:center;gap:0;position:relative;border:1px solid #dce6d9;border-radius:7px;overflow:hidden;background:white';
   price.style.cssText+=';border:0!important;border-radius:0!important;outline:none;box-shadow:none';
   const quantitySelect=document.createElement('select');
-  quantitySelect.disabled=!!existingProduct;
   quantitySelect.style.cssText='appearance:none;-webkit-appearance:none;-moz-appearance:none;background-image:none;width:30px;min-width:30px;height:34px;padding:0;border:0;border-left:1px solid #dce6d9;border-radius:0;text-align:center;text-align-last:center;background:white;color:#075f30;font-weight:800';
   const blank=document.createElement('option');blank.value='';blank.textContent='▼';quantitySelect.append(blank);
   optionAmounts.forEach(amount=>{const option=document.createElement('option');option.value=String(amount);option.textContent=unitLabel(amount);quantitySelect.append(option);});
-  let selectedAmount=minimumAmount;
-  let rateUnitLabel=existingProduct?.unit||unitLabel(minimumAmount);
+  const savedUnitMatch=String(existingProduct?.unit||'').match(/(\d+(?:\.\d+)?)\s*(किलो|kg|ग्राम|g|ml|लीटर|l)/i);
+  let selectedAmount=savedUnitMatch?Number(savedUnitMatch[1]):minimumAmount;
+  if(savedUnitMatch&&/किलो|kg|लीटर|l/i.test(savedUnitMatch[2]))selectedAmount*=1000;
+  if(!optionAmounts.includes(selectedAmount))optionAmounts.unshift(selectedAmount);
+  let rateUnitLabel=existingProduct?.unit||unitLabel(selectedAmount);
+  if(existingProduct)quantitySelect.value=String(selectedAmount);
   rateWrap.append(price,quantitySelect);
   const qtyWrap=document.createElement('span');qtyWrap.style.cssText='display:flex;align-items:center;gap:4px';
   const minus=document.createElement('button');minus.type='button';minus.className='qtybtn';minus.textContent='−';
@@ -363,8 +366,8 @@ function renderShopCatalog(category){
   const getQuantity=()=>Number(catalogQuantities[key]??1);
   const updateTotal=()=>{
    const quantity=getQuantity(),rate=Number(price.value)||0;
-   const chosen=quantity+' × '+rateUnitLabel+' = '+quantity+' '+rateUnitLabel;
-   total.textContent=chosen+' · कुल ₹'+(rate*quantity).toLocaleString('en-IN',{maximumFractionDigits:2});
+   const totalAmount=selectedAmount*quantity;
+   total.textContent='कुल वजन: '+unitLabel(totalAmount)+' · कुल पैसे: ₹'+(rate*quantity).toLocaleString('en-IN',{maximumFractionDigits:2});
   };
   price.addEventListener('input',updateTotal);price.addEventListener('change',updateTotal);
   const update=delta=>{catalogQuantities[key]=Math.max(existingProduct?0:1,Math.min(999,getQuantity()+delta));count.textContent=String(getQuantity());updateTotal();};
@@ -378,7 +381,7 @@ function renderShopCatalog(category){
    add.disabled=true;
    try{
     if(existingProduct){
-     await updateDoc(doc(db,'shops',currentUser.uid,'products',existingProduct.id),{price,stock,active:stock>0,updatedAt:serverTimestamp()});
+     await updateDoc(doc(db,'shops',currentUser.uid,'products',existingProduct.id),{price:rate,unit:unitLabel(selectedAmount),stock,active:stock>0,updatedAt:serverTimestamp()});
      showMessage(name+' का रेट और स्टॉक अपडेट हो गया। ग्राहक पैनल में अपने-आप दिखेगा।');
     }else{
      if(stock<=0){showMessage(name+' की मात्रा + से बढ़ाएँ।');return;}
