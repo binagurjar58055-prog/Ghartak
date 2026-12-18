@@ -79,7 +79,7 @@ service cloud.firestore {
         && request.auth.uid == shopId
         && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid
         && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
-        && request.resource.data.keys().hasOnly(['name','category','price','unit','stock','active','createdAt','updatedAt'])
+        && request.resource.data.keys().hasOnly(['name','category','price','unit','stock','image','active','createdAt','updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.category is string
         && request.resource.data.unit is string
@@ -95,7 +95,7 @@ service cloud.firestore {
         && request.auth.uid == shopId
         && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid
         && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','category','price','unit','stock','active','updatedAt']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','category','price','unit','stock','image','active','updatedAt']));
       allow delete: if isAdmin() || (signedIn()
         && (request.auth.token.shopkeeper == true
           || (request.auth.token.email == 'binagurjar58055@gmail.com' && request.auth.token.email_verified == true))
