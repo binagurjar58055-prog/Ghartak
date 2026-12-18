@@ -144,7 +144,6 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
  <button id="viewOrders"><i>📋</i>ऑर्डर देखें<small>नए ऑर्डर</small></button>
 </section>
 <div class="sectionhead" id="ordersTitle"><h2>हाल के ऑर्डर</h2><span>डेमो ऑर्डर</span></div>
-<div class="siren-control"><div><b>🚨 नए ऑर्डर का सायरन</b><small id="sirenHint" style="display:block">आवाज़ चालू करने के लिए एक बार दबाएँ</small></div><button type="button" id="sirenToggle">सायरन चालू करें</button></div>
 <section class="orders" id="orders"><p style="padding:14px 0;color:#687568;font-size:12px">ऑर्डर लोड हो रहे हैं…</p></section>
 <div class="sectionhead"><h2>आपके सामान</h2><span id="productTotal">24 सामान</span></div>
 <section class="orders" id="products"><p style="padding:14px 0;color:#687568;font-size:12px">सामान लोड हो रहा है…</p></section>
@@ -455,10 +454,10 @@ function syncOrderSiren(){
  document.getElementById('sirenHint').textContent=pending?(sirenEnabled?'नया ऑर्डर है — स्वीकार होने तक सायरन बजेगा':'नया ऑर्डर है — सायरन चालू करें'):'नया ऑर्डर आने पर सायरन बजेगा';
  if(!pending||!sirenEnabled) stopOrderSiren(); else startOrderSiren();
 }
-let sirenEnabled=false;
+let sirenEnabled=true;
 let sirenContext=null,sirenOscillators=[],sirenGain=null,sirenPulseTimer=null,sirenHigh=true;
 function startOrderSiren(){
- if(sirenOscillators.length||!sirenEnabled)return;
+ if(sirenOscillators.length)return;
  try{
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
   if(!AudioCtx)return;
@@ -482,17 +481,18 @@ function stopOrderSiren(){
  sirenOscillators=[];
  if(sirenGain){try{sirenGain.disconnect();}catch(error){}sirenGain=null;}
 }
-const sirenToggle=document.getElementById('sirenToggle');
-function renderSirenButton(){sirenToggle.textContent=sirenEnabled?'सायरन बंद करें':'सायरन चालू करें';sirenToggle.classList.toggle('off',sirenEnabled);}
-sirenToggle.addEventListener('click',async()=>{
- sirenEnabled=!sirenEnabled;
- if(sirenEnabled){
-  const AudioCtx=window.AudioContext||window.webkitAudioContext;
-  if(AudioCtx){sirenContext=sirenContext||new AudioCtx();if(sirenContext.state==='suspended'){try{await sirenContext.resume();}catch(error){}}}
- }
- renderSirenButton();syncOrderSiren();
-});
-renderSirenButton();
+// ऑडियो को पहले वास्तविक यूज़र टच पर अनलॉक करें; कोई चालू/बंद बटन नहीं।
+async function unlockOrderSiren(){
+ const AudioCtx=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtx)return;
+ try{
+  sirenContext=sirenContext||new AudioCtx();
+  if(sirenContext.state==='suspended')await sirenContext.resume();
+  syncOrderSiren();
+ }catch(error){console.warn('Order siren audio unlock failed:',error);}
+}
+document.addEventListener('pointerdown',unlockOrderSiren,{once:true});
+document.addEventListener('keydown',unlockOrderSiren,{once:true});
 function renderOrders(){
  orderList.replaceChildren();
  if(!orders.length){orderList.innerHTML='<p style="padding:14px 0;color:#687568;font-size:12px">अभी कोई नया ऑर्डर नहीं है।</p>';syncOrderSiren();return;}
