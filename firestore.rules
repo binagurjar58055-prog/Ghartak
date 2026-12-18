@@ -66,6 +66,7 @@ service cloud.firestore {
         && resource.data.ownerUid == request.auth.uid
         && resource.data.status == 'active'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shopName','address','alternatePhone','latitude','longitude','shopOpen','updatedAt'])
+        && (resource.data.shopOpenLocked != true || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['shopOpen']))
         && request.resource.data.shopName is string && request.resource.data.shopName.size() > 0
         && request.resource.data.address is string && request.resource.data.address.size() > 0
         && request.resource.data.latitude is number
