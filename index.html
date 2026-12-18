@@ -302,7 +302,7 @@ let selectedShop=null;
 let nearbyCustomerPoint=null;
 let shopProductsUnsubscribe=null;
 let shopCatalog=[];
-let demoProducts=p.slice();
+let p=[];
 
 let allCatsExpanded=false;
 function toggleAllCats(){
@@ -324,6 +324,7 @@ function cartQuantityLabel(unit,quantity){
  return Number(quantity||0)+' '+String(unit||'');
 }
 function renderProducts(){
+if(!selectedShop){document.getElementById('products').innerHTML='<div class="empty">पहले अपनी पसंद की या नज़दीकी दुकान चुनें। उसी दुकान का सामान यहाँ दिखेगा।</div>';document.getElementById('heading').textContent='दुकान का सामान';return;}
 let q=document.getElementById('search').value.toLowerCase();
 let list=p.filter(x=>(active==='all'||x[1]===active)&&x[0].toLowerCase().includes(q));
 document.getElementById('heading').textContent=active==='all'?'आज के खास ऑफर':cats.find(c=>c[1]===active)[0]+' के सामान';
@@ -473,7 +474,7 @@ function openShopList(mode){
 }
 
 async function selectCustomerShop(shop){
- selectedShop=shop;cart={};active='all';
+ selectedShop=shop;cart={};p=[];active='all';
  document.getElementById('search').value='';
  if(shopProductsUnsubscribe){shopProductsUnsubscribe();shopProductsUnsubscribe=null;}
  document.getElementById('shopStatus').textContent=(shop.shopName||'दुकान')+' का सामान लोड हो रहा है…';
