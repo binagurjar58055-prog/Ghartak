@@ -393,13 +393,28 @@ function renderProducts(){
  if(!products.length){productList.innerHTML='<p style="padding:14px 0;color:#687568;font-size:12px">अभी कोई सामान नहीं जोड़ा गया है।</p>';}
  products.forEach(product=>{
   const item=document.createElement('div');item.className='order';
-  const info=document.createElement('div'),title=document.createElement('b'),detail=document.createElement('small'),tag=document.createElement('span'),photo=document.createElement('img'),changePhoto=document.createElement('button');
+  const info=document.createElement('div'),title=document.createElement('b'),detail=document.createElement('small'),tag=document.createElement('span'),photo=document.createElement('img'),editButton=document.createElement('button');
   photo.src=product.image||itemPhotoUrl(product.name||'')||'';photo.alt=(product.name||'सामान')+' की फोटो';photo.style.cssText='width:42px;height:42px;object-fit:cover;border-radius:8px;margin-right:8px;vertical-align:middle';photo.onerror=()=>{photo.style.display='none';};
   title.textContent=product.name||'बिना नाम का सामान';
   detail.textContent='₹'+Number(product.price||0).toLocaleString('en-IN')+' · स्टॉक: '+Number(product.stock||0);
   tag.className='tag '+(Number(product.stock)>0?'ready':'');tag.textContent=Number(product.stock)>0?'स्टॉक में':'स्टॉक खत्म';
-  info.append(photo,title,detail);changePhoto.type='button';changePhoto.textContent='फोटो बदलें';changePhoto.style.cssText='margin-left:8px;border:0;border-radius:7px;padding:7px 9px;background:#e8f4e8;color:#075f30;font-weight:700';changePhoto.onclick=async()=>{const next=prompt((product.name||'सामान')+' की फोटो का पूरा लिंक डालें:',product.image||'');if(next===null)return;const url=next.trim();if(!/^https?:\\/\\//i.test(url)){showMessage('फोटो का सही https लिंक डालें।');return;}changePhoto.disabled=true;try{await updateDoc(doc(db,'shops',currentUser.uid,'products',product.id),{image:url,updatedAt:serverTimestamp()});showMessage(product.name+' की फोटो अपडेट हो गई। ग्राहक पैनल में भी बदल जाएगी।');}catch(e){showMessage('फोटो अपडेट नहीं हुई: '+(e.code||e.message));}finally{changePhoto.disabled=false;}};
-  item.append(info,tag,changePhoto);productList.append(item);
+  info.append(photo,title,detail);
+  editButton.type='button';editButton.textContent='सामान अपडेट करें';editButton.style.cssText='margin-left:8px;border:0;border-radius:7px;padding:7px 9px;background:#e8f4e8;color:#075f30;font-weight:700';
+  editButton.onclick=async()=>{
+   const name=prompt('सामान का नाम:',product.name||'');if(name===null)return;
+   const price=prompt('रेट (₹):',String(product.price??''));if(price===null)return;
+   const stock=prompt('स्टॉक की मात्रा:',String(product.stock??0));if(stock===null)return;
+   const unit=prompt('मात्रा / यूनिट (जैसे 1 kg, 500 ग्राम, 1 पैक):',product.unit||'');if(unit===null)return;
+   const category=prompt('कैटेगरी (fruit, veg, dairy, grocery, oil, spice, snack, bakery, drink, dry, care, clean):',product.category||'grocery');if(category===null)return;
+   const image=prompt('इस सामान की फोटो का पूरा https लिंक:',product.image||'');if(image===null)return;
+   const nextPrice=Number(price),nextStock=Number(stock),nextName=name.trim(),nextUnit=unit.trim(),nextCategory=category.trim();
+   if(!nextName||!Number.isFinite(nextPrice)||nextPrice<=0||!Number.isInteger(nextStock)||nextStock<0||!nextUnit||!nextCategory|| (image.trim()&&!/^https?:\\/\\//i.test(image.trim()))){showMessage('जानकारी सही भरें। रेट शून्य से ज्यादा, स्टॉक पूरा अंक और फोटो https लिंक होनी चाहिए।');return;}
+   editButton.disabled=true;
+   try{await updateDoc(doc(db,'shops',currentUser.uid,'products',product.id),{name:nextName,price:nextPrice,stock:nextStock,unit:nextUnit,category:nextCategory,image:image.trim(),active:nextStock>0,updatedAt:serverTimestamp()});showMessage(nextName+' अपडेट हो गया। ग्राहक पैनल में अपने-आप बदल जाएगा।');}
+   catch(e){showMessage('सामान अपडेट नहीं हुआ: '+(e.code||e.message));}
+   finally{editButton.disabled=false;}
+  };
+  item.append(info,tag,editButton);productList.append(item);
  });
  document.getElementById('productCount').textContent=products.length;
  document.getElementById('productTotal').textContent=products.length+' सामान';
