@@ -486,7 +486,10 @@ const sirenToggle=document.getElementById('sirenToggle');
 function renderSirenButton(){sirenToggle.textContent=sirenEnabled?'सायरन बंद करें':'सायरन चालू करें';sirenToggle.classList.toggle('off',sirenEnabled);}
 sirenToggle.addEventListener('click',async()=>{
  sirenEnabled=!sirenEnabled;
- if(sirenEnabled&&sirenContext?.state==='suspended'){try{await sirenContext.resume();}catch(error){}}
+ if(sirenEnabled){
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(AudioCtx){sirenContext=sirenContext||new AudioCtx();if(sirenContext.state==='suspended'){try{await sirenContext.resume();}catch(error){}}}
+ }
  renderSirenButton();syncOrderSiren();
 });
 renderSirenButton();
