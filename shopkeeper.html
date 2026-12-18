@@ -159,7 +159,7 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, collection, addDoc, onSnapshot, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, onSnapshot, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 
 const modal=document.getElementById('productModal'),form=document.getElementById('productForm');
@@ -374,7 +374,7 @@ function renderShopCatalog(category){
    add.disabled=true;
    try{
     const unit=unitLabel(selectedAmount);
-    await addDoc(collection(db,'shops',currentUser.uid,'products'),{name,category,price:rate,unit,stock,active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    await addDoc(collection(db,'shops',currentUser.uid,'products'),{name,category,price:rate,unit,stock,image:photo.currentSrc||photo.src,active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
     showMessage(name+' दुकान के सामान में जोड़ दिया गया।');
     catalogQuantities[key]=1;count.textContent='1';price.value='';updateTotal();
    }catch(error){showMessage('सामान नहीं जुड़ा: '+(error.code||error.message));}
@@ -393,11 +393,13 @@ function renderProducts(){
  if(!products.length){productList.innerHTML='<p style="padding:14px 0;color:#687568;font-size:12px">अभी कोई सामान नहीं जोड़ा गया है।</p>';}
  products.forEach(product=>{
   const item=document.createElement('div');item.className='order';
-  const info=document.createElement('div'),title=document.createElement('b'),detail=document.createElement('small'),tag=document.createElement('span');
+  const info=document.createElement('div'),title=document.createElement('b'),detail=document.createElement('small'),tag=document.createElement('span'),photo=document.createElement('img'),changePhoto=document.createElement('button');
+  photo.src=product.image||itemPhotoUrl(product.name||'')||'';photo.alt=(product.name||'सामान')+' की फोटो';photo.style.cssText='width:42px;height:42px;object-fit:cover;border-radius:8px;margin-right:8px;vertical-align:middle';photo.onerror=()=>{photo.style.display='none';};
   title.textContent=product.name||'बिना नाम का सामान';
   detail.textContent='₹'+Number(product.price||0).toLocaleString('en-IN')+' · स्टॉक: '+Number(product.stock||0);
   tag.className='tag '+(Number(product.stock)>0?'ready':'');tag.textContent=Number(product.stock)>0?'स्टॉक में':'स्टॉक खत्म';
-  info.append(title,detail);item.append(info,tag);productList.append(item);
+  info.append(photo,title,detail);changePhoto.type='button';changePhoto.textContent='फोटो बदलें';changePhoto.style.cssText='margin-left:8px;border:0;border-radius:7px;padding:7px 9px;background:#e8f4e8;color:#075f30;font-weight:700';changePhoto.onclick=async()=>{const next=prompt((product.name||'सामान')+' की फोटो का पूरा लिंक डालें:',product.image||'');if(next===null)return;const url=next.trim();if(!/^https?:\\/\\//i.test(url)){showMessage('फोटो का सही https लिंक डालें।');return;}changePhoto.disabled=true;try{await updateDoc(doc(db,'shops',currentUser.uid,'products',product.id),{image:url,updatedAt:serverTimestamp()});showMessage(product.name+' की फोटो अपडेट हो गई। ग्राहक पैनल में भी बदल जाएगी।');}catch(e){showMessage('फोटो अपडेट नहीं हुई: '+(e.code||e.message));}finally{changePhoto.disabled=false;}};
+  item.append(info,tag,changePhoto);productList.append(item);
  });
  document.getElementById('productCount').textContent=products.length;
  document.getElementById('productTotal').textContent=products.length+' सामान';
@@ -464,7 +466,7 @@ form.addEventListener('submit',async e=>{
  if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(stock)||stock<0)return;
  const save=form.querySelector('.save');save.disabled=true;
  try{
-  await addDoc(collection(db,'shops',currentUser.uid,'products'),{name,price,stock,active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  await addDoc(collection(db,'shops',currentUser.uid,'products'),{name,price,stock,image:itemPhotoUrl(name)||'',active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
   showMessage('सामान Firebase में सेव हो गया।');
   form.reset();modal.classList.remove('show');
  }catch(error){showMessage('सामान सेव नहीं हुआ: '+(error.code||error.message));}
