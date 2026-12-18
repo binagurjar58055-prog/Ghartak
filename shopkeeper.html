@@ -315,7 +315,7 @@ function renderShopCatalog(category){
   photo.loading='eager';
   const words=document.createElement('div'),title=document.createElement('b'),sub=document.createElement('small');
   title.textContent=name;
-  sub.textContent=fruitWeight?'200g से शुरू':portionUnit+(weighted||liquid?' से शुरू':'');
+  sub.textContent=unitLabel(minimumAmount)+(weighted||liquid?' से शुरू':'');
   words.append(title,sub);info.append(photo,words);
   const actions=document.createElement('div');actions.className='shop-catalog-actions';
   const price=document.createElement('input');price.type='number';price.min='0.01';price.step='0.01';price.placeholder='₹/'+unitLabel(minimumAmount);price.setAttribute('aria-label',name+' की कीमत');
