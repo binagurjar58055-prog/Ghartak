@@ -301,7 +301,7 @@ function renderShopCatalog(category){
   if(unitKind==='लीटर'||unitKind==='l')defaultAmount*=1000;
   const isGram=unitKind==='किलो'||unitKind==='kg'||unitKind==='ग्राम'||unitKind==='g';
   const isMl=unitKind==='ml'||unitKind==='लीटर'||unitKind==='l';
-  const unitLabel=(amount)=>isGram?(amount>=1000?(amount/1000)+' किलो':amount+' ग्राम'):isMl?(amount>=1000?(amount/1000)+' L':amount+' ml'):(originalUnit||'1 आइटम');
+  const baseUnitLabel=originalUnit.replace(/^\\d+(?:\\.\\d+)?\\s*/,'')||'आइटम';\n  const unitLabel=(amount)=>isGram?(amount>=1000?(amount/1000)+' किलो':amount+' ग्राम'):isMl?(amount>=1000?(amount/1000)+' L':amount+' ml'):amount+' '+baseUnitLabel;
   const minimumAmount=(category==='fruit'||category==='veg')&&isGram?200:category==='dairy'?(isMl?250:250):defaultAmount;
   const optionAmounts=isGram?[minimumAmount,250,500,750,1000,2000,5000,10000].filter((v,i,a)=>v>=minimumAmount&&a.indexOf(v)===i):isMl?[minimumAmount,500,750,1000,2000,5000].filter((v,i,a)=>v>=minimumAmount&&a.indexOf(v)===i):[1,2,3,5,10,15,20,25,30];
   if(!Number.isFinite(Number(catalogQuantities[key]))||Number(catalogQuantities[key])<1)catalogQuantities[key]=1;
