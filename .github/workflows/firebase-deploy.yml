@@ -45,3 +45,11 @@ jobs:
 
       - name: Deploy Firestore Rules and Hosting only
         run: firebase deploy --project ghartak-4ddd5 --only firestore:rules,hosting --non-interactive
+
+      - name: Smoke test live app pages and order backend
+        run: |
+          set -e
+          for page in index.html login.html shopkeeper.html delivery.html admin.html; do
+            curl -fsS --retry 5 --retry-delay 2 --retry-connrefused "https://ghartak-4ddd5.web.app/$page" -o /dev/null
+          done
+          curl -fsS --retry 5 --retry-delay 2 --retry-connrefused "https://ghartak.dkgurjar4880.workers.dev/health" | node -e "let body='';process.stdin.on('data',chunk=>body+=chunk).on('end',()=>{const result=JSON.parse(body);if(result.ok!==true){console.error(result);process.exit(1)}console.log('GharTak order backend health check passed')})"
