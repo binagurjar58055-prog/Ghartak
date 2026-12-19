@@ -15,7 +15,8 @@ export default {
       return json({
         ok: true,
         service: "GharTak backend",
-        stage: "foundation",
+        stage: "durable-object-foundation",
+        orderCoordinatorConfigured: true,
         orderDispatchEnabled: false
       });
     }
@@ -26,3 +27,26 @@ export default {
     }, 404);
   }
 };
+
+// Durable Object foundation for persistent order timers.
+// It is intentionally not connected to live orders until the
+// Firebase authentication and shop-eligibility rules are implemented.
+export class OrderCoordinator {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+  }
+
+  async fetch(request) {
+    if (request.method === "GET" && new URL(request.url).pathname === "/health") {
+      return json({
+        ok: true,
+        service: "GharTak order coordinator",
+        stage: "foundation",
+        timersEnabled: false
+      });
+    }
+
+    return json({ ok: false, error: "Coordinator endpoint not configured" }, 404);
+  }
+}
