@@ -123,7 +123,7 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
 </section>
 <section class="screen" id="users"><div class="sectionhead"><h2>👥 ग्राहक प्रबंधन</h2><span class="muted">Firebase के असली ग्राहक</span></div><input class="search" placeholder="नाम या मोबाइल नंबर खोजें..." data-search="userList"><div class="panel" id="userList"><div class="empty">Firebase से ग्राहक लोड हो रहे हैं…</div></div></section>
 <section class="screen" id="shops"><div class="sectionhead"><h2>🏪 दुकानदार अप्रूवल</h2><span class="pill pending" id="pendingShopCount">लोड हो रहा है…</span></div><input class="search" placeholder="दुकान या मालिक का नाम खोजें..." data-search="shopList"><div class="panel"><h3>रजिस्टर्ड दुकानों की स्थिति</h3><div id="approvedShopStatusList"><div class="empty">दुकानें लोड हो रही हैं…</div></div></div><div class="panel" id="shopList"><div class="empty">दुकानदार आवेदन लोड हो रहे हैं…</div></div><div class="notice">यहाँ Firebase में आए असली आवेदन दिखेंगे। अप्रूवल के बाद दुकानदार का पैनल सक्रिय होगा।</div></section>
-<section class="screen" id="products"><div class="sectionhead"><h2>📦 सामान प्रबंधन</h2><span class="muted">केवल एडमिन</span></div><div class="panel"><label for="adminProductShop" class="muted">दुकान चुनें</label><select id="adminProductShop" class="search"><option value="">दुकान चुनें</option></select><div id="adminProductList" style="margin-top:12px"><div class="empty">पहले दुकान चुनें।</div></div></div></section>
+<section class="screen" id="products"><div class="sectionhead"><h2>📦 सामान प्रबंधन</h2><span class="muted">केवल एडमिन</span></div><div class="panel"><label for="adminProductShop" class="muted">दुकान चुनें</label><select id="adminProductShop" class="search"><option value="">दुकान चुनें</option></select><button type="button" id="adminAddProduct" class="wide approve" style="margin-top:10px">＋ इस दुकान में नया सामान जोड़ें</button><div id="adminProductList" style="margin-top:12px"><div class="empty">पहले दुकान चुनें।</div></div></div></section>
 <section class="screen" id="delivery"><div class="sectionhead"><h2>🛵 डिलीवरी मैनेजमेंट</h2><span class="muted">पार्टनर कंट्रोल</span></div><div class="panel"><h3>लंबित आवेदन</h3><div id="deliveryApplications"><div class="empty">आवेदन लोड हो रहे हैं…</div></div></div><div class="panel"><h3>रजिस्टर्ड डिलीवरी पार्टनर</h3><div id="deliveryPeople"><div class="empty">पार्टनर लोड हो रहे हैं…</div></div></div></section>
 <section class="screen" id="orders"><div class="sectionhead"><h2>🛒 ऑर्डर मैनेजमेंट</h2><span class="muted">Firebase के असली ऑर्डर</span></div><input class="search" placeholder="ऑर्डर ID खोजें..." data-search="orderList"><div class="panel" id="orderList"><div class="empty">Firebase से असली ऑर्डर लोड हो रहे हैं…</div></div></section>
 <section class="screen" id="finance"><div class="sectionhead"><h2>💳 पेमेंट और कमीशन</h2><span class="pill pending">सेटअप बाकी</span></div><div class="panel"><h3>वास्तविक पेमेंट कनेक्शन अभी नहीं जुड़ा है</h3><p class="muted">अभी ऐप में कोई सत्यापित पेमेंट गेटवे, कमीशन हिसाब या रिफंड रिकॉर्ड कनेक्ट नहीं है। इसलिए यहाँ बिक्री या कमाई के नकली आँकड़े नहीं दिखाए जाएँगे।</p></div><div class="notice">पेमेंट शुरू करने से पहले पेमेंट गेटवे अकाउंट, सर्वर-साइड भुगतान सत्यापन और रिफंड प्रक्रिया जोड़नी होगी।</div></section>
@@ -136,7 +136,7 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
 <script>window.ghartakAdminShow=function(id){const pages={users:"admin-users.html",shops:"admin-shops.html",settings:"admin-settings.html"};if(pages[id]){window.location.href=pages[id];return;}const target=document.getElementById(id);if(target){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));document.querySelectorAll(".nav [data-go]").forEach(b=>b.classList.toggle("active",b.dataset.go===id));window.scrollTo(0,0);}};window.ghartakAdminToggleProfile=function(){const menu=document.getElementById("adminProfileMenu"),button=document.getElementById("adminProfileButton");if(!menu||!button)return;const open=menu.hidden||menu.style.display==="none";menu.hidden=!open;menu.style.display=open?"block":"none";button.setAttribute("aria-expanded",String(open));};window.ghartakAdminLogout=async function(event){event?.preventDefault();event?.stopPropagation();const button=document.getElementById("adminSignOut");if(button){button.disabled=true;button.textContent="लॉगआउट हो रहा है…";}try{const [{getApp,getApps,initializeApp},{getAuth,signOut},{firebaseConfig}]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),import("./firebase-config.js")]);const app=getApps().length?getApp():initializeApp(firebaseConfig);await signOut(getAuth(app));window.location.replace("/login.html?logout=1&v=97");}catch(error){if(button){button.disabled=false;button.textContent="लॉगआउट";}const toast=document.getElementById("toast");if(toast){toast.textContent="लॉगआउट नहीं हुआ: "+(error.code||error.message);toast.classList.add("show");}else alert("लॉगआउट नहीं हुआ: "+(error.code||error.message));}};document.addEventListener("click",function(e){const nav=e.target.closest("[data-go]");if(nav){e.preventDefault();window.ghartakAdminShow(nav.dataset.go);return;}});</script><script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, query, where, onSnapshot, orderBy, doc, getDoc, setDoc, updateDoc, serverTimestamp, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, query, where, onSnapshot, orderBy, doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 
@@ -213,6 +213,12 @@ function watchAdminProducts(shopUid){
    const main=document.createElement('div');main.className='recordmain';
    const name=document.createElement('strong');name.textContent=product.name||'बिना नाम का सामान';
    const detail=document.createElement('small');detail.textContent='₹'+Number(product.price||0)+' · '+(product.unit||'')+' · स्टॉक '+Number(product.stock||0);
+   const status=document.createElement('small');status.textContent=product.active===false?'स्थिति: बंद':'स्थिति: चालू';
+   const statusButton=document.createElement('button');statusButton.type='button';statusButton.className='btn '+(product.active===false?'approve':'reject');statusButton.textContent=product.active===false?'ग्राहकों के लिए चालू करें':'ग्राहकों से बंद करें';
+   statusButton.onclick=async()=>{statusButton.disabled=true;try{await updateDoc(doc(db,'shops',shopUid,'products',product.id),{active:product.active===false,adminLocked:true,updatedAt:serverTimestamp()});toast('सामान की ग्राहक दृश्यता बदल गई।');}catch(e){toast('स्थिति नहीं बदली: '+(e.code||e.message));statusButton.disabled=false;}};
+   const removeButton=document.createElement('button');removeButton.type='button';removeButton.className='btn reject';removeButton.textContent='सामान हटाएँ';
+   removeButton.onclick=async()=>{if(!confirm('क्या "'+(product.name||'यह सामान')+'" को इस दुकान से हमेशा के लिए हटाना है?'))return;removeButton.disabled=true;try{await deleteDoc(doc(db,'shops',shopUid,'products',product.id));toast('सामान हटा दिया गया।');}catch(e){toast('सामान नहीं हटा: '+(e.code||e.message));removeButton.disabled=false;}};
+   
    const stockUnit=String(product.unit||'1 पीस'),stockMatch=stockUnit.match(/(\d+(?:\.\d+)?)\s*(किलो|kg|ग्राम|g|ml|लीटर|l)/i);
    let stockPack=stockMatch?Number(stockMatch[1]):1;const stockKind=stockMatch?stockMatch[2].toLowerCase():'piece';
    if(/किलो|kg|लीटर|l/i.test(stockKind))stockPack*=1000;
@@ -280,7 +286,7 @@ function watchAdminProducts(shopUid){
     saveControls.disabled=true;try{await updateDoc(doc(db,'shops',shopUid,'products',product.id),{price:p,unit:label(chosen),stock:finalStock,active:finalStock>0,adminLocked:true,updatedAt:serverTimestamp()});toast(addQty+' मात्रा सामान स्टॉक में जोड़ दिया गया।');qty.textContent='1';refresh();}
     catch(e){toast('सामान नहीं जुड़ा: '+(e.code||e.message));}finally{saveControls.disabled=false;}};
    controls.append(rateBox,quantity,total,saveControls);
-   main.append(name,detail,stockControls,edit,controls);row.append(main);list.append(row);
+   main.append(name,detail,status,statusButton,stockControls,edit,controls,removeButton);row.append(main);list.append(row);
   });
  },error=>{list.textContent='सामान लोड नहीं हुआ: '+(error.code||error.message);});
 }
@@ -356,6 +362,22 @@ function showApplications(applications){
   actions.append(approve,reject);main.append(name,details,status,actions);row.append(avatar,main);list.append(row);
  });
 }
+document.getElementById('adminAddProduct')?.addEventListener('click',async()=>{
+ const shopUid=document.getElementById('adminProductShop')?.value;if(!shopUid){toast('पहले दुकान चुनें।');return;}
+ const name=prompt('नए सामान का नाम लिखें:');if(name===null)return;
+ const price=prompt('रेट (₹) लिखें:');if(price===null)return;
+ const unit=prompt('मात्रा / यूनिट लिखें (जैसे 1 किलो, 500 ग्राम, 1 पीस):','1 पीस');if(unit===null)return;
+ const stock=prompt('शुरुआती स्टॉक कितने पैक रखें?','0');if(stock===null)return;
+ const category=prompt('कैटेगरी ID लिखें (जैसे grocery, fruit, veg):','grocery');if(category===null)return;
+ const image=prompt('फोटो का https लिंक (वैकल्पिक):','');if(image===null)return;
+ const p=Number(price),q=Number(stock),n=name.trim(),u=unit.trim(),c=category.trim(),img=image.trim();
+ if(!n||!Number.isFinite(p)||p<=0||!Number.isInteger(q)||q<0||!u||!c||(img&&!/^https?:\\/\\//i.test(img))){toast('जानकारी सही भरें।');return;}
+ const button=document.getElementById('adminAddProduct');button.disabled=true;
+ try{const ref=doc(collection(db,'shops',shopUid,'products'));await setDoc(ref,{name:n,price:p,unit:u,stock:q,category:c,image:img,active:q>0,adminLocked:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdByAdmin:adminUser.uid});toast('नया सामान दुकान में जोड़ दिया गया।');}
+ catch(e){toast('नया सामान नहीं जुड़ा: '+(e.code||e.message));}
+ finally{button.disabled=false;}
+});
+
 document.getElementById('adminProductShop')?.addEventListener('change',e=>watchAdminProducts(e.target.value));
 let initialAdminFeeds=6;let adminLoaderReleased=false;function releaseAdminLoader(){if(adminLoaderReleased)return;adminLoaderReleased=true;document.body.classList.remove('app-loading');}function markAdminFeedReady(){if(initialAdminFeeds>0)initialAdminFeeds--;if(initialAdminFeeds===0)releaseAdminLoader();}setTimeout(releaseAdminLoader,2000);
 let functions=null;
