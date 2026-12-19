@@ -436,7 +436,9 @@ if(profileAuth){
  authReady=new Promise(resolve=>{
   const unsubscribe=onAuthStateChanged(profileAuth,user=>{unsubscribe();resolve(user);},()=>resolve(null));
  });
- authReady.then(async user=>{if(user)await loadCustomerShops();else document.getElementById('shopStatus').textContent='दुकानें देखने के लिए लॉगिन करें।';document.body.classList.remove('app-loading');});
+ authReady.then(async user=>{if(user)await loadCustomerShops();else document.getElementById('shopStatus').textContent='दुकानें देखने के लिए लॉगिन करें।';document.body.classList.remove('app-loading');}).catch(e=>{document.getElementById('shopStatus').textContent='लॉगिन जाँच पूरी नहीं हुई। इंटरनेट जाँचकर पेज रीफ्रेश करें।';document.body.classList.remove('app-loading');});
+ // Do not leave customers on an endless loading message if Firebase Auth never responds.
+ setTimeout(()=>{const status=document.getElementById('shopStatus');if(status&&status.textContent.includes('लोड हो रही हैं')){status.textContent='लॉगिन जाँच अटक गई है। पेज रीफ्रेश करें या लॉगिन करें।';document.body.classList.remove('app-loading');}},12000);
 }
 if(!profileAuth)document.body.classList.remove('app-loading');
 let customerOrdersUnsubscribe=null,trackingUnsubscribe=null;
