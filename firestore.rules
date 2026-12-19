@@ -126,7 +126,7 @@ service cloud.firestore {
         && request.resource.data.privateReady == true
         && hasNoCustomerPrivateFields(request.resource.data)
         && getAfter(/databases/$(database)/documents/privateOrders/$(orderId)).data.customerUid == request.auth.uid;
-      allow update: if isAdmin()
+      allow update: if (isAdmin() && (resource.data.privateReady != true || hasNoCustomerPrivateFields(request.resource.data)))
         || (signedIn()
           && resource.data.shopkeeperUid == request.auth.uid
           && resource.data.status == 'placed'
