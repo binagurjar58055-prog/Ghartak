@@ -263,7 +263,7 @@ async function loadDispatchCandidates(env, order, privateOrder) {
     const chosen = await getFirestoreDocument(env,"shops",order.shopkeeperUid);
     if (!chosen) throw new Error("Selected shop was not found");
     const shop = firestoreFields(chosen.fields);
-    if (shop.status !== "active" || shop.shopOpen === false) throw new Error("Selected shop is not active");
+    if (shop.status !== "active" || shop.subscriptionActive !== true || shop.shopOpen === false) throw new Error("Selected shop is not active or subscribed");
     return [{uid:order.shopkeeperUid,name:shop.shopName || order.shopName || "GharTak दुकान"}];
   }
   const query = {structuredQuery:{
