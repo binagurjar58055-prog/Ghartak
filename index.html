@@ -443,18 +443,22 @@ async function loadCustomerShops(){
  try{
   if(shopListUnsubscribe)shopListUnsubscribe();
   shopListUnsubscribe=onSnapshot(query(collection(profileDb,'shops'),where('status','==','active')),snap=>{
-   const shops=snap.docs.map(d=>({uid:d.id,...d.data()}));window.ghartakShops=shops;
-   if(selectedShop){const latest=shops.find(s=>s.uid===selectedShop.uid);if(latest){selectedShop=latest;if(latest.shopOpen===false){cart={};p=[];if(shopProductsUnsubscribe){shopProductsUnsubscribe();shopProductsUnsubscribe=null;}render();document.getElementById('products').innerHTML='<div class="empty">यह दुकान अभी बंद है। दुकान खुलने पर ऑर्डर कर पाएँगे।</div>';}}}
+   const allShops=snap.docs.map(d=>({uid:d.id,...d.data()}));
+   const shops=allShops.filter(s=>s.subscriptionActive===true&&s.shopOpen!==false).sort((x,y)=>(x.subscriptionStartedAt?.seconds||0)-(y.subscriptionStartedAt?.seconds||0));
+   window.ghartakShops=shops;
+   if(selectedShop){const latest=shops.find(s=>s.uid===selectedShop.uid);if(latest){selectedShop=latest;}else{selectedShop=null;cart={};p=[];if(shopProductsUnsubscribe){shopProductsUnsubscribe();shopProductsUnsubscribe=null;}}}
    renderShopChoices(shops);if(window.shopListMode)renderShopChoices(shops,'shopListChoices','shopListStatus');
+   if(!selectedShop&&shops.length)selectCustomerShop(shops[0]);
+   else if(!shops.length){document.getElementById('shopStatus').textContent='अभी सदस्यता वाली कोई सक्रिय दुकान उपलब्ध नहीं है।';renderProducts();}
   },e=>{status.textContent='दुकानें लोड नहीं हुईं: '+(e.code||e.message);});
  }catch(e){status.textContent='दुकानें लोड नहीं हुईं: '+(e.code||e.message);}
 }
 function renderShopChoices(shops,targetId='shopChoices',statusId='shopStatus'){
  const status=document.getElementById(statusId),holder=document.getElementById(targetId);
  if(targetId==='shopChoices'){
-  holder.innerHTML='';
-  holder.style.display='none';
-  status.textContent='कुल '+shops.length+' सक्रिय दुकानें हैं। दुकान देखने के लिए पसंद की दुकानें या नज़दीकी दुकान चुनें।';
+  holder.style.display='grid';
+  holder.innerHTML=shops.length?shops.map((s,i)=>'<div style="border:1px solid #e2e8e2;border-radius:9px;padding:8px 10px;background:#fff;font-size:12px;font-weight:700">'+(i+1)+'. '+(s.shopName||'GharTak दुकान')+' <span style="color:#087f3d;font-weight:800">· OPEN</span></div>').join(''):'<div class="muted">अभी सदस्यता वाली कोई सक्रिय दुकान उपलब्ध नहीं है।</div>';
+  status.textContent=shops.length+' सदस्यता वाली सक्रिय दुकानें। सबसे ऊपर वाली दुकान का सामान अपने-आप दिखेगा।';
   return;
  }
  if(!shops.length){status.textContent='अभी कोई सक्रिय दुकान उपलब्ध नहीं है।';holder.innerHTML='';return;}
