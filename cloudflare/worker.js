@@ -230,16 +230,17 @@ async function verifyRazorpayTestPayment(env, uid, payload) {
   const {razorpay_order_id:orderId,razorpay_payment_id:paymentId,razorpay_signature:signature}=payload;
   if(!orderId || !paymentId || !signature) throw new Error("Payment details are incomplete");
   const expected = bytesToHex(await hmacSha256(env.RAZORPAY_KEY_SECRET,orderId+"|"+paymentId));
-  if(expected.length!==signature.length || !crypto.subtle.timingSafeEqual) {
-    if(expected!==signature) throw new Error("Payment signature is invalid");
-  } else {
-    const a=new TextEncoder().encode(expected),b=new TextEncoder().encode(signature);
-    if(a.length!==b.length || !(await crypto.subtle.digest("SHA-256",a)).every((v,i)=>v===(await crypto.subtle.digest("SHA-256",b))[i])) throw new Error("Payment signature is invalid");
-  }
+  if(typeof signature!=="string" || signature.length!==expected.length) throw new Error("Payment signature is invalid");
+  let mismatch=0;
+  for(let i=0;i<expected.length;i++) mismatch|=expected.charCodeAt(i)^signature.charCodeAt(i);
+  if(mismatch!==0) throw new Error("Payment signature is invalid");
   const auth=btoa(env.RAZORPAY_KEY_ID+":"+env.RAZORPAY_KEY_SECRET);
-  const response=await fetch("https://api.razorpay.com/v1/payments/"+encodeURIComponent(paymentId),{headers:{authorization:"Basic "+auth}});
-  const payment=await response.json();
-  if(!response.ok || payment.order_id!==orderId || payment.status!=="captured" || payment.amount!==100 || payment.currency!=="INR" || payment.notes?.shop_uid!==uid) throw new Error("Captured test payment could not be verified");
+  const [paymentResponse,orderResponse]=await Promise.all([
+    fetch("https://api.razorpay.com/v1/payments/"+encodeURIComponent(paymentId),{headers:{authorization:"Basic "+auth}}),
+    fetch("https://api.razorpay.com/v1/orders/"+encodeURIComponent(orderId),{headers:{authorization:"Basic "+auth}})
+  ]);
+  const [payment,order]=await Promise.all([paymentResponse.json(),orderResponse.json()]);
+  if(!paymentResponse.ok || !orderResponse.ok || payment.order_id!==orderId || payment.status!=="captured" || payment.amount!==100 || payment.currency!=="INR" || order.amount!==100 || order.currency!=="INR" || order.notes?.shop_uid!==uid) throw new Error("Captured test payment could not be verified");
   await updatePaidShopSubscription(env,uid);
   return {verified:true,subscriptionActive:true};
 }
