@@ -131,7 +131,37 @@ body{padding:0!important}.app{max-width:none!important;min-height:100vh;padding-
 <section class="screen" id="orders"><div class="sectionhead"><h2>🛒 ऑर्डर मैनेजमेंट</h2><span class="muted">Firebase के असली ऑर्डर</span></div><input class="search" placeholder="ऑर्डर ID खोजें..." data-search="orderList"><div class="panel" id="orderList"><div class="empty">Firebase से असली ऑर्डर लोड हो रहे हैं…</div></div></section>
 <section class="screen" id="finance"><div class="sectionhead"><h2>💳 पेमेंट और कमीशन</h2><span class="pill pending">सेटअप बाकी</span></div><div class="panel"><h3>वास्तविक पेमेंट कनेक्शन अभी नहीं जुड़ा है</h3><p class="muted">अभी ऐप में कोई सत्यापित पेमेंट गेटवे, कमीशन हिसाब या रिफंड रिकॉर्ड कनेक्ट नहीं है। इसलिए यहाँ बिक्री या कमाई के नकली आँकड़े नहीं दिखाए जाएँगे।</p></div><div class="notice">पेमेंट शुरू करने से पहले पेमेंट गेटवे अकाउंट, सर्वर-साइड भुगतान सत्यापन और रिफंड प्रक्रिया जोड़नी होगी।</div></section>
 <section class="screen" id="support"><div class="sectionhead"><h2>🎧 शिकायत और सहायता</h2><span class="pill pending">कनेक्शन बाकी</span></div><div class="panel"><div class="empty">अभी शिकायतों का Firebase संग्रह और सहायता वर्कफ़्लो ऐप में नहीं जुड़ा है। इसलिए यहाँ कोई नकली शिकायत नहीं दिखाई जा रही है।</div></div></section>
-<section class="screen active" id="settings"><div class="sectionhead"><h2>⚙️ ऐप कंट्रोल</h2></div><div class="panel"><div class="activity"><div class="dot">🗂️</div><div><strong>कैटेगरी मैनेजमेंट</strong><small>फल-सब्ज़ी, किराना, डेयरी आदि</small></div><span>›</span></div><div class="activity"><div class="dot">🏷️</div><div><strong>ऑफर और कूपन</strong><small>डिस्काउंट और प्रमोशन</small></div><span>›</span></div><div class="activity"><div class="dot">🔔</div><div><strong>नोटिफिकेशन</strong><small>ग्राहक और दुकानदार संदेश</small></div><span>›</span></div><div class="activity"><div class="dot">🛡️</div><div><strong>एडमिन सुरक्षा</strong><small>रोल और अनुमति सर्वर पर लागू करें</small></div><span>›</span></div><div class="activity"><div class="dot">📈</div><div><strong>रिपोर्ट और एक्सपोर्ट</strong><small>बिक्री, ऑर्डर और यूज़र रिपोर्ट</small></div><span>›</span></div></div><div class="notice">Admin का रोल यूज़र द्वारा चुना नहीं जा सकता। सर्वर पर admin अनुमति जाँच अनिवार्य है।</div></section>
+<section class="screen active" id="settings">
+ <div class="sectionhead"><h2>⚙️ एडमिन कंट्रोल</h2></div>
+ <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+  <button class="tile" type="button" data-admin-view="categories"><b>🗂️</b><span>कैटेगरी</span></button>
+  <button class="tile" type="button" data-admin-view="rules"><b>🛡️</b><span>एडमिन के नियम</span></button>
+  <button class="tile" type="button" data-admin-view="offers"><b>🏷️</b><span>ऑफर और कूपन</span></button>
+  <button class="tile" type="button" data-admin-view="notifications"><b>🔔</b><span>नोटिफिकेशन</span></button>
+ </div>
+ <section id="adminCategoriesView" class="panel" style="display:none">
+  <div class="sectionhead"><h2>🗂️ कैटेगरी मैनेजमेंट</h2><span class="muted">लाइव Firebase सूची</span></div>
+  <p class="muted">यहाँ से कैटेगरी का नाम और चालू/बंद स्थिति संभालें।</p>
+  <div class="field" style="margin:10px 0"><label for="newAdminCategory">नई कैटेगरी का नाम</label><input id="newAdminCategory" class="search" maxlength="40" placeholder="जैसे फल और सब्जियाँ"></div>
+  <button id="addAdminCategory" class="btn approve wide" type="button">+ कैटेगरी जोड़ें</button>
+  <div id="adminCategoryList"><div class="empty">कैटेगरी लोड हो रही हैं…</div></div>
+  <button type="button" class="btn neutral wide" data-admin-back style="margin-top:10px">← वापस</button>
+ </section>
+ <section id="adminRulesView" class="panel" style="display:none">
+  <div class="sectionhead"><h2>🛡️ एडमिन के नियम</h2></div>
+  <div class="activity"><div class="dot">🔐</div><div><strong>1. अकाउंट सुरक्षा</strong><small>एडमिन किसी का पासवर्ड या OTP नहीं माँगेगा। एडमिन अधिकार केवल अधिकृत अकाउंट को मिलेंगे।</small></div></div>
+  <div class="activity"><div class="dot">🏪</div><div><strong>2. दुकानदार अप्रूवल</strong><small>दुकान की जानकारी जाँचकर ही आवेदन मंजूर या रिजेक्ट करें। बिना जाँच किसी दुकान को सक्रिय न करें।</small></div></div>
+  <div class="activity"><div class="dot">📦</div><div><strong>3. सामान और कैटेगरी</strong><small>गलत नाम, भ्रामक फोटो या गलत कीमत न डालें। कैटेगरी बदलने से पहले संबंधित सामान की जाँच करें।</small></div></div>
+  <div class="activity"><div class="dot">🛒</div><div><strong>4. ऑर्डर और भुगतान</strong><small>ऑर्डर की स्थिति सही रखें। भुगतान सफल होने का दावा केवल सर्वर सत्यापन के बाद करें।</small></div></div>
+  <div class="activity"><div class="dot">🔏</div><div><strong>5. ग्राहक की निजता</strong><small>ग्राहक का नाम, फोन और पूरा पता केवल वैध काम के लिए देखें। दुकानदार को निजी जानकारी न दिखाएँ।</small></div></div>
+  <div class="activity"><div class="dot">⚖️</div><div><strong>6. निष्पक्ष कार्रवाई</strong><small>किसी ग्राहक, दुकानदार या डिलीवरी पार्टनर पर बिना कारण कार्रवाई न करें। हर जरूरी बदलाव का रिकॉर्ड रखें।</small></div></div>
+  <div class="activity"><div class="dot">🧾</div><div><strong>7. जिम्मेदारी</strong><small>गलती दिखे तो तुरंत सुधारें। भुगतान, सदस्यता या विवाद में प्रमाण देखकर ही निर्णय लें।</small></div></div>
+  <div class="notice">ये संचालन नियम हैं। एडमिन की तकनीकी अनुमति Firebase/सर्वर पर ही लागू होगी; केवल इस पेज से किसी को एडमिन अधिकार नहीं मिलते।</div>
+  <button type="button" class="btn neutral wide" data-admin-back>← वापस</button>
+ </section>
+ <section id="adminOtherSettingView" class="panel" style="display:none"><h3 id="adminOtherSettingTitle">सेटिंग</h3><p class="muted" id="adminOtherSettingText">यह सुविधा अभी कनेक्ट नहीं है।</p><button type="button" class="btn neutral wide" data-admin-back>← वापस</button></section>
+ <div class="notice">एडमिन का रोल यूज़र द्वारा चुना नहीं जा सकता। अधिकार सर्वर पर जाँचे जाते हैं।</div>
+</section>
 </main>
 <nav class="bottom nav"><button type="button" onclick="location.href='admin.html'"><b>⌂</b>डैशबोर्ड</button><button type="button" onclick="location.href='admin-users.html'"><b>♙</b>यूज़र</button><button type="button" onclick="location.href='admin-shops.html'"><b>▣</b>दुकानें</button><button class="active" type="button" onclick="location.href='admin-settings.html'"><b>⚙</b>सेटिंग</button></nav>
 <div class="toast" id="toast"></div>
@@ -359,6 +389,45 @@ function showApplications(applications){
   actions.append(approve,reject);main.append(name,details,status,actions);row.append(avatar,main);list.append(row);
  });
 }
+
+// Admin settings navigation and live category manager.
+const adminSettingsHome=document.getElementById('settings');
+function showAdminSettingView(name){
+ const categories=document.getElementById('adminCategoriesView'),rules=document.getElementById('adminRulesView'),other=document.getElementById('adminOtherSettingView');
+ [categories,rules,other].forEach(el=>{if(el)el.style.display='none';});
+ if(name==='categories')categories.style.display='block';
+ else if(name==='rules')rules.style.display='block';
+ else {other.style.display='block';document.getElementById('adminOtherSettingTitle').textContent=name==='offers'?'🏷️ ऑफर और कूपन':'🔔 नोटिफिकेशन';document.getElementById('adminOtherSettingText').textContent='यह सुविधा अभी Firebase/सर्वर से कनेक्ट नहीं है। अभी यहाँ कोई बदलाव सेव नहीं होगा।';}
+}
+document.querySelectorAll('[data-admin-view]').forEach(button=>button.addEventListener('click',()=>showAdminSettingView(button.dataset.adminView)));
+document.querySelectorAll('[data-admin-back]').forEach(button=>button.addEventListener('click',()=>{[...adminSettingsHome.querySelectorAll('#adminCategoriesView,#adminRulesView,#adminOtherSettingView')].forEach(el=>el.style.display='none');}));
+let adminCategoriesCache=[];
+function renderAdminCategories(){
+ const list=document.getElementById('adminCategoryList');if(!list)return;list.replaceChildren();
+ if(!adminCategoriesCache.length){list.innerHTML='<div class="empty">अभी कोई कैटेगरी सेव नहीं है। ऊपर से कैटेगरी जोड़ें।</div>';return;}
+ adminCategoriesCache.forEach(category=>{
+  const row=document.createElement('div');row.className='record';
+  const main=document.createElement('div');main.className='recordmain';
+  const name=document.createElement('strong');name.textContent=category.name||category.id;
+  const id=document.createElement('small');id.textContent='ID: '+category.id+' · '+(category.active===false?'बंद':'चालू');
+  const actions=document.createElement('div');actions.className='actions';
+  const edit=document.createElement('button');edit.type='button';edit.className='btn neutral';edit.textContent='नाम बदलें';
+  edit.onclick=async()=>{const next=prompt('कैटेगरी का नया नाम:',category.name||'');if(next===null)return;const value=next.trim();if(!value){toast('नाम खाली नहीं हो सकता।');return;}try{await updateDoc(doc(db,'categories',category.id),{name:value,updatedAt:serverTimestamp(),updatedBy:adminUser.uid});toast('कैटेगरी का नाम बदल गया।');}catch(e){toast('नाम नहीं बदला: '+(e.code||e.message));}};
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='btn '+(category.active===false?'approve':'reject');toggle.textContent=category.active===false?'चालू करें':'बंद करें';
+  toggle.onclick=async()=>{toggle.disabled=true;try{await updateDoc(doc(db,'categories',category.id),{active:category.active===false,updatedAt:serverTimestamp(),updatedBy:adminUser.uid});toast('कैटेगरी की स्थिति अपडेट हो गई।');}catch(e){toast('स्थिति नहीं बदली: '+(e.code||e.message));toggle.disabled=false;}};
+  actions.append(edit,toggle);main.append(name,id,actions);row.append(main);list.append(row);
+ });
+}
+document.getElementById('addAdminCategory')?.addEventListener('click',async()=>{
+ const input=document.getElementById('newAdminCategory'),name=input.value.trim();
+ if(!name){toast('पहले कैटेगरी का नाम लिखें।');input.focus();return;}
+ const id=name.toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'category-'+Date.now();
+ const button=document.getElementById('addAdminCategory');button.disabled=true;
+ try{await setDoc(doc(db,'categories',id),{name,active:true,sortOrder:adminCategoriesCache.length,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdBy:adminUser.uid});input.value='';toast('कैटेगरी सेव हो गई।');}
+ catch(e){toast('कैटेगरी सेव नहीं हुई: '+(e.code||e.message));}
+ finally{button.disabled=false;}
+});
+
 document.getElementById('adminProductShop')?.addEventListener('change',e=>watchAdminProducts(e.target.value));
 let initialAdminFeeds=6;let adminLoaderReleased=false;function releaseAdminLoader(){if(adminLoaderReleased)return;adminLoaderReleased=true;document.body.classList.remove('app-loading');}function markAdminFeedReady(){if(initialAdminFeeds>0)initialAdminFeeds--;if(initialAdminFeeds===0)releaseAdminLoader();}setTimeout(releaseAdminLoader,2000);
 let functions=null;
@@ -374,6 +443,9 @@ else{
    const isGharTakOwner=currentEmail==='binagurjar58055@gmail.com' && (user.emailVerified===true || token.claims.email_verified===true);
    if(token.claims.admin!==true && !isGharTakOwner){alert('इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।');window.location.replace('login.html');return;}
    adminUser=user;document.getElementById('adminProfileName').textContent=user.displayName||'GharTak Admin';document.getElementById('adminProfileEmail').textContent=user.email||user.uid;
+   onSnapshot(query(collection(db,'categories'),orderBy('sortOrder','asc')),snapshot=>{
+    adminCategoriesCache=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderAdminCategories();
+   },error=>{document.getElementById('adminCategoryList').textContent='कैटेगरी लोड नहीं हुई: '+(error.code||error.message);});
    onSnapshot(query(collection(db,'deliveryApplications'),where('status','==','pending')),snapshot=>{
     renderDeliveryApplications(snapshot.docs.map(d=>({uid:d.id,...d.data()})));markAdminFeedReady();
    },error=>{document.getElementById('deliveryApplications').textContent='आवेदन लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
