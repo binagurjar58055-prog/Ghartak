@@ -635,7 +635,7 @@ window.placeOrder=async()=>{
   const now=new Date();
   const orderNumber='GH-'+now.getFullYear().toString().slice(-2)+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+String(now.getSeconds()).padStart(2,'0')+'-'+String(Math.floor(Math.random()*90)+10);
   const orderRef=doc(collection(profileDb,'orders'));
-  const orderData={orderNumber,customerUid:user.uid,privateReady:true,items,total,paymentMethod:'cash_on_delivery',status:'placed',createdAt:serverTimestamp(),...(selectedShopManually&&selectedShop?{shopkeeperUid:selectedShop.uid,shopName:selectedShop.shopName||'GharTak दुकान'}:{})};
+  const orderData={orderNumber,customerUid:user.uid,privateReady:true,items,total,paymentMethod:'cash_on_delivery',status:'placed',createdAt:serverTimestamp(),...(selectedShop?{shopkeeperUid:selectedShop.uid,shopName:selectedShop.shopName||'GharTak दुकान'}:{}),shopSelectionMode:selectedShopManually?'manual':'auto'};
   const privateData={customerUid:user.uid,customerName:name,customerPhone:phone,deliveryAddress:address,...(typeof customer.deliveryLatitude==='number'&&typeof customer.deliveryLongitude==='number'?{deliveryLatitude:customer.deliveryLatitude,deliveryLongitude:customer.deliveryLongitude}:{})};
   const batch=writeBatch(profileDb);
   batch.set(orderRef,orderData);
