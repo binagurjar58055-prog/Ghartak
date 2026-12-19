@@ -154,7 +154,7 @@ continueBtn.addEventListener('click',async()=>{
    message('दुकानदार आवेदन भेज दिया गया है। Admin की मंज़ूरी के बाद दुकानदार पैनल खुलेगा।');return;
   }
   const profileRef=doc(db,'users',user.uid),profile=await getDoc(profileRef);
-  if(!profile.exists())await setDoc(profileRef,{uid:user.uid,role:'customer',emailVerified:true,createdAt:serverTimestamp()});
+  if(!profile.exists())await setDoc(profileRef,{uid:user.uid,role:'customer',createdAt:serverTimestamp()});
   window.location.href='index.html';
  }catch(error){
   const messages={'auth/email-already-in-use':'यह ईमेल पहले से रजिस्टर्ड है। Login करें।','auth/invalid-credential':'ईमेल या पासवर्ड सही नहीं है।','auth/weak-password':'पासवर्ड कम से कम 6 अक्षरों का रखें।','auth/invalid-email':'ईमेल पता सही नहीं है।','auth/operation-not-allowed':'Firebase में Email/Password साइन-इन चालू करें।','auth/network-request-failed':'इंटरनेट कनेक्शन जाँचकर दोबारा कोशिश करें।'};
