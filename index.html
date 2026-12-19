@@ -638,7 +638,8 @@ window.placeOrder=async()=>{
  const keys=Object.keys(cart);
  if(!keys.length){status.textContent='आपका कार्ट खाली है। पहले सामान जोड़ें।';return;}
  if(!profileAuth||!profileDb){status.textContent='सर्वर कनेक्ट नहीं है। कृपया बाद में कोशिश करें।';return;}
- const user=profileAuth.currentUser||await Promise.race([authReady,new Promise(resolve=>setTimeout(()=>resolve(profileAuth.currentUser),8000))]);
+ await profileAuth.authStateReady();
+ const user=profileAuth.currentUser;
  if(!user){status.textContent='ऑर्डर करने के लिए पहले लॉगिन करें।';setTimeout(()=>{window.location.href='login.html';},900);return;}
  button.disabled=true;status.textContent='आपकी जानकारी जाँच रहे हैं…';
  try{
@@ -692,7 +693,7 @@ window.saveCustomerProfile=async()=>{
  try{
   const locationData=window.selectedDeliveryCoordinates?{deliveryLatitude:window.selectedDeliveryCoordinates.latitude,deliveryLongitude:window.selectedDeliveryCoordinates.longitude}:{};
   await setDoc(doc(profileDb,'users',user.uid),{uid:user.uid,role:'customer',displayName,phoneNumber,address,...locationData,updatedAt:serverTimestamp()},{merge:true});
-  status.textContent=snap.exists()?'आपकी प्रोफ़ाइल अपडेट हो गई।':'आपकी प्रोफ़ाइल सेव हो गई।';
+  status.textContent='आपकी प्रोफ़ाइल सफलतापूर्वक सेव हो गई।';
  }catch(error){status.textContent='सेव नहीं हुआ: '+(error.code||error.message);}
  finally{button.disabled=false;}
 };
