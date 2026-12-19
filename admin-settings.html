@@ -170,7 +170,6 @@ body{padding:0!important}.app{max-width:none!important;min-height:100vh;padding-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, query, where, onSnapshot, orderBy, doc, getDoc, setDoc, updateDoc, serverTimestamp, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 
 const screens=[...document.querySelectorAll('.screen')];
@@ -380,7 +379,10 @@ function showApplications(applications){
   async function decide(decision,button){
    approve.disabled=true;reject.disabled=true;
    try{
-    await httpsCallable(functions,'reviewShopkeeperApplication')({uid:application.uid,decision});
+    const applicationRef=doc(db,'shopkeeperApplications',application.uid),shopRef=doc(db,'shops',application.uid),batch=writeBatch(db);
+    batch.update(applicationRef,{status:decision==='approve'?'approved':'rejected',reviewedAt:serverTimestamp(),reviewedBy:adminUser.uid});
+    batch.set(shopRef,decision==='approve'?{ownerUid:application.uid,status:'active',approvedAt:serverTimestamp()}:{ownerUid:application.uid,status:'rejected',subscriptionActive:false,shopOpen:false,updatedAt:serverTimestamp()},{merge:true});
+    await batch.commit();
     toast(decision==='approve'?'दुकानदार अप्रूव हो गया।':'आवेदन रिजेक्ट हो गया।');
    }catch(error){toast('कार्रवाई नहीं हुई: '+(error.code||error.message));approve.disabled=false;reject.disabled=false;}
   }
@@ -430,10 +432,10 @@ document.getElementById('addAdminCategory')?.addEventListener('click',async()=>{
 
 document.getElementById('adminProductShop')?.addEventListener('change',e=>watchAdminProducts(e.target.value));
 let initialAdminFeeds=6;let adminLoaderReleased=false;function releaseAdminLoader(){if(adminLoaderReleased)return;adminLoaderReleased=true;document.body.classList.remove('app-loading');}function markAdminFeedReady(){if(initialAdminFeeds>0)initialAdminFeeds--;if(initialAdminFeeds===0)releaseAdminLoader();}setTimeout(releaseAdminLoader,2000);
-let functions=null;
+
 if(!firebaseConfigured){alert('Firebase setup पूरा नहीं है।');window.location.replace('login.html');}
 else{
- const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);functions=getFunctions(app);
+ const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
  onAuthStateChanged(auth,async user=>{
   if(!user){window.location.replace('login.html');return;}
   try{
