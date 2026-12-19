@@ -122,7 +122,7 @@ body{padding:0!important}.app{max-width:none!important;min-height:100vh;padding-
   <button class="tile" data-go="users" onclick="window.ghartakAdminShow('users')"><b>👥</b><span>ग्राहक</span></button><button class="tile" data-go="shops" onclick="window.ghartakAdminShow('shops')"><b>🏪</b><span>दुकानदार अप्रूवल</span></button><button class="tile" data-go="orders"><b>🛍️</b><span>ऑर्डर</span></button>
   <button class="tile" data-go="delivery"><b>🛵</b><span>डिलीवरी कंट्रोल</span></button><button class="tile" data-go="products"><b>📦</b><span>सामान प्रबंधन</span></button><button class="tile" data-go="finance"><b>💳</b><span>पेमेंट / कमीशन</span></button><button class="tile" data-go="support"><b>🎧</b><span>शिकायतें</span></button><button class="tile" data-go="settings" onclick="window.ghartakAdminShow('settings')"><b>⚙️</b><span>ऐप कंट्रोल</span></button>
  </div>
- <div class="panel"><div class="sectionhead"><h3>🔔 गतिविधियाँ</h3><span class="muted">लाइव डेटा कनेक्शन बाकी</span></div><p class="muted">इस समय Admin dashboard की गतिविधि सूची Firebase से कनेक्ट नहीं है। वास्तविक घटनाएँ जुड़ने तक यहाँ कोई काल्पनिक गतिविधि नहीं दिखाई जाएगी।</p></div>
+ <div class="panel"><div class="sectionhead"><h3>🔔 हाल के ऑर्डर और आवेदन</h3><span class="muted" id="adminActivityStatus">लाइव रिकॉर्ड</span></div><div id="adminActivityList"><div class="empty">रिकॉर्ड लोड हो रहे हैं…</div></div></div>
 </section>
 <section class="screen" id="users"><div class="sectionhead"><h2>👥 ग्राहक प्रबंधन</h2><span class="muted">Firebase के असली ग्राहक</span></div><input class="search" placeholder="नाम या मोबाइल नंबर खोजें..." data-search="userList"><div class="panel" id="userList"><div class="empty">Firebase से ग्राहक लोड हो रहे हैं…</div></div></section>
 <section class="screen" id="shops"><div class="sectionhead"><h2>🏪 दुकानदार अप्रूवल</h2><span class="pill pending" id="pendingShopCount">लोड हो रहा है…</span></div><input class="search" placeholder="दुकान या मालिक का नाम खोजें..." data-search="shopList"><div class="panel"><h3>रजिस्टर्ड दुकानों की स्थिति</h3><div id="approvedShopStatusList"><div class="empty">दुकानें लोड हो रही हैं…</div></div></div><div class="panel" id="shopList"><div class="empty">दुकानदार आवेदन लोड हो रहे हैं…</div></div><div class="notice">यहाँ Firebase में आए असली आवेदन दिखेंगे। अप्रूवल के बाद दुकानदार का पैनल सक्रिय होगा।</div></section>
@@ -180,6 +180,7 @@ const profileButton=document.getElementById('adminProfileButton'),profileMenu=do
 document.querySelectorAll('[data-search]').forEach(input=>input.addEventListener('input',()=>{const target=document.getElementById(input.dataset.search);const q=input.value.toLowerCase();target.querySelectorAll('.record').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'flex':'none');}));
 let approvedDeliveryPeople=[],approvedShopkeepers=[],adminOrders=[],adminUser=null,db=null,auth=null,legacyOrderMigrationRunning=false;
 let adminCustomerCount=0,pendingShopApplicationCount=0,pendingDeliveryApplicationCount=0;
+let pendingShopApplications=[],pendingDeliveryApplications=[];
 function updateAdminDashboardStats(){
  const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
  const subscribedShops=approvedShopkeepers.filter(shop=>shop.subscriptionActive===true&&shop.shopOpen!==false).length;
@@ -198,6 +199,28 @@ function updateAdminDashboardStats(){
  put('adminPendingCount',(pendingShopApplicationCount+pendingDeliveryApplicationCount).toLocaleString('en-IN'));
  put('adminStatsStatus','लाइव Firebase डेटा');
 }
+
+function renderAdminActivity(){
+ const list=document.getElementById('adminActivityList');
+ if(!list)return;
+ const rows=[];
+ adminOrders.forEach(order=>rows.push({date:order.createdAt,icon:'🛒',title:'ऑर्डर '+(order.orderNumber||String(order.id||'').slice(-6).toUpperCase()),detail:'स्थिति: '+(order.status||'जानकारी उपलब्ध नहीं')}));
+ pendingShopApplications.forEach(app=>rows.push({date:app.createdAt,icon:'🏪',title:'दुकानदार आवेदन लंबित',detail:app.shopName||app.ownerName||app.email||app.uid}));
+ pendingDeliveryApplications.forEach(app=>rows.push({date:app.createdAt,icon:'🛵',title:'डिलीवरी आवेदन लंबित',detail:app.name||app.email||app.uid}));
+ const toDate=value=>value?.toDate?value.toDate():(typeof value==='string'||typeof value==='number'?new Date(value):null);
+ rows.sort((a,b)=>(toDate(b.date)?.getTime()||0)-(toDate(a.date)?.getTime()||0));
+ list.replaceChildren();
+ if(!rows.length){list.innerHTML='<div class="empty">अभी कोई ऑर्डर या लंबित आवेदन नहीं है।</div>';return;}
+ rows.slice(0,6).forEach(item=>{
+  const row=document.createElement('div');row.className='activity';
+  const icon=document.createElement('div');icon.className='dot';icon.textContent=item.icon;
+  const main=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('small');
+  title.textContent=item.title;detail.textContent=item.detail;
+  const date=document.createElement('small');const when=toDate(item.date);date.textContent=when&&!Number.isNaN(when.getTime())?when.toLocaleString('hi-IN'):'समय उपलब्ध नहीं';
+  main.append(title,detail,date);row.append(icon,main);list.append(row);
+ });
+}
+
 function renderDeliveryApplications(applications){
  const list=document.getElementById('deliveryApplications');list.replaceChildren();
  if(!applications.length){list.innerHTML='<div class="empty">अभी कोई लंबित डिलीवरी आवेदन नहीं है।</div>';return;}
@@ -468,7 +491,7 @@ else{
     adminCategoriesCache=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderAdminCategories();
    },error=>{document.getElementById('adminCategoryList').textContent='कैटेगरी लोड नहीं हुई: '+(error.code||error.message);});
    onSnapshot(query(collection(db,'deliveryApplications'),where('status','==','pending')),snapshot=>{
-    pendingDeliveryApplicationCount=snapshot.size;updateAdminDashboardStats();renderDeliveryApplications(snapshot.docs.map(d=>({uid:d.id,...d.data()})));markAdminFeedReady();
+    pendingDeliveryApplications=snapshot.docs.map(d=>({uid:d.id,...d.data()}));pendingDeliveryApplicationCount=pendingDeliveryApplications.length;updateAdminDashboardStats();renderDeliveryApplications(pendingDeliveryApplications);renderAdminActivity();markAdminFeedReady();
    },error=>{document.getElementById('deliveryApplications').textContent='आवेदन लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
    onSnapshot(query(collection(db,'users'),where('role','==','delivery')),snapshot=>{
     approvedDeliveryPeople=snapshot.docs.map(d=>({uid:d.id,...d.data()}));updateAdminDashboardStats();renderDeliveryPeople();renderAdminOrders();markAdminFeedReady();
@@ -487,17 +510,17 @@ else{
     try{
      adminOrders=snapshot.docs.map(d=>({id:d.id,...d.data()}));
      updateAdminDashboardStats();
-     renderAdminOrders();
+     renderAdminOrders();renderAdminActivity();
      await migrateLegacyOrders(snapshot);
      adminOrders=await Promise.all(snapshot.docs.map(async d=>{const base={id:d.id,...d.data()};try{const privateSnap=await getDoc(doc(db,'privateOrders',d.id));return {...base,...(privateSnap.exists()?privateSnap.data():{})};}catch(e){return base;}}));
      updateAdminDashboardStats();
-     renderAdminOrders();
+     renderAdminOrders();renderAdminActivity();
     }catch(e){document.getElementById('orderList').textContent='निजी ऑर्डर जानकारी सुरक्षित नहीं हो सकी: '+(e.code||e.message);}
    },error=>{document.getElementById('orderList').textContent='ऑर्डर लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
    onSnapshot(query(collection(db,'shopkeeperApplications'),where('status','==','pending')),snapshot=>{
-    pendingShopApplicationCount=snapshot.size;updateAdminDashboardStats();
-    const applications=snapshot.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
-    showApplications(applications);markAdminFeedReady();
+    pendingShopApplications=snapshot.docs.map(d=>({uid:d.id,...d.data()}));pendingShopApplicationCount=pendingShopApplications.length;updateAdminDashboardStats();
+    const applications=[...pendingShopApplications].sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    showApplications(applications);renderAdminActivity();markAdminFeedReady();
    },error=>{document.getElementById('shopList').textContent='आवेदन लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
   }catch(error){toast('एडमिन जाँच नहीं हो सकी: '+(error.code||error.message));document.body.classList.remove('app-loading');}
  });
