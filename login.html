@@ -75,7 +75,7 @@ label{display:block;font-size:13px;font-weight:bold;margin:16px 0 7px}
 </main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { initializeAuth, browserLocalPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 const notice=document.getElementById('notice');
@@ -102,7 +102,7 @@ roleButtons.forEach(button=>button.addEventListener('click',()=>{
  updateMode();clearMessage();
 }));
 if(!firebaseConfigured){message('Firebase की Web App config अभी उपलब्ध नहीं है। firebase-config.js जाँचें。');continueBtn.disabled=true;}
-else{const app=initializeApp(firebaseConfig);auth=initializeAuth(app,{persistence:browserLocalPersistence});db=getFirestore(app);}
+else{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);}
 document.getElementById('toggleMode').addEventListener('click',()=>{createMode=!createMode;updateMode();clearMessage();});
 document.getElementById('reset').addEventListener('click',async()=>{
  const email=document.getElementById('email').value.trim();
