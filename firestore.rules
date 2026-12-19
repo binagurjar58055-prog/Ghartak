@@ -57,7 +57,7 @@ service cloud.firestore {
     match /shops/{shopId} {
       allow read: if signedIn();
       allow create: if isAdmin() || (signedIn() && request.auth.uid == shopId
-        && (request.auth.token.shopkeeper == true || (request.auth.token.email == 'binagurjar58055@gmail.com' && request.auth.token.email_verified == true))
+        && get(/databases/$(database)/documents/shopkeeperApplications/$(shopId)).data.status == 'approved'
         && request.resource.data.keys().hasOnly(['ownerUid','status','shopName','address','alternatePhone','latitude','longitude','updatedAt'])
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.status == 'active'
@@ -81,8 +81,6 @@ service cloud.firestore {
     match /shops/{shopId}/products/{productId} {
       allow read: if signedIn();
       allow create: if isAdmin() || (signedIn()
-        && (request.auth.token.shopkeeper == true
-          || (request.auth.token.email == 'binagurjar58055@gmail.com' && request.auth.token.email_verified == true))
         && request.auth.uid == shopId
         && get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid == request.auth.uid
         && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
