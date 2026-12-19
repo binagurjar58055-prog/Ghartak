@@ -259,7 +259,7 @@ async function patchFirestoreDocument(env, collection, id, fields) {
   return firestoreAdminRequest(env, "/" + collection + "/" + encodeURIComponent(id) + "?" + mask, {method:"PATCH",body:JSON.stringify(body)});
 }
 async function loadDispatchCandidates(env, order, privateOrder) {
-  if (order.shopkeeperUid) {
+  if (order.shopkeeperUid && order.shopSelectionMode === 'manual') {
     const chosen = await getFirestoreDocument(env,"shops",order.shopkeeperUid);
     if (!chosen) throw new Error("Selected shop was not found");
     const shop = firestoreFields(chosen.fields);
