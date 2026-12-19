@@ -343,7 +343,7 @@ const DEMO_PRODUCTS = [
   ["demo_bread","ब्रेड","bakery",35,"1 पैकेट",18,"https://images.unsplash.com/photo-1509440159596-0249088772ff?w=320"],
   ["demo_flour","आटा","grocery",180,"5 किलो",12,"https://images.unsplash.com/photo-1627485937980-221c88ac04f9?w=320"],
   ["demo_rice","चावल","grocery",70,"1 किलो",20,"https://images.unsplash.com/photo-1586201375761-83865001e31c?w=320"],
-  ["demo_lentils","अरहर दाल","grocery",140,"1 किलो",15,"https://images.unsplash.com/photo-1515543904379-3d757ammer?w=320"],
+  ["demo_lentils","अरहर दाल","grocery",140,"1 किलो",15,"https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=320"],
   ["demo_oil","सरसों तेल","oil",160,"1 लीटर",12,"https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=320"],
   ["demo_sugar","चीनी","grocery",48,"1 किलो",25,"https://images.unsplash.com/photo-1581441363689-1f3c3c414635?w=320"],
   ["demo_salt","नमक","grocery",22,"1 किलो",30,"https://images.unsplash.com/photo-1518110925495-5fe2fda0442b?w=320"],
@@ -371,7 +371,14 @@ async function createOrFindDemoAuthUser(email, password, displayName, accessToke
     });
     const found = await lookup.json().catch(() => ({}));
     const user = found.users?.find(item => item.email?.toLowerCase() === email.toLowerCase());
-    if (user?.localId) return user.localId;
+    if (user?.localId) {
+      const update = await fetch(endpoint, {
+        method: "POST",
+        headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
+        body: JSON.stringify({ localId:user.localId, password, emailVerified:true, displayName, disableUser:false })
+      });
+      if (update.ok) return user.localId;
+    }
   }
   throw new Error("Demo login create failed for " + email + ": " + (data.error?.message || response.status));
 }
@@ -539,7 +546,7 @@ export default {
     if (request.method === "POST" && url.pathname === "/v1/admin/demo-setup") {
       if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ok:false,error:"Origin not allowed"},403);
       const authorization=request.headers.get("authorization")||"";
-      const match=authorization.match(/^Bearer\\s+(.+)$/i);
+      const match=authorization.match(/^Bearer\s+(.+)$/i);
       if(!match) return json({ok:false,error:"Authentication required"},401,cors);
       try {
         const identity=await verifyFirebaseIdToken(match[1]);
