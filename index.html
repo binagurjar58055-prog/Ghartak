@@ -399,6 +399,10 @@ document.getElementById('count').textContent=Object.values(cart).reduce((a,b)=>a
 function openCart(){
 setNav('cartNav');
 document.getElementById('overlay').style.display='block';
+const orderButton=document.getElementById('placeOrderButton');
+orderButton.disabled=false;
+orderButton.textContent='ऑर्डर करें';
+document.getElementById('orderStatus').textContent='';
 let ks=Object.keys(cart);
 document.getElementById('cart').innerHTML=ks.length?ks.map(k=>
 `<div class="cartline"><span>${p[k][0]} · ${cartQuantityLabel(p[k][3],cart[k])}</span><b>₹${p[k][2]*cart[k]}</b></div>`).join(''):'<div class="empty">आपका कार्ट खाली है।</div>';
@@ -609,6 +613,7 @@ window.closeMapPicker=()=>{document.getElementById('mapPicker').style.display='n
 window.openMapPicker=async()=>{
  const overlay=document.getElementById('mapPicker'),status=document.getElementById('mapStatus');
  overlay.style.display='flex';status.textContent='मैप लोड हो रहा है…';
+ if(!window.L){status.textContent='मैप सेवा अभी लोड नहीं हुई। इंटरनेट जाँचकर दोबारा कोशिश करें।';return;}
  let initial=[26.9124,75.7873];
  try{const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:12000,maximumAge:60000}));initial=[pos.coords.latitude,pos.coords.longitude];status.textContent='पिन को सही डिलीवरी जगह पर रखें।';}
  catch(e){status.textContent='वर्तमान लोकेशन नहीं मिली। मैप पर टैप करके जगह चुनें।';}
