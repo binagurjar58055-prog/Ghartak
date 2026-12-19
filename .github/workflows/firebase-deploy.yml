@@ -22,6 +22,9 @@ jobs:
         with:
           node-version: 20
 
+      - name: Check Cloudflare Worker JavaScript syntax
+        run: node --check cloudflare/worker.js
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
