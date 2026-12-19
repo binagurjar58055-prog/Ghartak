@@ -540,7 +540,7 @@ function renderOrders(){
    accept.style.cssText='border:0;border-radius:9px;background:#087f3d;color:white;padding:9px 11px;font-weight:800;white-space:nowrap;margin-top:9px';
    accept.addEventListener('click',async()=>{
     accept.disabled=true;accept.textContent='स्वीकार हो रहा है…';
-    try{if(order.dispatchStatus==='waiting'){const token=await currentUser.getIdToken();const response=await fetch('https://ghartak.dkgurjar4880.workers.dev/v1/orders/accept',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({orderId:order.id})});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'ऑर्डर स्वीकार नहीं हुआ');}else{await updateDoc(doc(db,'orders',order.id),{status:'accepted',acceptedBy:currentUser.uid,acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()});}showMessage('ऑर्डर स्वीकार हो गया।');}
+    try{if(order.dispatchStatus){const token=await currentUser.getIdToken();const response=await fetch('https://ghartak.dkgurjar4880.workers.dev/v1/orders/accept',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({orderId:order.id})});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'ऑर्डर स्वीकार नहीं हुआ');}else{await updateDoc(doc(db,'orders',order.id),{status:'accepted',acceptedBy:currentUser.uid,acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()});}showMessage('ऑर्डर स्वीकार हो गया।');}
     catch(error){accept.disabled=false;accept.textContent='Accept Order';showMessage('ऑर्डर स्वीकार नहीं हुआ: '+(error.code||error.message));}
    });item.append(accept);
   }
