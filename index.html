@@ -556,25 +556,45 @@ window.showMyOrders=async()=>{
  }catch(error){status.textContent='ऑर्डर नहीं खुल पाए: '+(error.code||error.message);}
 };
 window.openCustomerProfile=async()=>{
+ const overlay=document.getElementById('profileOverlay');
  const status=document.getElementById('profileStatus');
- status.textContent='';
- if(!profileAuth){status.textContent='Firebase कनेक्ट नहीं है। पेज रीफ्रेश करके फिर कोशिश करें।';document.getElementById('profileOverlay').style.display='flex';return;}
- const user=profileAuth.currentUser||await Promise.race([authReady,new Promise(resolve=>setTimeout(()=>resolve(profileAuth.currentUser),8000))]);
- if(!user){window.location.href='login.html';return;}
- document.getElementById('profileEmail').textContent=user.email||'';
- document.getElementById('profileOverlay').style.display='flex';
- const profileCard=document.querySelector('#profileOverlay .profile-card');
- let logoutButton=document.getElementById('profileLogout');
- if(!logoutButton){logoutButton=document.createElement('button');logoutButton.id='profileLogout';logoutButton.type='button';logoutButton.onclick=window.logoutCustomer;logoutButton.textContent='लॉग आउट करें';document.getElementById('profileEmail').insertAdjacentElement('afterend',logoutButton);}
- logoutButton.style.cssText='display:block!important;visibility:visible!important;opacity:1!important;width:100%;min-height:48px;margin:12px 0;padding:13px;border:0;border-radius:10px;background:#b42318;color:#fff;font-size:16px;font-weight:900;position:relative;z-index:2';
+ const email=document.getElementById('profileEmail');
+ status.textContent='प्रोफ़ाइल खुल रही है…';
+ overlay.style.display='flex';
+ if(!profileAuth){
+  status.textContent='Firebase कनेक्ट नहीं है। इंटरनेट जाँचकर फिर कोशिश करें।';
+  return;
+ }
  try{
+  await profileAuth.authStateReady();
+  const user=profileAuth.currentUser;
+  if(!user){
+   overlay.style.display='none';
+   window.location.href='login.html';
+   return;
+  }
+  email.textContent=user.email||'आपकी जानकारी';
+  let logoutButton=document.getElementById('profileLogout');
+  if(!logoutButton){
+   logoutButton=document.createElement('button');
+   logoutButton.id='profileLogout';
+   logoutButton.type='button';
+   logoutButton.onclick=window.logoutCustomer;
+   email.insertAdjacentElement('afterend',logoutButton);
+  }
+  logoutButton.style.cssText='display:block!important;visibility:visible!important;opacity:1!important;width:100%;min-height:48px;margin:12px 0;padding:13px;border:0;border-radius:10px;background:#b42318;color:#fff;font-size:16px;font-weight:900;position:relative;z-index:2';
+  logoutButton.textContent='लॉग आउट करें';
+  logoutButton.disabled=false;
   const snap=await getDoc(doc(profileDb,'users',user.uid));
   const data=snap.exists()?snap.data():{};
   document.getElementById('profileName').value=data.displayName||user.displayName||'';
   document.getElementById('saveProfile').textContent=snap.exists()?'अपडेट करें':'सेव करें';
   document.getElementById('profilePhone').value=data.phoneNumber||'';
   document.getElementById('profileAddress').value=data.address||'';
- }catch(error){status.textContent='जानकारी नहीं खुली: '+(error.code||error.message);}
+  status.textContent='';
+ }catch(error){
+  status.textContent='प्रोफ़ाइल नहीं खुली: '+(error.code||error.message);
+ }
 };
 window.logoutCustomer=async()=>{
  const button=document.getElementById("profileLogout");
