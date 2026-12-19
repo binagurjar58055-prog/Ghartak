@@ -55,8 +55,8 @@ function readDerElement(bytes, offset) {
 }
 
 function certificateSubjectPublicKeyInfo(pem) {
-  const base64 = pem.replace(/-----BEGIN CERTIFICATE-----|-----END CERTIFICATE-----|\\s/g, "");
-  const der = decodeBase64Url(base64.replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, ""));
+  const base64 = pem.replace(/-----BEGIN CERTIFICATE-----|-----END CERTIFICATE-----|\s/g, "");
+  const der = decodeBase64Url(base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, ""));
   const certificate = readDerElement(der, 0);
   if (certificate.tag !== 0x30) throw new Error("Invalid certificate");
 
@@ -87,7 +87,7 @@ async function getGoogleSigningCerts() {
 
   const certs = await response.json();
   const cacheControl = response.headers.get("cache-control") || "";
-  const maxAgeMatch = cacheControl.match(/max-age=(\\d+)/i);
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
   const maxAgeSeconds = maxAgeMatch ? Number(maxAgeMatch[1]) : 3600;
   signingCertsCache = certs;
   signingCertsExpiresAt = Date.now() + Math.max(60, Math.min(maxAgeSeconds, 86400)) * 1000;
@@ -191,7 +191,7 @@ export default {
       }
 
       const authorization = request.headers.get("authorization") || "";
-      const match = authorization.match(/^Bearer\\s+(.+)$/i);
+      const match = authorization.match(/^Bearer\s+(.+)$/i);
       if (!match) return json({ ok: false, error: "Authentication required" }, 401, cors);
 
       try {
@@ -209,7 +209,7 @@ export default {
       }
 
       const authorization = request.headers.get("authorization") || "";
-      const match = authorization.match(/^Bearer\\s+(.+)$/i);
+      const match = authorization.match(/^Bearer\s+(.+)$/i);
       if (!match) return json({ ok: false, error: "Authentication required" }, 401, cors);
 
       try {
