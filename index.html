@@ -212,8 +212,8 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
   <label for="profileName">पूरा नाम</label><input id="profileName" maxlength="80" placeholder="अपना नाम लिखें">
   <label for="profilePhone">मोबाइल नंबर</label><div style="display:flex;gap:8px;align-items:center"><span style="padding:11px 13px;background:#e8f4e8;border:1px solid #ccd9cc;border-radius:9px;font-weight:bold">+91</span><input id="profilePhone" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10 अंकों का मोबाइल नंबर"></div>
   <label for="profileAddress">डिलीवरी का पता</label><button type="button" id="useCurrentLocation" onclick="useCurrentLocation()" style="width:100%;padding:11px;margin:0 0 9px;border:1px solid #087f3d;border-radius:10px;background:#eef8f0;color:#075f30;font-weight:800">🗺️ मैप पर डिलीवरी की जगह चुनें</button><textarea id="profileAddress" maxlength="500" placeholder="मकान नंबर, गली, गाँव/शहर"></textarea><div id="locationStatus" class="profile-status" role="status" aria-live="polite"></div>
+  <button class="profile-logout" id="profileLogout" onclick="logoutCustomer()" type="button" style="display:block;width:100%;margin:12px 0;padding:13px;border:0;border-radius:10px;background:#b42318;color:white;font-size:15px;font-weight:800">लॉग आउट करें</button>
   <div class="profile-actions"><button class="profile-save" id="saveProfile" onclick="saveCustomerProfile()">सेव करें</button></div>
-  <button class="profile-logout" id="profileLogout" onclick="logoutCustomer()" style="width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:#b42318;color:white;font-weight:800">लॉग आउट करें</button>
   <div class="profile-status" id="profileStatus" role="status"></div>
  </section>
 </div>
