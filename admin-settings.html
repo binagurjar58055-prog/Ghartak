@@ -268,7 +268,7 @@ function watchAdminProducts(shopUid){
     const category=prompt('कैटेगरी:',product.category||'grocery');if(category===null)return;
     const image=prompt('फोटो का पूरा https लिंक (खाली छोड़ने पर पुरानी फोटो हटेगी):',product.image||'');if(image===null)return;
     const n=nextName.trim(),p=Number(price),q=Number(stock),u=unit.trim(),c=category.trim(),img=image.trim();
-    if(!n||!Number.isFinite(p)||p<=0||!Number.isInteger(q)||q<0||!u||!c||(img&&!/^https?:\\/\\//i.test(img))){toast('जानकारी सही भरें।');return;}
+    if(!n||!Number.isFinite(p)||p<=0||!Number.isInteger(q)||q<0||!u||!c||(img&&!/^https?:\/\//i.test(img))){toast('जानकारी सही भरें।');return;}
     edit.disabled=true;
     try{await updateDoc(doc(db,'shops',shopUid,'products',product.id),{name:n,price:p,stock:q,unit:u,category:c,image:img,active:q>0,adminLocked:true,updatedAt:serverTimestamp()});toast('सामान अपडेट हो गया। ग्राहक पैनल में अपने-आप बदल जाएगा।');}
     catch(e){toast('अपडेट नहीं हुआ: '+(e.code||e.message));}
