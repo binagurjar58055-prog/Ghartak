@@ -130,6 +130,14 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
  <small id="shopProfileStatus" style="display:block;color:#687568;margin-top:7px"></small>
 </section>
 
+
+<div id="membershipCard" style="display:none;background:#fff;border:1px solid #dcebdc;border-radius:14px;padding:13px;margin:0 0 14px">
+ <strong>⭐ दुकान की सदस्यता</strong>
+ <p id="membershipStatus" style="font-size:13px;color:#526052;margin:7px 0">सदस्यता की स्थिति जाँची जा रही है…</p>
+ <button id="membershipPayButton" type="button" style="width:100%;padding:11px;border:0;border-radius:9px;background:#087f3d;color:#fff;font-weight:800">₹1 डेमो पेमेंट करके जाँचें</button>
+ <small style="display:block;color:#687568;margin-top:7px">यह केवल Razorpay Test Mode का परीक्षण है। असली भुगतान नहीं लिया जाएगा।</small>
+</div>
+
 <section id="storeProfileView" style="display:none;background:#fff;border-radius:14px;padding:15px;margin:0 0 14px"><div style="display:flex;justify-content:space-between;align-items:center"><strong>🏪 Store Profile</strong><button id="closeStoreProfile" type="button" style="border:0;background:#eef5ec;border-radius:8px;padding:7px 10px">बंद करें ✕</button></div><h3 style="margin:14px 0 8px">दुकान की जानकारी</h3><p id="profileShopName" style="margin:6px 0;font-weight:700"></p><p id="profileShopAddress" style="margin:6px 0;font-size:13px;color:#526052"></p><p id="profileShopLocation" style="margin:6px 0;font-size:13px"></p><hr style="border:0;border-top:1px solid #e8eee6;margin:14px 0"><h3 style="margin:0 0 8px">दुकानदार की डिटेल</h3><p id="profileOwnerName" style="margin:6px 0;font-size:13px"></p><p id="profileOwnerPhone" style="margin:6px 0;font-size:13px"></p><p id="profileAlternatePhone" style="margin:6px 0;font-size:13px"></p><p id="profileOwnerEmail" style="margin:6px 0;font-size:13px"></p><button id="editStoreProfile" type="button" style="margin-top:12px;width:100%;padding:11px;border:0;border-radius:9px;background:#087f3d;color:white;font-weight:800">जानकारी बदलें</button></section>
 <section class="hero"><small id="shopWelcome">नमस्ते दुकानदार 👋</small><h1>आपकी दुकान</h1><p>आज का कारोबार और ऑर्डर यहाँ देखें</p></section>
 <section id="shopOpenControl" style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid #e2e8e2;border-radius:12px;padding:12px;margin:10px 0"><div><b>दुकान की स्थिति</b><small id="shopOpenStatus" style="display:block;color:#687568;margin-top:4px">लोड हो रही है…</small></div><button type="button" id="shopOpenToggle" style="border:0;border-radius:9px;padding:10px 14px;background:#087f3d;color:#fff;font-weight:800">दुकान बंद करें</button></section>
@@ -163,6 +171,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, onSnapshot, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
+const RAZORPAY_CHECKOUT_URL="https://checkout.razorpay.com/v1/checkout.js";
+const GHARTAK_WORKER_URL="https://ghartak.dkgurjar4880.workers.dev";
 
 const modal=document.getElementById('productModal'),form=document.getElementById('productForm');
 const leafletScript=document.createElement("script");
@@ -539,11 +549,46 @@ function renderOrders(){
  document.getElementById('orderCount').textContent=orders.length;
  document.getElementById('pendingCount').textContent=orders.filter(o=>!['delivered','cancelled','पूरा','रद्द'].includes(String(o.status||'').toLowerCase())).length;
  syncOrderSiren();
-}async function loadShopProfile(){
+}
+async function loadRazorpayCheckout(){
+ if(window.Razorpay)return;
+ await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=RAZORPAY_CHECKOUT_URL;script.onload=resolve;script.onerror=()=>reject(new Error("पेमेंट विंडो लोड नहीं हुई"));document.head.append(script);});
+}
+async function startDemoMembershipPayment(){
+ const button=document.getElementById("membershipPayButton"),status=document.getElementById("membershipStatus");
+ if(!currentUser)return;
+ button.disabled=true;button.textContent="जाँच हो रही है…";
+ try{
+  await loadRazorpayCheckout();
+  const token=await currentUser.getIdToken();
+  const response=await fetch(GHARTAK_WORKER_URL+"/v1/membership/create-order",{method:"POST",headers:{authorization:"Bearer "+token}});
+  const order=await response.json();
+  if(!response.ok||!order.ok)throw new Error(order.error||"टेस्ट ऑर्डर नहीं बना");
+  const checkout=new window.Razorpay({key:order.keyId,amount:order.amount,currency:order.currency,name:"GharTak",description:"₹1 डेमो सदस्यता टेस्ट",order_id:order.id,handler:async result=>{
+   try{
+    const verify=await fetch(GHARTAK_WORKER_URL+"/v1/membership/verify-payment",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify(result)});
+    const verified=await verify.json();
+    if(!verify.ok||!verified.ok)throw new Error(verified.error||"पेमेंट सत्यापन नहीं हुआ");
+    status.textContent="टेस्ट पेमेंट सफल। दुकान की सदस्यता सक्रिय हो गई।";
+    await loadShopProfile();
+   }catch(error){status.textContent="पेमेंट की पुष्टि नहीं हुई: "+error.message;}
+   finally{button.disabled=false;button.textContent="₹1 डेमो पेमेंट करके जाँचें";}
+  },modal:{ondismiss:()=>{button.disabled=false;button.textContent="₹1 डेमो पेमेंट करके जाँचें";}}});
+  checkout.on("payment.failed",()=>{status.textContent="टेस्ट पेमेंट सफल नहीं हुआ।";button.disabled=false;button.textContent="₹1 डेमो पेमेंट करके जाँचें";});
+  checkout.open();
+ }catch(error){status.textContent="डेमो पेमेंट शुरू नहीं हुआ: "+error.message;button.disabled=false;button.textContent="₹1 डेमो पेमेंट करके जाँचें";}
+}
+document.getElementById("membershipPayButton").onclick=startDemoMembershipPayment;
+
+async function loadShopProfile(){
  const status=document.getElementById('shopProfileStatus');
  try{
   const [shopSnap,appSnap,userSnap]=await Promise.all([getDoc(doc(db,'shops',currentUser.uid)),getDoc(doc(db,'shopkeeperApplications',currentUser.uid)),getDoc(doc(db,'users',currentUser.uid))]);
   const data=shopSnap.exists()?shopSnap.data():{},application=appSnap.exists()?appSnap.data():{},userData=userSnap.exists()?userSnap.data():{};
+  document.getElementById("membershipCard").style.display=shopSnap.exists()&&data.status==="active"?"block":"none";
+  document.getElementById("membershipStatus").textContent=data.subscriptionActive===true?"सदस्यता चालू है।": "सदस्यता बंद है। डेमो पेमेंट से जाँचें।";
+  document.getElementById("membershipPayButton").disabled=data.subscriptionActive===true;
+  document.getElementById("membershipPayButton").textContent=data.subscriptionActive===true?"सदस्यता चालू है":"₹1 डेमो पेमेंट करके जाँचें";
   shopIsOpen=data.shopOpen!==false;shopOpenLocked=data.shopOpenLocked===true;renderShopOpenControl();document.getElementById('shopOpenControl').style.display=shopSnap.exists()&&data.status==='active'?'flex':'none';document.getElementById('shopWelcome').textContent='नमस्ते '+(data.shopName||application.shopName||'दुकानदार')+' 👋';
   const complete=shopSnap.exists()&&data.status==='active'&&data.shopName&&data.address&&typeof data.latitude==='number'&&typeof data.longitude==='number';
   document.getElementById('shopProfileSection').style.display=complete?'none':'block';
