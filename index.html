@@ -529,7 +529,9 @@ window.showMyOrders=async()=>{
  setNav('ordersNav');
  const overlay=document.getElementById('ordersOverlay'),status=document.getElementById('ordersStatus'),list=document.getElementById('ordersList');
  overlay.style.display='flex';status.textContent='आपके ऑर्डर लोड हो रहे हैं…';list.innerHTML='';
- const user=profileAuth?.currentUser||await Promise.race([authReady||Promise.resolve(null),new Promise(resolve=>setTimeout(()=>resolve(profileAuth?.currentUser||null),8000))]);
+ if(!profileAuth){status.textContent='Firebase कनेक्ट नहीं है। कृपया इंटरनेट जाँचें।';return;}
+ await profileAuth.authStateReady();
+ const user=profileAuth.currentUser;
  if(!user){status.textContent='अपने ऑर्डर देखने के लिए पहले लॉगिन करें।';return;}
  try{
   if(customerOrdersUnsubscribe)customerOrdersUnsubscribe();
