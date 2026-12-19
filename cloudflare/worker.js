@@ -154,7 +154,6 @@ async function verifyFirebaseIdToken(token) {
 
 async function verifyActiveShopkeeper(token) {
   const identity = await verifyFirebaseIdToken(token);
-  if (identity.shopkeeper !== true) throw new Error("Shopkeeper claim required");
   const endpoint =
     "https://firestore.googleapis.com/v1/projects/" + PROJECT_ID +
     "/databases/(default)/documents/shops/" + encodeURIComponent(identity.uid);
