@@ -4,10 +4,10 @@ const ALLOWED_ORIGINS = new Set([
   "https://ghartak-4ddd5.firebaseapp.com"
 ]);
 const GOOGLE_JWKS_URL =
-  "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+  "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com";
 
-let jwksCache = null;
-let jwksExpiresAt = 0;
+let signingCertsCache = null;
+let signingCertsExpiresAt = 0;
 
 const json = (data, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(data), {
@@ -39,23 +39,59 @@ function decodeBase64Url(value) {
   return bytes;
 }
 
-async function getGoogleSigningKeys() {
-  if (jwksCache && Date.now() < jwksExpiresAt) return jwksCache;
+function readDerElement(bytes, offset) {
+  const tag = bytes[offset];
+  let length = bytes[offset + 1];
+  let cursor = offset + 2;
+  if (length & 0x80) {
+    const count = length & 0x7f;
+    if (count === 0 || count > 4) throw new Error("Invalid certificate length");
+    length = 0;
+    for (let i = 0; i < count; i++) length = (length * 256) + bytes[cursor++];
+  }
+  const end = cursor + length;
+  if (end > bytes.length) throw new Error("Invalid certificate bounds");
+  return { tag, start: offset, contentStart: cursor, end };
+}
+
+function certificateSubjectPublicKeyInfo(pem) {
+  const base64 = pem.replace(/-----BEGIN CERTIFICATE-----|-----END CERTIFICATE-----|\\s/g, "");
+  const der = decodeBase64Url(base64.replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, ""));
+  const certificate = readDerElement(der, 0);
+  if (certificate.tag !== 0x30) throw new Error("Invalid certificate");
+
+  const tbs = readDerElement(der, certificate.contentStart);
+  if (tbs.tag !== 0x30) throw new Error("Invalid certificate body");
+  let cursor = tbs.contentStart;
+  let field = readDerElement(der, cursor);
+  if (field.tag === 0xa0) {
+    cursor = field.end;
+    field = readDerElement(der, cursor);
+  }
+  // serial, signature, issuer, validity and subject precede the SPKI.
+  for (let i = 0; i < 5; i++) {
+    cursor = field.end;
+    field = readDerElement(der, cursor);
+  }
+  if (field.tag !== 0x30) throw new Error("Missing certificate public key");
+  return der.slice(field.start, field.end);
+}
+
+async function getGoogleSigningCerts() {
+  if (signingCertsCache && Date.now() < signingCertsExpiresAt) return signingCertsCache;
 
   const response = await fetch(GOOGLE_JWKS_URL, {
     headers: { "accept": "application/json" }
   });
-  if (!response.ok) throw new Error("Signing keys unavailable");
+  if (!response.ok) throw new Error("Signing certificates unavailable");
 
-  const keys = await response.json();
-  if (!Array.isArray(keys.keys)) throw new Error("Invalid signing keys");
-
+  const certs = await response.json();
   const cacheControl = response.headers.get("cache-control") || "";
   const maxAgeMatch = cacheControl.match(/max-age=(\\d+)/i);
   const maxAgeSeconds = maxAgeMatch ? Number(maxAgeMatch[1]) : 3600;
-  jwksCache = keys.keys;
-  jwksExpiresAt = Date.now() + Math.max(60, Math.min(maxAgeSeconds, 86400)) * 1000;
-  return jwksCache;
+  signingCertsCache = certs;
+  signingCertsExpiresAt = Date.now() + Math.max(60, Math.min(maxAgeSeconds, 86400)) * 1000;
+  return signingCertsCache;
 }
 
 async function verifyFirebaseIdToken(token) {
@@ -89,13 +125,14 @@ async function verifyFirebaseIdToken(token) {
     throw new Error("Invalid token claims");
   }
 
-  const keys = await getGoogleSigningKeys();
-  const jwk = keys.find(key => key.kid === header.kid && key.kty === "RSA");
-  if (!jwk) throw new Error("Unknown signing key");
+  const certs = await getGoogleSigningCerts();
+  const certificate = certs[header.kid];
+  if (typeof certificate !== "string") throw new Error("Unknown signing key");
+  const spki = certificateSubjectPublicKeyInfo(certificate);
 
   const publicKey = await crypto.subtle.importKey(
-    "jwk",
-    jwk,
+    "spki",
+    spki,
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
     false,
     ["verify"]
@@ -142,7 +179,8 @@ export default {
     const origin = request.headers.get("origin");
     const cors = corsHeaders(origin);
 
-    if (request.method === "OPTIONS" && url.pathname === "/v1/auth/verify") {
+    if (request.method === "OPTIONS" &&
+        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper"].includes(url.pathname)) {
       if (!ALLOWED_ORIGINS.has(origin)) return json({ ok: false }, 403);
       return new Response(null, { status: 204, headers: cors });
     }
