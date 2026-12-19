@@ -144,7 +144,7 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
 <section class="stats">
  <article class="stat"><span class="ico">📦</span><b id="productCount">—</b><small>कुल सामान</small></article>
  <article class="stat"><span class="ico">🛍️</span><b id="orderCount">—</b><small>नए ऑर्डर</small></article>
- <article class="stat"><span class="ico">₹</span><b>—</b><small>बिक्री रिपोर्ट अभी उपलब्ध नहीं</small></article>
+ <article class="stat"><span class="ico">₹</span><b id="salesReportValue">—</b><small id="salesReportLabel">डिलीवर ऑर्डर मूल्य (COD)</small></article>
  <article class="stat"><span class="ico">⏱️</span><b id="pendingCount">—</b><small>तैयार करने हैं</small></article>
 </section>
 <div class="sectionhead"><h2>जल्दी काम करें</h2><span>सभी सेवाएँ</span></div>
@@ -551,6 +551,10 @@ function renderOrders(){
  });
  document.getElementById('orderCount').textContent=orders.length;
  document.getElementById('pendingCount').textContent=orders.filter(o=>!['delivered','cancelled','पूरा','रद्द'].includes(String(o.status||'').toLowerCase())).length;
+ const deliveredOrders=orders.filter(o=>String(o.status||'').toLowerCase()==='delivered');
+ const deliveredValue=deliveredOrders.reduce((sum,order)=>{const lines=Array.isArray(order.items)?order.items:[];if(!lines.length)return sum+Number(order.total||0);const unavailable=Array.isArray(order.unavailableItemIndexes)?order.unavailableItemIndexes:[];return sum+lines.reduce((value,line,index)=>value+(unavailable.includes(index)?0:Number(line.lineTotal||0)),0);},0);
+ document.getElementById('salesReportValue').textContent='₹'+deliveredValue.toLocaleString('en-IN');
+ document.getElementById('salesReportLabel').textContent=deliveredOrders.length+' डिलीवर ऑर्डर · COD';
  syncOrderSiren();
 }
 async function loadRazorpayCheckout(){
