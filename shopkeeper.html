@@ -299,6 +299,9 @@ const itemPhotoDirect={
  'फिनाइल':'https://standardbrands.com.pk/cdn/shop/files/fresco_phenyl.png?v=1750421929&width=720',
  'टॉयलेट क्लीनर':'https://cleanxnep.netlify.app/images/ProductsImage/harpic.PNG'
 };
+window.__ghartakBaseCatalog=Object.fromEntries(Object.entries(shopCategoryItems).map(([key,items])=>[key,items.map(item=>[...item])]));
+let adminCatalogOverrides=[];
+function applyAdminCatalogOverrides(){Object.keys(shopCategoryItems).forEach(category=>{shopCategoryItems[category]=window.__ghartakBaseCatalog[category].map(item=>[...item]);});adminCatalogOverrides.forEach(item=>{if(!shopCategoryItems[item.category])return;const items=shopCategoryItems[item.category],needle=String(item.name||'').trim().toLocaleLowerCase('hi-IN'),index=items.findIndex(row=>row[0].trim().toLocaleLowerCase('hi-IN')===needle);if(item.active===false){if(index>=0)items.splice(index,1);}else if(index>=0){items[index]=[item.name,item.unit||items[index][1]];}else if(item.name){items.push([item.name,item.unit||'1 पीस']);}});if(activeShopCategory)renderShopCatalog(activeShopCategory);}
 function itemPhotoUrl(name){
  if(itemPhotoDirect[name])return itemPhotoDirect[name];
  if(name==='छाछ')return 'https://indiacaloriestorage.blob.core.windows.net/food-images-public/foods/india/homemade-buttermilk-054cdc5b_v1/card.png';
@@ -326,7 +329,7 @@ function renderShopCatalog(category){
  const moreButton=document.getElementById('shopMoreButton');
  const catalogList=shopCategoryItems[category]||[];
  moreButton.dataset.visibleCount='10';
- moreButton.style.display=catalogList.length>15?'block':'none';
+ moreButton.style.display=catalogList.length>10?'block':'none';
  moreButton.textContent='More';
  catalogList.forEach(([name,originalUnit],index)=>{
   const key=category+'_'+index,row=document.createElement('div');row.className='shop-catalog-row'+(name==='केला'?' banana-catalog-row':'');if(index>=10)row.hidden=true;
@@ -660,6 +663,7 @@ else{
    const isGharTakOwner=user.email?.toLowerCase()==='binagurjar58055@gmail.com' && token.claims.email_verified===true;
    if(token.claims.shopkeeper!==true && !isGharTakOwner){alert('इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।');window.location.replace('login.html');return;}
    currentUser=user;document.body.classList.remove('app-loading');showMessage('दुकान Firebase से कनेक्ट है।');await loadShopProfile();
+   onSnapshot(collection(db,'adminCatalogItems'),snapshot=>{adminCatalogOverrides=snapshot.docs.map(d=>({id:d.id,...d.data()}));applyAdminCatalogOverrides();},error=>showMessage('कैटलॉग लोड नहीं हुआ: '+(error.code||error.message)));
    onSnapshot(query(collection(db,'shops',user.uid,'products'),orderBy('createdAt','desc')),snapshot=>{
     products=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderProducts();markShopFeedReady();
    },error=>{showMessage('सामान लोड नहीं हुआ: '+(error.code||error.message));markShopFeedReady();});
