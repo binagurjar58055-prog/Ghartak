@@ -618,8 +618,8 @@ else{
    onSnapshot(query(collection(db,'shops',user.uid,'products'),orderBy('createdAt','desc')),snapshot=>{
     products=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderProducts();markShopFeedReady();
    },error=>{showMessage('सामान लोड नहीं हुआ: '+(error.code||error.message));markShopFeedReady();});
-   onSnapshot(query(collection(db,'orders'),where('shopkeeperUid','==',user.uid),where('privateReady','==',true),orderBy('createdAt','desc')),snapshot=>{
-    orders=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderOrders();markShopFeedReady();
+   onSnapshot(query(collection(db,'orders'),where('shopkeeperUid','==',user.uid),where('privateReady','==',true)),snapshot=>{
+    orders=snapshot.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));renderOrders();markShopFeedReady();
    },error=>{orderList.textContent='ऑर्डर लोड नहीं हुए: '+(error.code||error.message);markShopFeedReady();});
   }catch(error){showMessage('अकाउंट जाँच नहीं हो सकी: '+(error.code||error.message));document.body.classList.remove('app-loading');}
  });
