@@ -1,20 +1,149 @@
-const json = (data, status = 200) =>
+const PROJECT_ID = "ghartak-4ddd5";
+const ALLOWED_ORIGINS = new Set([
+  "https://ghartak-4ddd5.web.app",
+  "https://ghartak-4ddd5.firebaseapp.com"
+]);
+const GOOGLE_JWKS_URL =
+  "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+
+let jwksCache = null;
+let jwksExpiresAt = 0;
+
+const json = (data, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(data), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "cache-control": "no-store"
+      "cache-control": "no-store",
+      ...extraHeaders
     }
   });
+
+function corsHeaders(origin) {
+  if (!origin || !ALLOWED_ORIGINS.has(origin)) return {};
+  return {
+    "access-control-allow-origin": origin,
+    "access-control-allow-methods": "POST, OPTIONS",
+    "access-control-allow-headers": "Authorization, Content-Type",
+    "access-control-max-age": "600",
+    "vary": "Origin"
+  };
+}
+
+function decodeBase64Url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+async function getGoogleSigningKeys() {
+  if (jwksCache && Date.now() < jwksExpiresAt) return jwksCache;
+
+  const response = await fetch(GOOGLE_JWKS_URL, {
+    headers: { "accept": "application/json" }
+  });
+  if (!response.ok) throw new Error("Signing keys unavailable");
+
+  const keys = await response.json();
+  if (!Array.isArray(keys.keys)) throw new Error("Invalid signing keys");
+
+  const cacheControl = response.headers.get("cache-control") || "";
+  const maxAgeMatch = cacheControl.match(/max-age=(\\d+)/i);
+  const maxAgeSeconds = maxAgeMatch ? Number(maxAgeMatch[1]) : 3600;
+  jwksCache = keys.keys;
+  jwksExpiresAt = Date.now() + Math.max(60, Math.min(maxAgeSeconds, 86400)) * 1000;
+  return jwksCache;
+}
+
+async function verifyFirebaseIdToken(token) {
+  if (typeof token !== "string" || token.length > 12000) {
+    throw new Error("Invalid token");
+  }
+
+  const parts = token.split(".");
+  if (parts.length !== 3) throw new Error("Invalid token");
+
+  const header = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[0])));
+  const claims = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[1])));
+  if (header.alg !== "RS256" || typeof header.kid !== "string") {
+    throw new Error("Invalid token header");
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  if (
+    claims.aud !== PROJECT_ID ||
+    claims.iss !== "https://securetoken.google.com/" + PROJECT_ID ||
+    typeof claims.sub !== "string" ||
+    claims.sub.length < 1 ||
+    claims.sub.length > 128 ||
+    !Number.isFinite(claims.exp) ||
+    !Number.isFinite(claims.iat) ||
+    !Number.isFinite(claims.auth_time) ||
+    claims.exp <= now ||
+    claims.iat > now + 300 ||
+    claims.auth_time > now + 300
+  ) {
+    throw new Error("Invalid token claims");
+  }
+
+  const keys = await getGoogleSigningKeys();
+  const jwk = keys.find(key => key.kid === header.kid && key.kty === "RSA");
+  if (!jwk) throw new Error("Unknown signing key");
+
+  const publicKey = await crypto.subtle.importKey(
+    "jwk",
+    jwk,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+
+  const signingInput = new TextEncoder().encode(parts[0] + "." + parts[1]);
+  const signature = decodeBase64Url(parts[2]);
+  const valid = await crypto.subtle.verify(
+    "RSASSA-PKCS1-v1_5",
+    publicKey,
+    signature,
+    signingInput
+  );
+  if (!valid) throw new Error("Invalid token signature");
+
+  return { uid: claims.sub };
+}
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const origin = request.headers.get("origin");
+    const cors = corsHeaders(origin);
+
+    if (request.method === "OPTIONS" && url.pathname === "/v1/auth/verify") {
+      if (!ALLOWED_ORIGINS.has(origin)) return json({ ok: false }, 403);
+      return new Response(null, { status: 204, headers: cors });
+    }
+
+    if (request.method === "POST" && url.pathname === "/v1/auth/verify") {
+      if (origin && !ALLOWED_ORIGINS.has(origin)) {
+        return json({ ok: false, error: "Origin not allowed" }, 403);
+      }
+
+      const authorization = request.headers.get("authorization") || "";
+      const match = authorization.match(/^Bearer\\s+(.+)$/i);
+      if (!match) return json({ ok: false, error: "Authentication required" }, 401, cors);
+
+      try {
+        await verifyFirebaseIdToken(match[1]);
+        return json({ ok: true, authenticated: true }, 200, cors);
+      } catch {
+        return json({ ok: false, error: "Invalid or expired sign-in token" }, 401, cors);
+      }
+    }
 
     if (request.method === "GET" && url.pathname === "/health") {
       try {
-        // Probe the actual Durable Object binding instead of only
-        // reporting that it exists in Wrangler configuration.
         const id = env.ORDER_COORDINATOR.idFromName("ghartak-health-check");
         const coordinator = env.ORDER_COORDINATOR.get(id);
         const response = await coordinator.fetch("https://coordinator/health");
@@ -23,33 +152,31 @@ export default {
         return json({
           ok: response.ok && result.ok === true,
           service: "GharTak backend",
-          stage: "durable-object-foundation",
+          stage: "firebase-token-verification-foundation",
           orderCoordinatorConfigured: true,
           coordinator: result,
+          firebaseTokenVerification: "configured",
           orderDispatchEnabled: false
         }, response.ok ? 200 : 503);
       } catch {
         return json({
           ok: false,
           service: "GharTak backend",
-          stage: "durable-object-foundation",
+          stage: "firebase-token-verification-foundation",
           orderCoordinatorConfigured: true,
+          firebaseTokenVerification: "configured",
           orderDispatchEnabled: false,
           error: "Durable Object health check failed"
         }, 503);
       }
     }
 
-    return json({
-      ok: false,
-      error: "Endpoint not configured"
-    }, 404);
+    return json({ ok: false, error: "Endpoint not configured" }, 404);
   }
 };
 
-// Durable Object foundation. This verifies persistent SQLite storage;
-// live order routing and timers remain disabled until auth and data
-// authorization are implemented.
+// Persistent SQLite foundation. No live order data or customer details
+// are accepted by this object until authorization and routing are complete.
 export class OrderCoordinator {
   constructor(ctx, env) {
     this.ctx = ctx;
