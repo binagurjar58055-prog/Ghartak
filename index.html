@@ -149,7 +149,7 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
 <svg class="brandhouse" viewBox="0 0 64 64" aria-hidden="true"><path d="M5 29 32 7l27 22" fill="none" stroke="#087f3d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 27v29h38V27" fill="#087f3d"/><path d="M27 56V37h12v19" fill="#ffdf00"/><path d="M45 9v11" stroke="#087f3d" stroke-width="6" stroke-linecap="round"/></svg>
 <div><div class="logo">GharTak</div><div class="tag">हर जरूरत, घर तक!</div></div>
 </div>
-<div class="location" onclick="alert('डिलीवरी पता चुनने की सुविधा जल्द जोड़ी जाएगी')"><span class="pin">📍</span><span>आपका लोकेशन<small>डिलीवरी पता चुनें⌄</small></span></div>
+<div class="location" onclick="openMapPicker()"><span class="pin">📍</span><span>आपका लोकेशन<small>डिलीवरी पता चुनें⌄</small></span></div>
 <div class="delivery">🛵 10–30 मिनट<br>में डिलीवरी</div>
 </div>
 
@@ -621,22 +621,29 @@ window.logoutCustomer=async()=>{
 let deliveryMap=null,deliveryMarker=null,selectedDeliveryPoint=null;
 window.useCurrentLocation=()=>{openMapPicker();};
 window.closeMapPicker=()=>{document.getElementById('mapPicker').style.display='none';};
-window.openMapPicker=async()=>{
+window.openMapPicker=()=>{
  const overlay=document.getElementById('mapPicker'),status=document.getElementById('mapStatus');
  overlay.style.display='flex';status.textContent='मैप लोड हो रहा है…';
- if(!window.L){status.textContent='मैप सेवा अभी लोड नहीं हुई। इंटरनेट जाँचकर दोबारा कोशिश करें।';return;}
- let initial=[26.9124,75.7873];
- try{const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:12000,maximumAge:60000}));initial=[pos.coords.latitude,pos.coords.longitude];status.textContent='पिन को सही डिलीवरी जगह पर रखें।';}
- catch(e){status.textContent='वर्तमान लोकेशन नहीं मिली। मैप पर टैप करके जगह चुनें।';}
+ if(!window.L){status.textContent='मैप सेवा लोड नहीं हुई। इंटरनेट चालू करके पेज रीफ्रेश करें।';return;}
+ const fallback=[26.9124,75.7873];
  if(!deliveryMap){
-  deliveryMap=L.map('deliveryMap').setView(initial,16);
+  deliveryMap=L.map('deliveryMap').setView(fallback,15);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(deliveryMap);
-  deliveryMarker=L.marker(initial,{draggable:true}).addTo(deliveryMap);
-  deliveryMap.on('click',e=>{deliveryMarker.setLatLng(e.latlng);selectedDeliveryPoint=e.latlng;});
-  deliveryMarker.on('dragend',e=>{selectedDeliveryPoint=e.target.getLatLng();});
- }else{deliveryMap.setView(initial,16);deliveryMarker.setLatLng(initial);}
- selectedDeliveryPoint=L.latLng(initial[0],initial[1]);
- setTimeout(()=>deliveryMap.invalidateSize(),180);
+  deliveryMarker=L.marker(fallback,{draggable:true}).addTo(deliveryMap);
+  deliveryMap.on('click',e=>{deliveryMarker.setLatLng(e.latlng);selectedDeliveryPoint=e.latlng;status.textContent='जगह चुन ली गई। “यह जगह चुनें” दबाएँ।';});
+  deliveryMarker.on('dragend',e=>{selectedDeliveryPoint=e.target.getLatLng();status.textContent='पिन की जगह चुन ली गई। “यह जगह चुनें” दबाएँ।';});
+ }
+ deliveryMap.setView(fallback,15);deliveryMarker.setLatLng(fallback);selectedDeliveryPoint=L.latLng(fallback[0],fallback[1]);
+ setTimeout(()=>deliveryMap.invalidateSize(),250);
+ status.textContent='मैप तैयार है। अपनी जगह खोजने के लिए “मेरी वर्तमान लोकेशन” दबाएँ या मैप पर टैप करें।';
+ if(navigator.geolocation){
+  navigator.geolocation.getCurrentPosition(pos=>{
+   const point=L.latLng(pos.coords.latitude,pos.coords.longitude);
+   selectedDeliveryPoint=point;deliveryMap.setView(point,17);deliveryMarker.setLatLng(point);
+   status.textContent='आपकी वर्तमान लोकेशन मिल गई। पिन सही जगह रखें और “यह जगह चुनें” दबाएँ।';
+   setTimeout(()=>deliveryMap.invalidateSize(),100);
+  },()=>{status.textContent='मैप पर टैप करके अपनी डिलीवरी की जगह चुनें।';},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+ }
 };
 window.centerOnCurrentLocation=()=>{
  const status=document.getElementById('mapStatus');status.textContent='आपकी लोकेशन ढूँढ रहे हैं…';
