@@ -25,7 +25,7 @@ try {
       seen.add(id);
     }
 
-    for (const match of html.matchAll(/<(?:a|link|script|img)\b([^>]*?)\b(?:href|src)\s*=\s*["']([^"']+)["'][^>]*>/gi)) {
+    for (const match of withoutScripts.matchAll(/<(?:a|link|script|img)\b([^>]*?)\b(?:href|src)\s*=\s*["']([^"']+)["'][^>]*>/gi)) {
       const target = match[2];
       if (/^(?:https?:|data:|blob:|mailto:|tel:|javascript:|#|\/)/i.test(target)) continue;
       const localPath = decodeURIComponent(target.split(/[?#]/, 1)[0]);
