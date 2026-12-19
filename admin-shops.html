@@ -61,6 +61,9 @@ body.app-loading>*:not(#appLoadingScreen){visibility:hidden!important}
 body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:99999;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#f3f7f0;color:#075f30;font:700 15px Arial,sans-serif}
 #appLoadingScreen .spinner{width:34px;height:34px;border:4px solid #d7e8d7;border-top-color:#087f3d;border-radius:50%;animation:ghartakSpin .8s linear infinite}
 @keyframes ghartakSpin{to{transform:rotate(360deg)}}
+
+/* Dedicated full-page admin section: show only this section, not the dashboard shell. */
+body{padding:0!important}.app{max-width:none!important;min-height:100vh;padding-bottom:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}.top{border-radius:0 0 18px 18px;padding:14px 16px!important}.welcome,.storefront,#dashboard,.bottom{display:none!important}.content{padding:16px!important;min-height:calc(100vh - 68px)}.screen{display:none!important}.screen#shops{display:block!important}.screen#shops .sectionhead{margin-top:0}
 </style>
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#16803d">
@@ -68,7 +71,7 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
 <body class="app-loading"><script>/* Safety release runs even if Firebase module imports or authentication stall. */setTimeout(()=>document.body.classList.remove("app-loading"),2000);</script><div id="appLoadingScreen" role="status" aria-live="polite"><span class="spinner"></span><span>GharTak खुल रहा है…</span></div>
 <div class="app">
 <header class="top">
- <div class="topline"><div class="brand"><div class="brandmark">⌂🛒</div><div>GharTak<div class="adminlabel">ADMIN CONTROL PANEL</div></div></div><button class="avatar" id="adminProfileButton" onclick="window.ghartakAdminToggleProfile()" type="button" title="Admin profile" aria-expanded="false">👤</button><div id="adminProfileMenu" hidden style="position:absolute;right:17px;top:66px;z-index:20;background:#fff;color:#183323;border:1px solid #e7eee8;border-radius:14px;padding:13px;min-width:220px;box-shadow:0 8px 28px #0002"><strong id="adminProfileName">एडमिन</strong><small id="adminProfileEmail" style="display:block;margin:5px 0 10px;color:#718078;overflow-wrap:anywhere"></small><button id="adminSignOut" type="button" onclick="window.ghartakAdminLogout()" class="btn reject" style="width:100%;padding:10px">लॉगआउट</button></div></div>
+ <div class="topline"><div class="brand"><div class="brandmark">⌂🛒</div><div>GharTak<div class="adminlabel">ADMIN CONTROL PANEL</div></div></div><button class="avatar" id="adminProfileButton" onclick="window.ghartakAdminToggleProfile()" type="button" title="Admin profile" aria-expanded="false">👤</button><div id="adminProfileMenu" hidden style="position:absolute;right:17px;top:66px;z-index:20;background:#fff;color:#183323;border:1px solid #e7eee8;border-radius:14px;padding:13px;min-width:220px;box-shadow:0 8px 28px #0002"><strong id="adminProfileName">एडमिन</strong><small id="adminProfileEmail" style="display:block;margin:5px 0 10px;color:#718078;overflow-wrap:anywhere"></small><button id="adminSignOut" type="button" class="btn reject" style="width:100%;padding:10px">लॉगआउट</button></div></div>
  <div class="welcome">नमस्ते, एडमिन 👋<strong>ऐप का पूरा कंट्रोल यहाँ से करें</strong><div class="date">आपके GharTak का आज का ओवरव्यू</div></div>
 </header>
 <main class="content">
@@ -361,7 +364,7 @@ let initialAdminFeeds=6;let adminLoaderReleased=false;function releaseAdminLoade
 let functions=null;
 if(!firebaseConfigured){alert('Firebase setup पूरा नहीं है।');window.location.replace('login.html');}
 else{
- const app=initializeApp(firebaseConfig);auth=getAuth(app);window.ghartakAdminLogout=async function(){try{await signOut(auth);window.location.replace('login.html');}catch(e){toast('लॉगआउट नहीं हुआ: '+(e.code||e.message));}};db=getFirestore(app);functions=getFunctions(app);
+ const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);functions=getFunctions(app);const logoutButton=document.getElementById('adminSignOut');logoutButton?.addEventListener('click',async event=>{event.preventDefault();event.stopPropagation();if(!auth||!auth.currentUser){window.location.replace('/login.html?logout=1');return;}logoutButton.disabled=true;logoutButton.textContent='लॉगआउट हो रहा है…';try{await signOut(auth);if(auth.currentUser){throw new Error('Firebase session अभी बंद नहीं हुआ।');}window.location.replace('/login.html?logout=1');}catch(error){logoutButton.disabled=false;logoutButton.textContent='लॉगआउट';toast('लॉगआउट नहीं हुआ: '+(error.code||error.message));}});
  onAuthStateChanged(auth,async user=>{
   if(!user){window.location.replace('login.html');return;}
   try{
