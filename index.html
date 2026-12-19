@@ -431,16 +431,18 @@ if(firebaseConfigured){
  const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
  profileAuth=getAuth(app);profileDb=getFirestore(app);
 }
-let authReady=null;
 if(profileAuth){
- authReady=new Promise(resolve=>{
-  const unsubscribe=onAuthStateChanged(profileAuth,user=>{unsubscribe();resolve(user);},()=>resolve(null));
- });
- authReady.then(async user=>{if(user)await loadCustomerShops();else document.getElementById('shopStatus').textContent='दुकानें देखने के लिए लॉगिन करें।';document.body.classList.remove('app-loading');}).catch(e=>{document.getElementById('shopStatus').textContent='लॉगिन जाँच पूरी नहीं हुई। इंटरनेट जाँचकर पेज रीफ्रेश करें।';document.body.classList.remove('app-loading');});
- // Do not leave customers on an endless loading message if Firebase Auth never responds.
- setTimeout(()=>{const status=document.getElementById('shopStatus');if(status&&status.textContent.includes('लोड हो रही हैं')){status.textContent='लॉगिन जाँच अटक गई है। पेज रीफ्रेश करें या लॉगिन करें।';document.body.classList.remove('app-loading');}},12000);
-}
-if(!profileAuth)document.body.classList.remove('app-loading');
+ // Wait for Firebase Auth's own initialization promise, then read the persisted session.
+ profileAuth.authStateReady().then(async()=>{
+  const user=profileAuth.currentUser;
+  if(user)await loadCustomerShops();
+  else document.getElementById('shopStatus').textContent='दुकानें देखने के लिए लॉगिन करें।';
+ }).catch(e=>{
+  document.getElementById('shopStatus').textContent='लॉगिन जाँच पूरी नहीं हुई: '+(e.code||'कनेक्शन की समस्या');
+ }).finally(()=>document.body.classList.remove('app-loading'));
+ // Recovery only; never keep the customer on a permanent loading screen.
+ setTimeout(()=>{const status=document.getElementById('shopStatus');if(status&&status.textContent.includes('लोड हो रही हैं')){status.textContent='Firebase लॉगिन शुरू नहीं हुआ। इंटरनेट जाँचकर रीफ्रेश करें।';document.body.classList.remove('app-loading');}},12000);
+}else document.body.classList.remove('app-loading');
 let customerOrdersUnsubscribe=null,trackingUnsubscribe=null;
 async function loadCustomerShops(){
  const status=document.getElementById('shopStatus');
