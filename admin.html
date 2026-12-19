@@ -355,7 +355,7 @@ function showApplications(applications){
  });
 }
 document.getElementById('adminProductShop')?.addEventListener('change',e=>watchAdminProducts(e.target.value));
-let initialAdminFeeds=6;function markAdminFeedReady(){if(--initialAdminFeeds<=0)document.body.classList.remove('app-loading');}
+let initialAdminFeeds=6;let adminLoaderReleased=false;function releaseAdminLoader(){if(adminLoaderReleased)return;adminLoaderReleased=true;document.body.classList.remove('app-loading');}function markAdminFeedReady(){if(initialAdminFeeds>0)initialAdminFeeds--;if(initialAdminFeeds===0)releaseAdminLoader();}setTimeout(releaseAdminLoader,8000);
 let functions=null;
 if(!firebaseConfigured){alert('Firebase setup पूरा नहीं है।');window.location.replace('login.html');}
 else{
