@@ -489,8 +489,8 @@ function openShopList(mode){
  renderShopChoices(shops,'shopListChoices','shopListStatus');
 }
 
-async function selectCustomerShop(shop){
- selectedShop=shop;cart={};p=[];active='all';
+async function selectCustomerShop(shop,manual=false){
+ selectedShop=shop;selectedShopManually=manual===true;cart={};p=[];active='all';
  document.getElementById('search').value='';
  if(shopProductsUnsubscribe){shopProductsUnsubscribe();shopProductsUnsubscribe=null;}
  document.getElementById('shopStatus').textContent=(shop.shopName||'दुकान')+' का सामान लोड हो रहा है…';
