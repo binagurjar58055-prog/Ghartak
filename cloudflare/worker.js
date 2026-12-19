@@ -217,6 +217,100 @@ async function updatePaidShopSubscription(env, uid) {
   }})});
   if(!response.ok) throw new Error("Shop subscription could not be updated");
 }
+
+async function firestoreAdminRequest(env, path, options = {}) {
+  const accessToken = await firebaseAdminAccessToken(env);
+  const response = await fetch("https://firestore.googleapis.com/v1/projects/" + PROJECT_ID + "/databases/(default)/documents" + path, {
+    ...options,
+    headers: { authorization: "Bearer " + accessToken, "content-type": "application/json", ...(options.headers || {}) }
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error("Firestore operation failed: " + (body.error?.message || response.status));
+  return body;
+}
+function firestoreValue(value) {
+  if (!value) return null;
+  if ("stringValue" in value) return value.stringValue;
+  if ("booleanValue" in value) return value.booleanValue;
+  if ("integerValue" in value) return Number(value.integerValue);
+  if ("doubleValue" in value) return Number(value.doubleValue);
+  if ("timestampValue" in value) return value.timestampValue;
+  if ("mapValue" in value) return Object.fromEntries(Object.entries(value.mapValue.fields || {}).map(([k,v])=>[k,firestoreValue(v)]));
+  if ("arrayValue" in value) return (value.arrayValue.values || []).map(firestoreValue);
+  return null;
+}
+function firestoreFields(fields = {}) {
+  return Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,firestoreValue(v)]));
+}
+function toFirestoreValue(value) {
+  if (typeof value === "string") return {stringValue:value};
+  if (typeof value === "boolean") return {booleanValue:value};
+  if (typeof value === "number") return Number.isInteger(value)?{integerValue:String(value)}:{doubleValue:value};
+  if (value === null) return {nullValue:null};
+  return {stringValue:String(value)};
+}
+async function getFirestoreDocument(env, collection, id) {
+  try { return await firestoreAdminRequest(env, "/" + collection + "/" + encodeURIComponent(id)); }
+  catch (error) { if (String(error.message).includes("404")) return null; throw error; }
+}
+async function patchFirestoreDocument(env, collection, id, fields) {
+  const mask = Object.keys(fields).map(k=>"updateMask.fieldPaths="+encodeURIComponent(k)).join("&");
+  const body = {fields:Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,toFirestoreValue(v)]))};
+  return firestoreAdminRequest(env, "/" + collection + "/" + encodeURIComponent(id) + "?" + mask, {method:"PATCH",body:JSON.stringify(body)});
+}
+async function loadDispatchCandidates(env, order, privateOrder) {
+  if (order.shopkeeperUid) {
+    const chosen = await getFirestoreDocument(env,"shops",order.shopkeeperUid);
+    if (!chosen) throw new Error("Selected shop was not found");
+    const shop = firestoreFields(chosen.fields);
+    if (shop.status !== "active" || shop.shopOpen === false) throw new Error("Selected shop is not active");
+    return [{uid:order.shopkeeperUid,name:shop.shopName || order.shopName || "GharTak दुकान"}];
+  }
+  const query = {structuredQuery:{
+    from:[{collectionId:"shops"}],
+    where:{compositeFilter:{op:"AND",filters:[
+      {fieldFilter:{field:{fieldPath:"subscriptionActive"},op:"EQUAL",value:{booleanValue:true}}},
+      {fieldFilter:{field:{fieldPath:"status"},op:"EQUAL",value:{stringValue:"active"}}}
+    ]}},
+    limit:100
+  }};
+  const results = await firestoreAdminRequest(env,":runQuery",{method:"POST",body:JSON.stringify(query)});
+  const shops = results.map(row=>row.document).filter(Boolean).map(doc=>({uid:doc.name.split("/").pop(),...firestoreFields(doc.fields)}))
+    .filter(shop=>shop.shopOpen!==false && typeof shop.latitude==="number" && typeof shop.longitude==="number");
+  const lat=privateOrder.deliveryLatitude, lon=privateOrder.deliveryLongitude;
+  if(typeof lat!=="number" || typeof lon!=="number") throw new Error("Customer delivery location is required to find nearby shops");
+  const distance=(shop)=>{const rad=x=>x*Math.PI/180;const dLat=rad(shop.latitude-lat),dLon=rad(shop.longitude-lon);const a=Math.sin(dLat/2)**2+Math.cos(rad(lat))*Math.cos(rad(shop.latitude))*Math.sin(dLon/2)**2;return 6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));};
+  shops.sort((a,b)=>{const at=Date.parse(a.subscriptionStartedAt||"")||0,bt=Date.parse(b.subscriptionStartedAt||"")||0;return at-bt;});
+  if(shops.length>1){const first=shops.shift();shops.sort((a,b)=>distance(a)-distance(b));shops.unshift(first);}
+  return shops.map(shop=>({uid:shop.uid,name:shop.shopName||"GharTak दुकान"}));
+}
+async function beginOrderDispatch(env, uid, orderId) {
+  const orderDoc=await getFirestoreDocument(env,"orders",orderId);
+  if(!orderDoc) throw new Error("Order not found");
+  const order=firestoreFields(orderDoc.fields);
+  if(order.customerUid!==uid) throw new Error("Order does not belong to this customer");
+  if(order.status!=="placed" || order.deliveryUid) throw new Error("Order is not eligible for dispatch");
+  const privateDoc=await getFirestoreDocument(env,"privateOrders",orderId);
+  if(!privateDoc) throw new Error("Private delivery record is unavailable");
+  const privateOrder=firestoreFields(privateDoc.fields);
+  const candidates=await loadDispatchCandidates(env,order,privateOrder);
+  if(!candidates.length) throw new Error("No active subscribed shops are available");
+  const id=env.ORDER_COORDINATOR.idFromName("order-"+orderId);
+  const coordinator=env.ORDER_COORDINATOR.get(id);
+  const response=await coordinator.fetch("https://coordinator/start",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId,candidates})});
+  const result=await response.json();
+  if(!response.ok) throw new Error(result.error||"Order dispatch could not start");
+  return result;
+}
+async function acceptDispatchedOrder(env, shopUid, orderId) {
+  const id=env.ORDER_COORDINATOR.idFromName("order-"+orderId);
+  const coordinator=env.ORDER_COORDINATOR.get(id);
+  const response=await coordinator.fetch("https://coordinator/accept",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId,shopUid})});
+  const result=await response.json();
+  if(!response.ok) throw new Error(result.error||"Order could not be accepted");
+  return result;
+}
+
 async function createRazorpayTestOrder(env, uid) {
   if(!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) throw new Error("Razorpay test keys are not configured");
   const auth = btoa(env.RAZORPAY_KEY_ID+":"+env.RAZORPAY_KEY_SECRET);
@@ -252,7 +346,7 @@ export default {
     const cors = corsHeaders(origin);
 
     if (request.method === "OPTIONS" &&
-        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper", "/v1/membership/create-order", "/v1/membership/verify-payment"].includes(url.pathname)) {
+        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper", "/v1/membership/create-order", "/v1/membership/verify-payment", "/v1/orders/dispatch", "/v1/orders/accept"].includes(url.pathname)) {
       if (!ALLOWED_ORIGINS.has(origin)) return json({ ok: false }, 403);
       return new Response(null, { status: 204, headers: cors });
     }
@@ -313,6 +407,29 @@ export default {
       }
     }
 
+
+    if (request.method === "POST" && ["/v1/orders/dispatch","/v1/orders/accept"].includes(url.pathname)) {
+      if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ok:false,error:"Origin not allowed"},403);
+      const authorization=request.headers.get("authorization")||"";
+      const match=authorization.match(/^Bearer\\s+(.+)$/i);
+      if(!match) return json({ok:false,error:"Authentication required"},401,cors);
+      try {
+        const identity=await verifyFirebaseIdToken(match[1]);
+        const payload=await request.json();
+        if(typeof payload.orderId!=="string" || payload.orderId.length>150) throw new Error("Invalid order ID");
+        let result;
+        if(url.pathname==="/v1/orders/dispatch") {
+          result=await beginOrderDispatch(env,identity.uid,payload.orderId);
+        } else {
+          await verifyActiveShopkeeper(match[1]);
+          result=await acceptDispatchedOrder(env,identity.uid,payload.orderId);
+        }
+        return json({ok:true,...result},200,cors);
+      } catch(error) {
+        return json({ok:false,error:error.message||"Order operation failed"},400,cors);
+      }
+    }
+
     if (request.method === "GET" && url.pathname === "/health") {
       try {
         const id = env.ORDER_COORDINATOR.idFromName("ghartak-health-check");
@@ -323,11 +440,11 @@ export default {
         return json({
           ok: response.ok && result.ok === true,
           service: "GharTak backend",
-          stage: "firebase-auth-and-shopkeeper-verification-foundation",
+          stage: "durable-order-dispatch-enabled",
           orderCoordinatorConfigured: true,
           coordinator: result,
           firebaseTokenVerification: "configured",
-          orderDispatchEnabled: false
+          orderDispatchEnabled: true
         }, response.ok ? 200 : 503);
       } catch {
         return json({
@@ -348,42 +465,66 @@ export default {
 
 // Persistent SQLite foundation. No live order data or customer details
 // are accepted by this object until authorization and routing are complete.
+
 export class OrderCoordinator {
   constructor(ctx, env) {
     this.ctx = ctx;
     this.env = env;
+    this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS order_dispatch (order_id TEXT PRIMARY KEY, candidates TEXT NOT NULL, current_index INTEGER NOT NULL, stage TEXT NOT NULL, state TEXT NOT NULL, updated_at INTEGER NOT NULL)");
   }
-
+  async assignCurrent(orderId, candidates, index) {
+    const shop=candidates[index];
+    await patchFirestoreDocument(this.env,"orders",orderId,{shopkeeperUid:shop.uid,shopName:shop.name,dispatchStatus:"waiting",dispatchAttempt:index+1,dispatchUpdatedAt:new Date().toISOString()});
+    this.ctx.storage.sql.exec("UPDATE order_dispatch SET current_index=?, stage='first', state='waiting', updated_at=? WHERE order_id=?",index,Date.now(),orderId);
+    await this.ctx.storage.setAlarm(Date.now()+20000);
+    return shop;
+  }
   async fetch(request) {
-    if (request.method === "GET" && new URL(request.url).pathname === "/health") {
-      try {
-        this.ctx.storage.sql.exec(
-          "CREATE TABLE IF NOT EXISTS coordinator_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
-        );
-        this.ctx.storage.sql.exec(
-          "INSERT INTO coordinator_meta (key, value) VALUES ('schema', 'v1') ON CONFLICT(key) DO UPDATE SET value = excluded.value"
-        );
-        const rows = this.ctx.storage.sql
-          .exec("SELECT value FROM coordinator_meta WHERE key = 'schema'")
-          .toArray();
-
-        return json({
-          ok: rows.length === 1 && rows[0].value === "v1",
-          service: "GharTak order coordinator",
-          stage: "sqlite-storage-ready",
-          storage: "sqlite",
-          timersEnabled: false
-        });
-      } catch {
-        return json({
-          ok: false,
-          service: "GharTak order coordinator",
-          stage: "sqlite-storage-error",
-          timersEnabled: false
-        }, 503);
-      }
+    const url=new URL(request.url);
+    if(request.method==="GET" && url.pathname==="/health") return json({ok:true,service:"GharTak order coordinator",stage:"durable-order-timers-ready",storage:"sqlite",timersEnabled:true});
+    if(request.method==="POST" && url.pathname==="/start") {
+      const body=await request.json();
+      if(typeof body.orderId!=="string" || !Array.isArray(body.candidates) || !body.candidates.length) return json({ok:false,error:"Invalid dispatch request"},400);
+      const existing=this.ctx.storage.sql.exec("SELECT state FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
+      if(existing.length && existing[0].state==="waiting") return json({ok:true,alreadyStarted:true});
+      const candidates=body.candidates.slice(0,100);
+      this.ctx.storage.sql.exec("INSERT INTO order_dispatch(order_id,candidates,current_index,stage,state,updated_at) VALUES(?,?,0,'first','waiting',?) ON CONFLICT(order_id) DO UPDATE SET candidates=excluded.candidates,current_index=0,stage='first',state='waiting',updated_at=excluded.updated_at",body.orderId,JSON.stringify(candidates),Date.now());
+      const shop=await this.assignCurrent(body.orderId,candidates,0);
+      return json({ok:true,started:true,currentShop:shop.name,attempt:1,windowSeconds:20});
     }
-
-    return json({ ok: false, error: "Coordinator endpoint not configured" }, 404);
+    if(request.method==="POST" && url.pathname==="/accept") {
+      const body=await request.json();
+      const rows=this.ctx.storage.sql.exec("SELECT candidates,current_index,state FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
+      if(!rows.length || rows[0].state!=="waiting") return json({ok:false,error:"This order is no longer waiting"},409);
+      const candidates=JSON.parse(rows[0].candidates), current=candidates[rows[0].current_index];
+      if(!current || current.uid!==body.shopUid) return json({ok:false,error:"Order is assigned to another shop"},403);
+      const orderDoc=await getFirestoreDocument(this.env,"orders",body.orderId);
+      if(!orderDoc) return json({ok:false,error:"Order not found"},404);
+      const order=firestoreFields(orderDoc.fields);
+      if(order.status!=="placed" || order.shopkeeperUid!==body.shopUid) return json({ok:false,error:"Order is no longer available"},409);
+      await patchFirestoreDocument(this.env,"orders",body.orderId,{status:"accepted",acceptedBy:body.shopUid,acceptedAt:new Date().toISOString(),dispatchStatus:"accepted",updatedAt:new Date().toISOString()});
+      this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='accepted',stage='done',updated_at=? WHERE order_id=?",Date.now(),body.orderId);
+      await this.ctx.storage.deleteAlarm();
+      return json({ok:true,accepted:true});
+    }
+    return json({ok:false,error:"Coordinator endpoint not configured"},404);
+  }
+  async alarm() {
+    const rows=this.ctx.storage.sql.exec("SELECT order_id,candidates,current_index,stage,state FROM order_dispatch WHERE state='waiting'").toArray();
+    if(!rows.length) return;
+    const row=rows[0], candidates=JSON.parse(row.candidates);
+    if(row.stage==="first") {
+      this.ctx.storage.sql.exec("UPDATE order_dispatch SET stage='second',updated_at=? WHERE order_id=?",Date.now(),row.order_id);
+      await patchFirestoreDocument(this.env,"orders",row.order_id,{dispatchStatus:"pending",dispatchUpdatedAt:new Date().toISOString()});
+      await this.ctx.storage.setAlarm(Date.now()+20000);
+      return;
+    }
+    const nextIndex=row.current_index+1;
+    if(nextIndex>=candidates.length) {
+      this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='exhausted',stage='done',updated_at=? WHERE order_id=?",Date.now(),row.order_id);
+      await patchFirestoreDocument(this.env,"orders",row.order_id,{dispatchStatus:"no_shop_accepted",dispatchUpdatedAt:new Date().toISOString()});
+      return;
+    }
+    await this.assignCurrent(row.order_id,candidates,nextIndex);
   }
 }
