@@ -136,7 +136,7 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, query, where, onSnapshot, orderBy, doc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, query, where, onSnapshot, orderBy, doc, getDoc, setDoc, updateDoc, serverTimestamp, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 
@@ -145,7 +145,7 @@ function show(id){screens.forEach(s=>s.classList.toggle('active',s.id===id));doc
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';window.setTimeout(()=>t.style.display='none',2600);}
 document.querySelectorAll('[data-search]').forEach(input=>input.addEventListener('input',()=>{const target=document.getElementById(input.dataset.search);const q=input.value.toLowerCase();target.querySelectorAll('.record').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'flex':'none');}));
-let approvedDeliveryPeople=[],approvedShopkeepers=[],adminOrders=[],adminUser=null,db=null,auth=null;
+let approvedDeliveryPeople=[],approvedShopkeepers=[],adminOrders=[],adminUser=null,db=null,auth=null,legacyOrderMigrationRunning=false;
 function renderDeliveryApplications(applications){
  const list=document.getElementById('deliveryApplications');list.replaceChildren();
  if(!applications.length){list.innerHTML='<div class="empty">अभी कोई लंबित डिलीवरी आवेदन नहीं है।</div>';return;}
@@ -283,6 +283,24 @@ function watchAdminProducts(shopUid){
   });
  },error=>{list.textContent='सामान लोड नहीं हुआ: '+(error.code||error.message);});
 }
+async function migrateLegacyOrders(snapshot){
+ if(legacyOrderMigrationRunning)return;
+ const pending=snapshot.docs.filter(d=>d.data().privateReady!==true);
+ if(!pending.length)return;
+ legacyOrderMigrationRunning=true;
+ try{
+  for(let start=0;start<pending.length;start+=200){
+   const batch=writeBatch(db);
+   for(const d of pending.slice(start,start+200)){
+    const data=d.data(),privateData={customerUid:data.customerUid};
+    ['customerName','customerPhone','deliveryAddress','deliveryLatitude','deliveryLongitude'].forEach(k=>{if(data[k]!==undefined)privateData[k]=data[k];});
+    if(privateData.customerUid)batch.set(doc(db,'privateOrders',d.id),privateData,{merge:true});
+    batch.update(doc(db,'orders',d.id),{customerName:deleteField(),customerPhone:deleteField(),deliveryAddress:deleteField(),deliveryLatitude:deleteField(),deliveryLongitude:deleteField(),privateReady:true});
+   }
+   await batch.commit();
+  }
+ }finally{legacyOrderMigrationRunning=false;}
+}
 function renderAdminOrders(){
  const list=document.getElementById('orderList');list.replaceChildren();
  if(!adminOrders.length){list.innerHTML='<div class="empty">अभी कोई असली ऑर्डर उपलब्ध नहीं है।</div>';return;}
@@ -365,8 +383,12 @@ else{
    onSnapshot(query(collection(db,'users'),where('role','==','customer')),snapshot=>{
     renderAdminUsers(snapshot.docs.map(d=>({uid:d.id,...d.data()})));markAdminFeedReady();
    },error=>{document.getElementById('userList').textContent='ग्राहक लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
-   onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc')),snapshot=>{
-    adminOrders=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderAdminOrders();markAdminFeedReady();
+   onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc')),async snapshot=>{
+    try{
+     await migrateLegacyOrders(snapshot);
+     adminOrders=await Promise.all(snapshot.docs.map(async d=>{const base={id:d.id,...d.data()};try{const privateSnap=await getDoc(doc(db,'privateOrders',d.id));return {...base,...(privateSnap.exists()?privateSnap.data():{})};}catch(e){return base;}}));
+     renderAdminOrders();markAdminFeedReady();
+    }catch(e){document.getElementById('orderList').textContent='निजी ऑर्डर जानकारी सुरक्षित नहीं हो सकी: '+(e.code||e.message);markAdminFeedReady();}
    },error=>{document.getElementById('orderList').textContent='ऑर्डर लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
    onSnapshot(query(collection(db,'shopkeeperApplications'),where('status','==','pending')),snapshot=>{
     const applications=snapshot.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));

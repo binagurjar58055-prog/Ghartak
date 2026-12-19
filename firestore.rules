@@ -110,13 +110,23 @@ service cloud.firestore {
     }
 
     match /orders/{orderId} {
+      function hasNoCustomerPrivateFields(data) {
+        return !('customerName' in data)
+          && !('customerPhone' in data)
+          && !('deliveryAddress' in data)
+          && !('deliveryLatitude' in data)
+          && !('deliveryLongitude' in data);
+      }
       allow read: if isAdmin()
         || (signedIn() && resource.data.customerUid == request.auth.uid)
-        || (signedIn() && resource.data.shopkeeperUid == request.auth.uid)
+        || (signedIn() && resource.data.shopkeeperUid == request.auth.uid && resource.data.privateReady == true)
         || (signedIn() && resource.data.deliveryUid == request.auth.uid);
       allow create: if signedIn()
-        && request.resource.data.customerUid == request.auth.uid;
-      allow update: if isAdmin()
+        && request.resource.data.customerUid == request.auth.uid
+        && request.resource.data.privateReady == true
+        && hasNoCustomerPrivateFields(request.resource.data)
+        && getAfter(/databases/$(database)/documents/privateOrders/$(orderId)).data.customerUid == request.auth.uid;
+      allow update: if (isAdmin() && (resource.data.privateReady != true || hasNoCustomerPrivateFields(request.resource.data)))
         || (signedIn()
           && resource.data.shopkeeperUid == request.auth.uid
           && resource.data.status == 'placed'
@@ -158,6 +168,21 @@ service cloud.firestore {
           && request.resource.data.longitude <= 180;
         allow delete: if isAdmin();
       }
+    }
+
+    match /privateOrders/{orderId} {
+      function parentOrder() {
+        return get(/databases/$(database)/documents/orders/$(orderId)).data;
+      }
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.customerUid == request.auth.uid)
+        || (signedIn() && parentOrder().deliveryUid == request.auth.uid && activeDelivery(request.auth.uid));
+      allow create: if isAdmin() || (signedIn()
+        && request.resource.data.customerUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['customerUid','customerName','customerPhone','deliveryAddress','deliveryLatitude','deliveryLongitude'])
+        && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.customerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.privateReady == true);
+      allow update, delete: if isAdmin();
     }
 
     match /{document=**} {

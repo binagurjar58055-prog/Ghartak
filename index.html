@@ -421,7 +421,7 @@ render();
 <script type="module">
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, addDoc, getDocs, query, where, collection, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, getDocs, query, where, collection, serverTimestamp, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 let profileAuth=null,profileDb=null;
 if(firebaseConfigured){
@@ -623,11 +623,13 @@ window.placeOrder=async()=>{
   const total=items.reduce((sum,item)=>sum+item.lineTotal,0);
   const now=new Date();
   const orderNumber='GH-'+now.getFullYear().toString().slice(-2)+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+String(now.getSeconds()).padStart(2,'0')+'-'+String(Math.floor(Math.random()*90)+10);
-  const orderData={orderNumber,customerUid:user.uid,customerName:name,customerPhone:phone,deliveryAddress:address,items,total,paymentMethod:'cash_on_delivery',status:'placed',createdAt:serverTimestamp(),...(selectedShop?{shopkeeperUid:selectedShop.uid,shopName:selectedShop.shopName||'GharTak दुकान'}:{})};
-  if(typeof customer.deliveryLatitude==='number'&&typeof customer.deliveryLongitude==='number'){
-   orderData.deliveryLatitude=customer.deliveryLatitude;orderData.deliveryLongitude=customer.deliveryLongitude;
-  }
-  const saved=await addDoc(collection(profileDb,'orders'),orderData);
+  const orderRef=doc(collection(profileDb,'orders'));
+  const orderData={orderNumber,customerUid:user.uid,privateReady:true,items,total,paymentMethod:'cash_on_delivery',status:'placed',createdAt:serverTimestamp(),...(selectedShop?{shopkeeperUid:selectedShop.uid,shopName:selectedShop.shopName||'GharTak दुकान'}:{})};
+  const privateData={customerUid:user.uid,customerName:name,customerPhone:phone,deliveryAddress:address,...(typeof customer.deliveryLatitude==='number'&&typeof customer.deliveryLongitude==='number'?{deliveryLatitude:customer.deliveryLatitude,deliveryLongitude:customer.deliveryLongitude}:{})};
+  const batch=writeBatch(profileDb);
+  batch.set(orderRef,orderData);
+  batch.set(doc(profileDb,'privateOrders',orderRef.id),privateData);
+  await batch.commit();
   cart={};render();updateCount();status.textContent='ऑर्डर सफलतापूर्वक दर्ज हो गया! ऑर्डर नंबर: '+orderNumber;
   button.textContent='ऑर्डर हो गया';button.disabled=true;
  }catch(error){
