@@ -243,10 +243,13 @@ function firestoreFields(fields = {}) {
   return Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,firestoreValue(v)]));
 }
 function toFirestoreValue(value) {
+  if (value && typeof value === "object" && value.__timestamp) return {timestampValue:value.__timestamp};
   if (typeof value === "string") return {stringValue:value};
   if (typeof value === "boolean") return {booleanValue:value};
   if (typeof value === "number") return Number.isInteger(value)?{integerValue:String(value)}:{doubleValue:value};
   if (value === null) return {nullValue:null};
+  if (Array.isArray(value)) return {arrayValue:{values:value.map(toFirestoreValue)}};
+  if (typeof value === "object") return {mapValue:{fields:Object.fromEntries(Object.entries(value).map(([k,v])=>[k,toFirestoreValue(v)]))}};
   return {stringValue:String(value)};
 }
 async function getFirestoreDocument(env, collection, id) {
@@ -399,8 +402,8 @@ async function seedGharTakDemo(env, identity) {
   if (prior.completed === true) return { alreadyCreated:true, message:"Demo accounts पहले से बने हुए हैं।", accounts:[] };
 
   const definitions = [
-    {key:"shop1",email:"demo1.shop@ghartak.test",name:"Demo 1",role:"shopkeeper"},
-    {key:"shop2",email:"demo2.shop@ghartak.test",name:"Demo 2",role:"shopkeeper"},
+    {key:"shop1",email:"demo1.shop@ghartak.test",name:"Demo 1 Store",role:"shopkeeper"},
+    {key:"shop2",email:"demo2.shop@ghartak.test",name:"Demo 2 Store",role:"shopkeeper"},
     {key:"delivery1",email:"demo1.delivery@ghartak.test",name:"Demo 1 Delivery",role:"delivery"},
     {key:"delivery2",email:"demo2.delivery@ghartak.test",name:"Demo 2 Delivery",role:"delivery"},
     {key:"customer1",email:"demo1.customer@ghartak.test",name:"Demo 1 Customer",role:"customer"},
@@ -417,9 +420,9 @@ async function seedGharTakDemo(env, identity) {
   const shopPoints = [{latitude:26.9127,longitude:75.7873},{latitude:26.9182,longitude:75.7931}];
   for (let i=0;i<2;i++) {
     const uid=ids["shop"+(i+1)], point=shopPoints[i];
-    await putDemoFirestoreDocument(env,"users/"+uid,{uid,role:"shopkeeper",displayName:"Demo "+(i+1),email:definitions[i].email,createdAt:{__timestamp:now}});
+    await putDemoFirestoreDocument(env,"users/"+uid,{uid,role:"shopkeeper",displayName:"Demo "+(i+1)+" Store",email:definitions[i].email,createdAt:{__timestamp:now}});
     await putDemoFirestoreDocument(env,"shops/"+uid,{
-      ownerUid:uid,status:"active",shopName:"Demo "+(i+1),address:"GharTak Demo Test Shop "+(i+1)+", Jaipur, Rajasthan",
+      ownerUid:uid,status:"active",shopName:"Demo "+(i+1)+" Store",address:"GharTak Demo Test Shop "+(i+1)+", Jaipur, Rajasthan",
       latitude:point.latitude,longitude:point.longitude,shopOpen:true,subscriptionActive:true,
       subscriptionStartedAt:{__timestamp:now},subscriptionUpdatedAt:{__timestamp:now},subscriptionPaymentMode:"demo"
     });
