@@ -146,9 +146,11 @@ continueBtn.addEventListener('click',async()=>{
    message('डिलीवरी आवेदन भेज दिया गया है। Admin की मंज़ूरी के बाद डिलीवरी पैनल खुलेगा।');return;
   }
   if(selectedRole==='shopkeeper'){
-   if(isGharTakOwner||token.claims.shopkeeper===true){window.location.href='shopkeeper.html';return;}
+   if(isGharTakOwner){window.location.href='shopkeeper.html';return;}
+   const shopSnap=await getDoc(doc(db,'shops',user.uid));
+   if(shopSnap.exists()&&shopSnap.data().ownerUid===user.uid&&shopSnap.data().status==='active'){window.location.href='shopkeeper.html';return;}
    const applicationRef=doc(db,'shopkeeperApplications',user.uid),application=await getDoc(applicationRef);
-   if(application.exists()){const status=application.data().status;message(status==='pending'?'आपका दुकानदार आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'आपके आवेदन का स्टेटस: '+status);return;}
+   if(application.exists()){const status=application.data().status;message(status==='pending'?'आपका दुकानदार आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':status==='approved'?'आपका आवेदन मंजूर है, लेकिन दुकान सक्रिय नहीं मिली। Admin से संपर्क करें।':'आपके आवेदन का स्टेटस: '+status);return;}
    if(!shopName){message('ईमेल सत्यापित हो गया। अब आवेदन के लिए दुकान का नाम भरें।');return;}
    await setDoc(applicationRef,{uid:user.uid,email:user.email,shopName,ownerName:'',status:'pending',createdAt:serverTimestamp()});
    message('दुकानदार आवेदन भेज दिया गया है। Admin की मंज़ूरी के बाद दुकानदार पैनल खुलेगा।');return;
