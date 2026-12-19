@@ -49,6 +49,11 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    match /adminCatalogItems/{itemId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
     match /shops/{shopId} {
       allow read: if signedIn();
       allow create: if isAdmin() || (signedIn() && request.auth.uid == shopId
