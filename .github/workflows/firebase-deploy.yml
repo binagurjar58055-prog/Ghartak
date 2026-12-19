@@ -25,6 +25,9 @@ jobs:
       - name: Check Cloudflare Worker JavaScript syntax
         run: node --check cloudflare/worker.js
 
+      - name: Check app HTML, inline JavaScript, IDs, and local links
+        run: node scripts/check-html.mjs
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
