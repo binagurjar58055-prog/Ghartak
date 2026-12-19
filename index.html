@@ -669,6 +669,17 @@ window.saveCustomerProfile=async()=>{
 };
 </script>
 <script>
+/* Safety fallback: never leave the customer page hidden if Firebase SDK/auth fails to load. */
+window.setTimeout(() => {
+  if (document.body.classList.contains("app-loading")) {
+    document.body.classList.remove("app-loading");
+    const status = document.getElementById("shopStatus");
+    if (status) status.textContent = "दुकानें अभी लोड नहीं हो पाईं। इंटरनेट जाँचकर पेज रीफ्रेश करें।";
+    console.error("GharTak: Firebase initialization timed out; showing the page instead of a blank screen.");
+  }
+}, 9000);
+</script>
+<script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./service-worker.js").catch(error => {
