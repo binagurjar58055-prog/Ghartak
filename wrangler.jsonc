@@ -6,5 +6,19 @@
   "workers_dev": true,
   "observability": {
     "enabled": true
-  }
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ORDER_COORDINATOR",
+        "class_name": "OrderCoordinator"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["OrderCoordinator"]
+    }
+  ]
 }
