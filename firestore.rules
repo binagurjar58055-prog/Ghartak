@@ -177,11 +177,11 @@ service cloud.firestore {
       allow read: if isAdmin()
         || (signedIn() && resource.data.customerUid == request.auth.uid)
         || (signedIn() && parentOrder().deliveryUid == request.auth.uid && activeDelivery(request.auth.uid));
-      allow create: if signedIn()
+      allow create: if isAdmin() || (signedIn()
         && request.resource.data.customerUid == request.auth.uid
         && request.resource.data.keys().hasOnly(['customerUid','customerName','customerPhone','deliveryAddress','deliveryLatitude','deliveryLongitude'])
         && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.customerUid == request.auth.uid
-        && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.privateReady == true;
+        && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.privateReady == true);
       allow update, delete: if isAdmin();
     }
 
