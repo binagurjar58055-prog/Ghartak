@@ -65,7 +65,7 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#16803d">
 </head>
-<body class="app-loading"><script>/* Safety release runs even if Firebase module imports or authentication stall. */setTimeout(()=>document.body.classList.remove("app-loading"),8000);</script><div id="appLoadingScreen" role="status" aria-live="polite"><span class="spinner"></span><span>GharTak खुल रहा है…</span></div>
+<body class="app-loading"><script>/* Safety release runs even if Firebase module imports or authentication stall. */setTimeout(()=>document.body.classList.remove("app-loading"),2000);</script><div id="appLoadingScreen" role="status" aria-live="polite"><span class="spinner"></span><span>GharTak खुल रहा है…</span></div>
 <div class="app">
 <header class="top">
  <div class="topline"><div class="brand"><div class="brandmark">⌂🛒</div><div>GharTak<div class="adminlabel">ADMIN CONTROL PANEL</div></div></div><div class="avatar" title="Admin profile">👤</div></div>
@@ -355,7 +355,7 @@ function showApplications(applications){
  });
 }
 document.getElementById('adminProductShop')?.addEventListener('change',e=>watchAdminProducts(e.target.value));
-let initialAdminFeeds=6;let adminLoaderReleased=false;function releaseAdminLoader(){if(adminLoaderReleased)return;adminLoaderReleased=true;document.body.classList.remove('app-loading');}function markAdminFeedReady(){if(initialAdminFeeds>0)initialAdminFeeds--;if(initialAdminFeeds===0)releaseAdminLoader();}setTimeout(releaseAdminLoader,8000);
+let initialAdminFeeds=6;let adminLoaderReleased=false;function releaseAdminLoader(){if(adminLoaderReleased)return;adminLoaderReleased=true;document.body.classList.remove('app-loading');}function markAdminFeedReady(){if(initialAdminFeeds>0)initialAdminFeeds--;if(initialAdminFeeds===0)releaseAdminLoader();}setTimeout(releaseAdminLoader,2000);
 let functions=null;
 if(!firebaseConfigured){alert('Firebase setup पूरा नहीं है।');window.location.replace('login.html');}
 else{
