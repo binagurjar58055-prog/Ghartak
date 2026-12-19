@@ -290,7 +290,7 @@ async function beginOrderDispatch(env, uid, orderId) {
   if(!orderDoc) throw new Error("Order not found");
   const order=firestoreFields(orderDoc.fields);
   if(order.customerUid!==uid) throw new Error("Order does not belong to this customer");
-  if(order.status!=="placed" || order.deliveryUid) throw new Error("Order is not eligible for dispatch");
+  if(order.status!=="placed") throw new Error("Order is not eligible for dispatch");
   const privateDoc=await getFirestoreDocument(env,"privateOrders",orderId);
   if(!privateDoc) throw new Error("Private delivery record is unavailable");
   const privateOrder=firestoreFields(privateDoc.fields);
