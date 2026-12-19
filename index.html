@@ -421,7 +421,7 @@ render();
 
 <script type="module">
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { initializeAuth, browserLocalPersistence, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, getDocs, query, where, collection, serverTimestamp, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 let profileAuth=null,profileDb=null;
@@ -429,7 +429,7 @@ let profileAuth=null,profileDb=null;
 let shopListUnsubscribe=null,shopProductsUnsubscribe=null;
 if(firebaseConfigured){
  const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
- profileAuth=initializeAuth(app,{persistence:browserLocalPersistence});profileDb=getFirestore(app);
+ profileAuth=getAuth(app);profileDb=getFirestore(app);
 }
 if(profileAuth){
  // Wait for Firebase Auth's own initialization promise, then read the persisted session.
