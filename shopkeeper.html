@@ -503,27 +503,43 @@ function renderOrders(){
   const item=document.createElement('div');item.className='order';
   const info=document.createElement('div'),title=document.createElement('b'),detail=document.createElement('small'),tag=document.createElement('span');
   title.textContent='ऑर्डर '+(order.orderNumber||String(order.id||'').slice(-6).toUpperCase());
-  detail.textContent=(order.items?.length||0)+' आइटम · ₹'+Number(order.total||0).toLocaleString('en-IN');
+  const unavailable=Array.isArray(order.unavailableItemIndexes)?order.unavailableItemIndexes:[];
+  const availableTotal=(order.items||[]).reduce((sum,line,index)=>sum+(unavailable.includes(index)?0:Number(line.lineTotal||0)),0);
+  detail.textContent=(order.items?.length||0)+' आइटम · उपलब्ध सामान ₹'+availableTotal.toLocaleString('en-IN');
   const accepted=orderIsAccepted(order);
   tag.className='tag'+(accepted?' ready':'');tag.textContent=accepted?'Accepted':'नया ऑर्डर';
   info.append(title,detail);item.append(info,tag);
-  if(!accepted && order.status==='placed'){
+  if(order.status==='placed'){
+   const itemList=document.createElement('div');itemList.style.cssText='width:100%;display:grid;gap:7px;margin-top:10px';
+   (order.items||[]).forEach((line,index)=>{
+    const row=document.createElement('label');row.style.cssText='display:flex;align-items:center;gap:9px;font-size:13px;padding:6px 8px;border-radius:8px;background:#f4f8f4';
+    const check=document.createElement('input');check.type='checkbox';check.checked=!unavailable.includes(index);check.style.cssText='width:19px;height:19px;accent-color:#159447';
+    const text=document.createElement('span');text.textContent=(line.productName||'सामान')+' · '+(line.displayQuantity||line.quantity||1)+' · ₹'+Number(line.lineTotal||0).toLocaleString('en-IN')+(check.checked?'':' · उपलब्ध नहीं');
+    check.addEventListener('change',async()=>{
+     check.disabled=true;const next=new Set(unavailable);if(check.checked)next.delete(index);else next.add(index);
+     try{await updateDoc(doc(db,'orders',order.id),{unavailableItemIndexes:[...next].sort((a,b)=>a-b),updatedAt:serverTimestamp()});}
+     catch(error){check.checked=!check.checked;showMessage('सामान की उपलब्धता नहीं बदली: '+(error.code||error.message));}
+     finally{check.disabled=false;}
+    });
+    row.append(check,text);itemList.append(row);
+   });
+   const hint=document.createElement('small');hint.textContent='टिक लगा = उपलब्ध · टिक हटाया = उपलब्ध नहीं';hint.style.cssText='color:#657168;font-size:11px';item.append(itemList,hint);
+  }
+  if(!accepted&&order.status==='placed'){
    const accept=document.createElement('button');accept.type='button';accept.textContent='Accept Order';
-   accept.style.cssText='border:0;border-radius:9px;background:#087f3d;color:white;padding:9px 11px;font-weight:800;white-space:nowrap';
+   accept.style.cssText='border:0;border-radius:9px;background:#087f3d;color:white;padding:9px 11px;font-weight:800;white-space:nowrap;margin-top:9px';
    accept.addEventListener('click',async()=>{
     accept.disabled=true;accept.textContent='स्वीकार हो रहा है…';
     try{await updateDoc(doc(db,'orders',order.id),{status:'accepted',acceptedBy:currentUser.uid,acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()});showMessage('ऑर्डर स्वीकार हो गया।');}
     catch(error){accept.disabled=false;accept.textContent='Accept Order';showMessage('ऑर्डर स्वीकार नहीं हुआ: '+(error.code||error.message));}
-   });
-   item.append(accept);
+   });item.append(accept);
   }
   orderList.append(item);
  });
  document.getElementById('orderCount').textContent=orders.length;
  document.getElementById('pendingCount').textContent=orders.filter(o=>!['delivered','cancelled','पूरा','रद्द'].includes(String(o.status||'').toLowerCase())).length;
  syncOrderSiren();
-}
-async function loadShopProfile(){
+}async function loadShopProfile(){
  const status=document.getElementById('shopProfileStatus');
  try{
   const [shopSnap,appSnap,userSnap]=await Promise.all([getDoc(doc(db,'shops',currentUser.uid)),getDoc(doc(db,'shopkeeperApplications',currentUser.uid)),getDoc(doc(db,'users',currentUser.uid))]);
