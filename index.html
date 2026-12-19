@@ -530,9 +530,14 @@ window.showMyOrders=async()=>{
    const statusText={placed:'ऑर्डर मिल गया',confirmed:'ऑर्डर स्वीकार हुआ',preparing:'तैयार हो रहा है',out_for_delivery:'डिलीवरी के लिए निकल गया',delivered:'डिलीवर हो गया',cancelled:'रद्द हो गया'};
    list.innerHTML=orders.map(order=>{
     const date=order.createdAt?.toDate?order.createdAt.toDate().toLocaleString('hi-IN'):'तारीख उपलब्ध नहीं';
-    const items=Array.isArray(order.items)?order.items.map(item=>escapeHtml(item.productName)+' · '+escapeHtml(item.displayQuantity||item.quantity+' '+(item.unit||''))).join('<br>'):'सामान की जानकारी उपलब्ध नहीं';
+    const unavailable=Array.isArray(order.unavailableItemIndexes)?order.unavailableItemIndexes:[];
+    const availableLines=Array.isArray(order.items)?order.items.filter((line,index)=>!unavailable.includes(index)):[];
+    const unavailableLines=Array.isArray(order.items)?order.items.filter((line,index)=>unavailable.includes(index)):[];
+    const items=availableLines.map(line=>escapeHtml(line.productName)+' · '+escapeHtml(line.displayQuantity||line.quantity+' '+(line.unit||''))).join('<br>')||'कोई सामान उपलब्ध नहीं';
+    const unavailableText=unavailableLines.length?'<div class="order-meta" style="color:#b45309">उपलब्ध नहीं मिला: '+unavailableLines.map(line=>escapeHtml(line.productName)).join(', ')+'</div>':'';
+    const finalTotal=availableLines.reduce((sum,line)=>sum+Number(line.lineTotal||0),0);
     const trackButton=order.deliveryUid&&!['delivered','cancelled'].includes(order.status)?'<button class="track-order-btn" data-track-order="'+escapeHtml(order.id)+'">🛵 मैप पर डिलीवरी देखें</button>':'';
-    return '<article class="order-card"><h3>ऑर्डर नंबर: '+escapeHtml(order.orderNumber||'पुराना ऑर्डर')+'</h3><div class="order-meta">'+escapeHtml(date)+'</div><div class="order-meta">स्थिति: <b>'+escapeHtml(statusText[order.status]||order.status||'जानकारी उपलब्ध नहीं')+'</b></div><div class="order-items">'+items+'</div><div class="order-total">कुल रकम: ₹'+escapeHtml(order.total)+'</div><div class="order-meta">भुगतान: डिलीवरी पर नकद</div>'+trackButton+'</article>';
+    return '<article class="order-card"><h3>ऑर्डर नंबर: '+escapeHtml(order.orderNumber||'पुराना ऑर्डर')+'</h3><div class="order-meta">'+escapeHtml(date)+'</div><div class="order-meta">स्थिति: <b>'+escapeHtml(statusText[order.status]||order.status||'जानकारी उपलब्ध नहीं')+'</b></div><div class="order-items">'+items+'</div>'+unavailableText+'<div class="order-total">कुल रकम: ₹'+finalTotal.toLocaleString('en-IN')+'</div><div class="order-meta">भुगतान: डिलीवरी पर नकद</div>'+trackButton+'</article>';
    }).join('');
    list.querySelectorAll('[data-track-order]').forEach(button=>button.addEventListener('click',()=>{const order=orders.find(o=>o.id===button.dataset.trackOrder);openOrderTracking(order.id,order.orderNumber||order.id);}));
    status.textContent='आपके '+orders.length+' ऑर्डर मिले।';
