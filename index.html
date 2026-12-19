@@ -606,9 +606,17 @@ window.openCustomerProfile=async()=>{
 };
 window.logoutCustomer=async()=>{
  const button=document.getElementById("profileLogout");
- button.disabled=true;button.textContent="लॉग आउट हो रहा है…";
- try{await signOut(profileAuth);window.location.href="login.html";}
- catch(error){document.getElementById("profileStatus").textContent="लॉग आउट नहीं हुआ: "+(error.code||error.message);button.disabled=false;button.textContent="लॉग आउट करें";}
+ const status=document.getElementById("profileStatus");
+ if(button){button.disabled=true;button.textContent="लॉग आउट हो रहा है…";}
+ try{
+  if(!profileAuth) throw new Error("Firebase लॉगिन उपलब्ध नहीं है");
+  await profileAuth.authStateReady();
+  if(profileAuth.currentUser) await signOut(profileAuth);
+  window.location.replace("login.html");
+ }catch(error){
+  if(status) status.textContent="लॉग आउट नहीं हुआ: "+(error.code||error.message);
+  if(button){button.disabled=false;button.textContent="लॉग आउट करें";}
+ }
 };
 let deliveryMap=null,deliveryMarker=null,selectedDeliveryPoint=null;
 window.useCurrentLocation=()=>{openMapPicker();};
