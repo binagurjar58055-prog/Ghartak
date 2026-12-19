@@ -634,6 +634,7 @@ window.placeOrder=async()=>{
   batch.set(orderRef,orderData);
   batch.set(doc(profileDb,'privateOrders',orderRef.id),privateData);
   await batch.commit();
+  try{const token=await user.getIdToken();const dispatch=await fetch("https://ghartak.dkgurjar4880.workers.dev/v1/orders/dispatch",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({orderId:orderRef.id})});const dispatchResult=await dispatch.json();if(!dispatch.ok||!dispatchResult.ok)console.warn("Order dispatch did not start:",dispatchResult.error||dispatch.status);}catch(dispatchError){console.warn("Order dispatch request failed:",dispatchError);}
   cart={};render();updateCount();status.textContent='ऑर्डर सफलतापूर्वक दर्ज हो गया! ऑर्डर नंबर: '+orderNumber;
   button.textContent='ऑर्डर हो गया';button.disabled=true;
  }catch(error){
