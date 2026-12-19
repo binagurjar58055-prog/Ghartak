@@ -563,6 +563,10 @@ window.openCustomerProfile=async()=>{
  if(!user){window.location.href='login.html';return;}
  document.getElementById('profileEmail').textContent=user.email||'';
  document.getElementById('profileOverlay').style.display='flex';
+ const profileCard=document.querySelector('#profileOverlay .profile-card');
+ let logoutButton=document.getElementById('profileLogout');
+ if(!logoutButton){logoutButton=document.createElement('button');logoutButton.id='profileLogout';logoutButton.type='button';logoutButton.onclick=window.logoutCustomer;logoutButton.textContent='लॉग आउट करें';document.getElementById('profileEmail').insertAdjacentElement('afterend',logoutButton);}
+ logoutButton.style.cssText='display:block!important;visibility:visible!important;opacity:1!important;width:100%;min-height:48px;margin:12px 0;padding:13px;border:0;border-radius:10px;background:#b42318;color:#fff;font-size:16px;font-weight:900;position:relative;z-index:2';
  try{
   const snap=await getDoc(doc(profileDb,'users',user.uid));
   const data=snap.exists()?snap.data():{};
