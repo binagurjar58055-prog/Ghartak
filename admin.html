@@ -363,9 +363,7 @@ else{
  onAuthStateChanged(auth,async user=>{
   if(!user){window.location.replace('login.html');return;}
   try{
-   // Refresh the Firebase user profile first so a recently verified email is reflected.
-   await user.reload();
-   await user.getIdToken(true);
+   // Refresh the ID token once; repeated forced refreshes were delaying the admin panel.
    const token=await user.getIdTokenResult(true);
    const currentEmail=(user.email||'').trim().toLowerCase();
    const isGharTakOwner=currentEmail==='binagurjar58055@gmail.com' && (user.emailVerified===true || token.claims.email_verified===true);
