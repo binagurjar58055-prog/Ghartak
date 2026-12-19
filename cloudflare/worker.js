@@ -437,9 +437,9 @@ async function seedGharTakDemo(env, identity) {
     const uid=ids["delivery"+(i+1)];
     await putDemoFirestoreDocument(env,"users/"+uid,{
       uid,role:"delivery",deliveryActive:true,displayName:"Demo "+(i+1)+" Delivery",
-      email:definitions[i+2].email,phoneNumber:"999000000"+(i+1),
-      address:"GharTak Demo Delivery Hub, Jaipur, Rajasthan",vehicleDetails:"Demo Bike",
-      createdAt:{__timestamp:now}
+      email:definitions[i+2].email,phoneNumber:"+91999000000"+(i+1),
+      address:"GharTak Demo Delivery Hub "+(i+1)+", Jaipur, Rajasthan",vehicleType:"bike",vehicleDetails:"Demo Bike",
+      registrationCompleted:true,isOnline:true,createdAt:{__timestamp:now}
     });
   }
   for (let i=0;i<2;i++) {
