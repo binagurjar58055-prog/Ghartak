@@ -384,11 +384,15 @@ else{
     renderAdminUsers(snapshot.docs.map(d=>({uid:d.id,...d.data()})));markAdminFeedReady();
    },error=>{document.getElementById('userList').textContent='ग्राहक लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
    onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc')),async snapshot=>{
+    // Show the admin panel as soon as the order feed arrives; legacy migration must not hold the full-screen loader.
+    markAdminFeedReady();
     try{
+     adminOrders=snapshot.docs.map(d=>({id:d.id,...d.data()}));
+     renderAdminOrders();
      await migrateLegacyOrders(snapshot);
      adminOrders=await Promise.all(snapshot.docs.map(async d=>{const base={id:d.id,...d.data()};try{const privateSnap=await getDoc(doc(db,'privateOrders',d.id));return {...base,...(privateSnap.exists()?privateSnap.data():{})};}catch(e){return base;}}));
-     renderAdminOrders();markAdminFeedReady();
-    }catch(e){document.getElementById('orderList').textContent='निजी ऑर्डर जानकारी सुरक्षित नहीं हो सकी: '+(e.code||e.message);markAdminFeedReady();}
+     renderAdminOrders();
+    }catch(e){document.getElementById('orderList').textContent='निजी ऑर्डर जानकारी सुरक्षित नहीं हो सकी: '+(e.code||e.message);}
    },error=>{document.getElementById('orderList').textContent='ऑर्डर लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
    onSnapshot(query(collection(db,'shopkeeperApplications'),where('status','==','pending')),snapshot=>{
     const applications=snapshot.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
