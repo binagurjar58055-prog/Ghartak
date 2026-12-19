@@ -1,3 +1,4 @@
+/* Cloudflare Workers deployment trigger: order dispatch auth fix. */
 const PROJECT_ID = "ghartak-4ddd5";
 const ALLOWED_ORIGINS = new Set([
   "https://ghartak-4ddd5.web.app",
