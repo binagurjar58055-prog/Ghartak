@@ -174,6 +174,76 @@ async function verifyActiveShopkeeper(token) {
   return true;
 }
 
+
+function base64UrlEncode(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function utf8Base64Url(value) {
+  return base64UrlEncode(new TextEncoder().encode(value));
+}
+async function hmacSha256(secret, message) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), {name:"HMAC",hash:"SHA-256"}, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
+}
+function bytesToHex(bytes) { return [...bytes].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+async function firebaseAdminAccessToken(env) {
+  if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) throw new Error("Firebase Admin credential is not configured");
+  const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const now = Math.floor(Date.now()/1000);
+  const header = utf8Base64Url(JSON.stringify({alg:"RS256",typ:"JWT"}));
+  const claims = utf8Base64Url(JSON.stringify({iss:account.client_email,scope:"https://www.googleapis.com/auth/datastore",aud:"https://oauth2.googleapis.com/token",iat:now,exp:now+3600}));
+  const unsigned = header+"."+claims;
+  const pem = account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");
+  const der = Uint8Array.from(atob(pem),c=>c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8",der,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,new TextEncoder().encode(unsigned)));
+  const assertion = unsigned+"."+base64UrlEncode(sig);
+  const body = new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion});
+  const response = await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body});
+  if(!response.ok) throw new Error("Firebase Admin token request failed");
+  return (await response.json()).access_token;
+}
+async function updatePaidShopSubscription(env, uid) {
+  const accessToken = await firebaseAdminAccessToken(env);
+  const endpoint = "https://firestore.googleapis.com/v1/projects/"+PROJECT_ID+"/databases/(default)/documents/shops/"+encodeURIComponent(uid)+"?updateMask.fieldPaths=subscriptionActive&updateMask.fieldPaths=subscriptionStartedAt&updateMask.fieldPaths=subscriptionUpdatedAt&updateMask.fieldPaths=subscriptionPaymentMode";
+  const now = new Date().toISOString();
+  const response = await fetch(endpoint,{method:"PATCH",headers:{authorization:"Bearer "+accessToken,"content-type":"application/json"},body:JSON.stringify({fields:{
+    subscriptionActive:{booleanValue:true},
+    subscriptionStartedAt:{timestampValue:now},
+    subscriptionUpdatedAt:{timestampValue:now},
+    subscriptionPaymentMode:{stringValue:"razorpay_test"}
+  }})});
+  if(!response.ok) throw new Error("Shop subscription could not be updated");
+}
+async function createRazorpayTestOrder(env, uid) {
+  if(!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) throw new Error("Razorpay test keys are not configured");
+  const auth = btoa(env.RAZORPAY_KEY_ID+":"+env.RAZORPAY_KEY_SECRET);
+  const response = await fetch("https://api.razorpay.com/v1/orders",{method:"POST",headers:{authorization:"Basic "+auth,"content-type":"application/json"},body:JSON.stringify({amount:100,currency:"INR",receipt:"gt_test_"+uid.slice(0,12)+"_"+Date.now(),notes:{shop_uid:uid,product:"GharTak demo membership"}})});
+  const data = await response.json();
+  if(!response.ok || !data.id) throw new Error("Razorpay test order could not be created");
+  return {id:data.id,amount:data.amount,currency:data.currency,keyId:env.RAZORPAY_KEY_ID};
+}
+async function verifyRazorpayTestPayment(env, uid, payload) {
+  if(!env.RAZORPAY_KEY_SECRET) throw new Error("Razorpay test keys are not configured");
+  const {razorpay_order_id:orderId,razorpay_payment_id:paymentId,razorpay_signature:signature}=payload;
+  if(!orderId || !paymentId || !signature) throw new Error("Payment details are incomplete");
+  const expected = bytesToHex(await hmacSha256(env.RAZORPAY_KEY_SECRET,orderId+"|"+paymentId));
+  if(expected.length!==signature.length || !crypto.subtle.timingSafeEqual) {
+    if(expected!==signature) throw new Error("Payment signature is invalid");
+  } else {
+    const a=new TextEncoder().encode(expected),b=new TextEncoder().encode(signature);
+    if(a.length!==b.length || !(await crypto.subtle.digest("SHA-256",a)).every((v,i)=>v===(await crypto.subtle.digest("SHA-256",b))[i])) throw new Error("Payment signature is invalid");
+  }
+  const auth=btoa(env.RAZORPAY_KEY_ID+":"+env.RAZORPAY_KEY_SECRET);
+  const response=await fetch("https://api.razorpay.com/v1/payments/"+encodeURIComponent(paymentId),{headers:{authorization:"Basic "+auth}});
+  const payment=await response.json();
+  if(!response.ok || payment.order_id!==orderId || payment.status!=="captured" || payment.amount!==100 || payment.currency!=="INR" || payment.notes?.shop_uid!==uid) throw new Error("Captured test payment could not be verified");
+  await updatePaidShopSubscription(env,uid);
+  return {verified:true,subscriptionActive:true};
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -181,7 +251,7 @@ export default {
     const cors = corsHeaders(origin);
 
     if (request.method === "OPTIONS" &&
-        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper"].includes(url.pathname)) {
+        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper", "/v1/membership/create-order", "/v1/membership/verify-payment"].includes(url.pathname)) {
       if (!ALLOWED_ORIGINS.has(origin)) return json({ ok: false }, 403);
       return new Response(null, { status: 204, headers: cors });
     }
@@ -218,6 +288,27 @@ export default {
         return json({ ok: true, authenticated: true, activeShopkeeper: true }, 200, cors);
       } catch {
         return json({ ok: false, error: "Active shopkeeper verification failed" }, 403, cors);
+      }
+    }
+
+
+    if (request.method === "POST" && ["/v1/membership/create-order","/v1/membership/verify-payment"].includes(url.pathname)) {
+      if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ok:false,error:"Origin not allowed"},403);
+      const authorization=request.headers.get("authorization")||"";
+      const match=authorization.match(/^Bearer\s+(.+)$/i);
+      if(!match) return json({ok:false,error:"Authentication required"},401,cors);
+      try {
+        const identity=await verifyFirebaseIdToken(match[1]);
+        await verifyActiveShopkeeper(match[1]);
+        if(url.pathname==="/v1/membership/create-order") {
+          const order=await createRazorpayTestOrder(env,identity.uid);
+          return json({ok:true,...order},200,cors);
+        }
+        const payload=await request.json();
+        const result=await verifyRazorpayTestPayment(env,identity.uid,payload);
+        return json({ok:true,...result},200,cors);
+      } catch(error) {
+        return json({ok:false,error:error.message||"Membership payment failed"},400,cors);
       }
     }
 
