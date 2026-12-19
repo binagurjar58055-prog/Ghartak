@@ -149,7 +149,7 @@ async function verifyFirebaseIdToken(token) {
   );
   if (!valid) throw new Error("Invalid token signature");
 
-  return { uid: claims.sub, shopkeeper: claims.shopkeeper === true };
+  return { uid: claims.sub, email: typeof claims.email === "string" ? claims.email.toLowerCase() : "", emailVerified: claims.email_verified === true, shopkeeper: claims.shopkeeper === true };
 }
 
 async function verifyActiveShopkeeper(token) {
@@ -193,7 +193,7 @@ async function firebaseAdminAccessToken(env) {
   const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
   const now = Math.floor(Date.now()/1000);
   const header = utf8Base64Url(JSON.stringify({alg:"RS256",typ:"JWT"}));
-  const claims = utf8Base64Url(JSON.stringify({iss:account.client_email,scope:"https://www.googleapis.com/auth/datastore",aud:"https://oauth2.googleapis.com/token",iat:now,exp:now+3600}));
+  const claims = utf8Base64Url(JSON.stringify({iss:account.client_email,scope:"https://www.googleapis.com/auth/cloud-platform",aud:"https://oauth2.googleapis.com/token",iat:now,exp:now+3600}));
   const unsigned = header+"."+claims;
   const pem = account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");
   const der = Uint8Array.from(atob(pem),c=>c.charCodeAt(0));
@@ -335,6 +335,115 @@ async function verifyRazorpayTestPayment(env, uid, payload) {
   return {verified:true,subscriptionActive:true};
 }
 
+
+const FIREBASE_WEB_API_KEY = "AIzaSyABTFCgCKnmDYvahMqyoMS9xHA6K_yAfUk";
+const DEMO_PRODUCTS = [
+  ["demo_milk","दूध","dairy",60,"1 लीटर",20,"https://images.unsplash.com/photo-1563636619-e9143da7973b?w=320"],
+  ["demo_curd","दही","dairy",45,"500 ग्राम",15,"https://images.unsplash.com/photo-1488477181946-6428a0291777?w=320"],
+  ["demo_bread","ब्रेड","bakery",35,"1 पैकेट",18,"https://images.unsplash.com/photo-1509440159596-0249088772ff?w=320"],
+  ["demo_flour","आटा","grocery",180,"5 किलो",12,"https://images.unsplash.com/photo-1627485937980-221c88ac04f9?w=320"],
+  ["demo_rice","चावल","grocery",70,"1 किलो",20,"https://images.unsplash.com/photo-1586201375761-83865001e31c?w=320"],
+  ["demo_lentils","अरहर दाल","grocery",140,"1 किलो",15,"https://images.unsplash.com/photo-1515543904379-3d757ammer?w=320"],
+  ["demo_oil","सरसों तेल","oil",160,"1 लीटर",12,"https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=320"],
+  ["demo_sugar","चीनी","grocery",48,"1 किलो",25,"https://images.unsplash.com/photo-1581441363689-1f3c3c414635?w=320"],
+  ["demo_salt","नमक","grocery",22,"1 किलो",30,"https://images.unsplash.com/photo-1518110925495-5fe2fda0442b?w=320"],
+  ["demo_biscuits","बिस्कुट","snack",20,"1 पैकेट",40,"https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=320"],
+  ["demo_soap","साबुन","care",35,"1 पीस",25,"https://images.unsplash.com/photo-1600857544200-b2f666a9a2ec?w=320"],
+  ["demo_tomato","टमाटर","veg",30,"1 किलो",20,"https://images.unsplash.com/photo-1546094096-0df4bcaaa337?w=320"]
+];
+function randomDemoPassword() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#";
+  const bytes = crypto.getRandomValues(new Uint8Array(20));
+  return Array.from(bytes, value => alphabet[value % alphabet.length]).join("");
+}
+async function createOrFindDemoAuthUser(email, password, displayName, accessToken) {
+  const endpoint = "https://identitytoolkit.googleapis.com/v1/projects/" + PROJECT_ID + "/accounts?key=" + FIREBASE_WEB_API_KEY;
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
+    body: JSON.stringify({ email, password, emailVerified: true, displayName, returnSecureToken: false })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.ok && data.localId) return data.localId;
+  if (data.error?.message === "EMAIL_EXISTS") {
+    const lookup = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + FIREBASE_WEB_API_KEY, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: [email] })
+    });
+    const found = await lookup.json().catch(() => ({}));
+    const user = found.users?.find(item => item.email?.toLowerCase() === email.toLowerCase());
+    if (user?.localId) return user.localId;
+  }
+  throw new Error("Demo login create failed for " + email + ": " + (data.error?.message || response.status));
+}
+async function putDemoFirestoreDocument(env, path, fields) {
+  const encoded = Object.fromEntries(Object.entries(fields).map(([key,value]) => {
+    if (value && typeof value === "object" && value.__timestamp) return [key,{timestampValue:value.__timestamp}];
+    return [key,toFirestoreValue(value)];
+  }));
+  return firestoreAdminRequest(env, "/" + path, { method:"PATCH", body:JSON.stringify({fields:encoded}) });
+}
+async function seedGharTakDemo(env, identity) {
+  if (identity.email !== "binagurjar58055@gmail.com" || identity.emailVerified !== true) {
+    throw new Error("केवल सत्यापित GharTak Admin यह सेटअप चला सकता है।");
+  }
+  const accessToken = await firebaseAdminAccessToken(env);
+  const state = await getFirestoreDocument(env,"systemConfig","demoSetup");
+  const prior = state ? firestoreFields(state.fields) : {};
+  if (prior.completed === true) return { alreadyCreated:true, message:"Demo accounts पहले से बने हुए हैं।", accounts:[] };
+
+  const definitions = [
+    {key:"shop1",email:"demo1.shop@ghartak.test",name:"Demo 1",role:"shopkeeper"},
+    {key:"shop2",email:"demo2.shop@ghartak.test",name:"Demo 2",role:"shopkeeper"},
+    {key:"delivery1",email:"demo1.delivery@ghartak.test",name:"Demo 1 Delivery",role:"delivery"},
+    {key:"delivery2",email:"demo2.delivery@ghartak.test",name:"Demo 2 Delivery",role:"delivery"},
+    {key:"customer1",email:"demo1.customer@ghartak.test",name:"Demo 1 Customer",role:"customer"},
+    {key:"customer2",email:"demo2.customer@ghartak.test",name:"Demo 2 Customer",role:"customer"}
+  ];
+  const now = new Date().toISOString();
+  const credentials = [];
+  const ids = {};
+  for (const item of definitions) {
+    const password = randomDemoPassword();
+    ids[item.key] = await createOrFindDemoAuthUser(item.email,password,item.name,accessToken);
+    credentials.push({role:item.role,name:item.name,email:item.email,password});
+  }
+  const shopPoints = [{latitude:26.9127,longitude:75.7873},{latitude:26.9182,longitude:75.7931}];
+  for (let i=0;i<2;i++) {
+    const uid=ids["shop"+(i+1)], point=shopPoints[i];
+    await putDemoFirestoreDocument(env,"users/"+uid,{uid,role:"shopkeeper",displayName:"Demo "+(i+1),email:definitions[i].email,createdAt:{__timestamp:now}});
+    await putDemoFirestoreDocument(env,"shops/"+uid,{
+      ownerUid:uid,status:"active",shopName:"Demo "+(i+1),address:"GharTak Demo Test Shop "+(i+1)+", Jaipur, Rajasthan",
+      latitude:point.latitude,longitude:point.longitude,shopOpen:true,subscriptionActive:true,
+      subscriptionStartedAt:{__timestamp:now},subscriptionUpdatedAt:{__timestamp:now},subscriptionPaymentMode:"demo"
+    });
+    for (const product of DEMO_PRODUCTS) {
+      await putDemoFirestoreDocument(env,"shops/"+uid+"/products/"+product[0],{
+        name:product[1],category:product[2],price:product[3],unit:product[4],stock:product[5],image:product[6],
+        active:true,createdAt:{__timestamp:now},updatedAt:{__timestamp:now}
+      });
+    }
+  }
+  for (let i=0;i<2;i++) {
+    const uid=ids["delivery"+(i+1)];
+    await putDemoFirestoreDocument(env,"users/"+uid,{
+      uid,role:"delivery",deliveryActive:true,displayName:"Demo "+(i+1)+" Delivery",
+      email:definitions[i+2].email,phoneNumber:"999000000"+(i+1),
+      address:"GharTak Demo Delivery Hub, Jaipur, Rajasthan",vehicleDetails:"Demo Bike",
+      createdAt:{__timestamp:now}
+    });
+  }
+  for (let i=0;i<2;i++) {
+    const uid=ids["customer"+(i+1)];
+    await putDemoFirestoreDocument(env,"users/"+uid,{
+      uid,role:"customer",displayName:"Demo "+(i+1)+" Customer",email:definitions[i+4].email,
+      phoneNumber:"999000001"+(i+1),address:"GharTak Demo Customer Address "+(i+1)+", Jaipur, Rajasthan",
+      deliveryLatitude:26.9124+(i*0.002),deliveryLongitude:75.7870+(i*0.002),createdAt:{__timestamp:now}
+    });
+  }
+  await putDemoFirestoreDocument(env,"systemConfig/demoSetup",{completed:true,createdAt:{__timestamp:now},shopCount:2,deliveryCount:2,customerCount:2,productsPerShop:DEMO_PRODUCTS.length});
+  return {created:true,counts:{shops:2,delivery:2,customers:2,productsPerShop:DEMO_PRODUCTS.length},accounts:credentials};
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -342,7 +451,7 @@ export default {
     const cors = corsHeaders(origin);
 
     if (request.method === "OPTIONS" &&
-        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper", "/v1/membership/create-order", "/v1/membership/verify-payment", "/v1/orders/dispatch", "/v1/orders/accept"].includes(url.pathname)) {
+        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper", "/v1/membership/create-order", "/v1/membership/verify-payment", "/v1/orders/dispatch", "/v1/orders/accept", "/v1/admin/demo-setup"].includes(url.pathname)) {
       if (!ALLOWED_ORIGINS.has(origin)) return json({ ok: false }, 403);
       return new Response(null, { status: 204, headers: cors });
     }
@@ -423,6 +532,21 @@ export default {
         return json({ok:true,...result},200,cors);
       } catch(error) {
         return json({ok:false,error:error.message||"Order operation failed"},400,cors);
+      }
+    }
+
+
+    if (request.method === "POST" && url.pathname === "/v1/admin/demo-setup") {
+      if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ok:false,error:"Origin not allowed"},403);
+      const authorization=request.headers.get("authorization")||"";
+      const match=authorization.match(/^Bearer\\s+(.+)$/i);
+      if(!match) return json({ok:false,error:"Authentication required"},401,cors);
+      try {
+        const identity=await verifyFirebaseIdToken(match[1]);
+        const result=await seedGharTakDemo(env,identity);
+        return json({ok:true,...result},200,cors);
+      } catch(error) {
+        return json({ok:false,error:error.message||"Demo setup failed"},403,cors);
       }
     }
 
