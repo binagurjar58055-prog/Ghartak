@@ -114,6 +114,28 @@ async function verifyFirebaseIdToken(token) {
   return { uid: claims.sub };
 }
 
+async function verifyActiveShopkeeper(token) {
+  const identity = await verifyFirebaseIdToken(token);
+  const endpoint =
+    "https://firestore.googleapis.com/v1/projects/" + PROJECT_ID +
+    "/databases/(default)/documents/shops/" + encodeURIComponent(identity.uid);
+
+  const response = await fetch(endpoint, {
+    headers: { "authorization": "Bearer " + token }
+  });
+  if (!response.ok) throw new Error("Shop record unavailable");
+
+  const document = await response.json();
+  const fields = document.fields || {};
+  const ownerUid = fields.ownerUid && fields.ownerUid.stringValue;
+  const status = fields.status && fields.status.stringValue;
+
+  if (ownerUid !== identity.uid || status !== "active") {
+    throw new Error("Not an active shopkeeper");
+  }
+  return true;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -142,6 +164,24 @@ export default {
       }
     }
 
+
+    if (request.method === "POST" && url.pathname === "/v1/auth/verify-shopkeeper") {
+      if (origin && !ALLOWED_ORIGINS.has(origin)) {
+        return json({ ok: false, error: "Origin not allowed" }, 403);
+      }
+
+      const authorization = request.headers.get("authorization") || "";
+      const match = authorization.match(/^Bearer\\s+(.+)$/i);
+      if (!match) return json({ ok: false, error: "Authentication required" }, 401, cors);
+
+      try {
+        await verifyActiveShopkeeper(match[1]);
+        return json({ ok: true, authenticated: true, activeShopkeeper: true }, 200, cors);
+      } catch {
+        return json({ ok: false, error: "Active shopkeeper verification failed" }, 403, cors);
+      }
+    }
+
     if (request.method === "GET" && url.pathname === "/health") {
       try {
         const id = env.ORDER_COORDINATOR.idFromName("ghartak-health-check");
@@ -152,7 +192,7 @@ export default {
         return json({
           ok: response.ok && result.ok === true,
           service: "GharTak backend",
-          stage: "firebase-token-verification-foundation",
+          stage: "firebase-auth-and-shopkeeper-verification-foundation",
           orderCoordinatorConfigured: true,
           coordinator: result,
           firebaseTokenVerification: "configured",
