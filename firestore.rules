@@ -137,7 +137,7 @@ service cloud.firestore {
         || (signedIn()
           && resource.data.shopkeeperUid == request.auth.uid
           && resource.data.status == 'placed'
-          && (!('dispatchStatus' in resource.data) || resource.data.dispatchStatus != 'waiting')
+          && !('dispatchStatus' in resource.data)
           && !('acceptedAt' in resource.data)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','acceptedBy','acceptedAt','updatedAt'])
           && request.resource.data.status == 'accepted'
