@@ -25,6 +25,13 @@ jobs:
       - name: Check Cloudflare Worker JavaScript syntax
         run: node --check cloudflare/worker.js
 
+      - name: Check service worker, Firebase config, and legacy function scripts
+        run: |
+          node --check service-worker.js
+          node --input-type=module --check < firebase-config.js
+          node --check functions/index.js
+          node --check functions/set-admin.js
+
       - name: Check app HTML, inline JavaScript, IDs, and local links
         run: node scripts/check-html.mjs
 
