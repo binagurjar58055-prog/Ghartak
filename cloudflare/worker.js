@@ -255,7 +255,7 @@ async function getFirestoreDocument(env, collection, id) {
 }
 async function patchFirestoreDocument(env, collection, id, fields) {
   const mask = Object.keys(fields).map(k=>"updateMask.fieldPaths="+encodeURIComponent(k)).join("&");
-  const body = {fields:Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,toFirestoreValue(v)]))};
+  const body = {fields:Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,/(At|UpdatedAt)$/.test(k) && typeof v==="string" ? {timestampValue:v} : toFirestoreValue(v)]))};
   return firestoreAdminRequest(env, "/" + collection + "/" + encodeURIComponent(id) + "?" + mask, {method:"PATCH",body:JSON.stringify(body)});
 }
 async function loadDispatchCandidates(env, order, privateOrder) {
