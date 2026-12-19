@@ -269,10 +269,6 @@ async function loadDispatchCandidates(env, order, privateOrder) {
   }
   const query = {structuredQuery:{
     from:[{collectionId:"shops"}],
-    where:{compositeFilter:{op:"AND",filters:[
-      {fieldFilter:{field:{fieldPath:"subscriptionActive"},op:"EQUAL",value:{booleanValue:true}}},
-      {fieldFilter:{field:{fieldPath:"status"},op:"EQUAL",value:{stringValue:"active"}}}
-    ]}},
     limit:100
   }};
   const results = await firestoreAdminRequest(env,":runQuery",{method:"POST",body:JSON.stringify(query)});
