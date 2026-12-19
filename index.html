@@ -543,7 +543,7 @@ window.showMyOrders=async()=>{
   customerOrdersUnsubscribe=onSnapshot(query(collection(profileDb,'orders'),where('customerUid','==',user.uid)),snap=>{
    if(snap.empty){status.textContent='अभी आपका कोई ऑर्डर नहीं है।';list.innerHTML='';return;}
    const orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
-   const statusText={placed:'ऑर्डर मिल गया',confirmed:'ऑर्डर स्वीकार हुआ',preparing:'तैयार हो रहा है',out_for_delivery:'डिलीवरी के लिए निकल गया',delivered:'डिलीवर हो गया',cancelled:'रद्द हो गया'};
+   const statusText={placed:'ऑर्डर मिल गया',accepted:'दुकान ने ऑर्डर स्वीकार कर लिया',confirmed:'ऑर्डर स्वीकार हुआ',preparing:'तैयार हो रहा है',out_for_delivery:'डिलीवरी के लिए निकल गया',delivered:'डिलीवर हो गया',cancelled:'रद्द हो गया'};
    list.innerHTML=orders.map(order=>{
     const date=order.createdAt?.toDate?order.createdAt.toDate().toLocaleString('hi-IN'):'तारीख उपलब्ध नहीं';
     const unavailable=Array.isArray(order.unavailableItemIndexes)?order.unavailableItemIndexes:[];
