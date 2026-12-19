@@ -46,6 +46,18 @@ jobs:
       - name: Deploy Firestore Rules and Hosting only
         run: firebase deploy --project ghartak-4ddd5 --only firestore:rules,hosting --non-interactive
 
+      - name: Deploy GharTak Cloudflare Worker
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config wrangler.jsonc
+
+      - name: Report Cloudflare deployment configuration
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN == '' || secrets.CLOUDFLARE_ACCOUNT_ID == '' }}
+        run: echo "::warning::Cloudflare Worker deployment skipped because CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID GitHub Actions secret is not configured."
+
       - name: Smoke test live app pages and order backend
         run: |
           set -e
