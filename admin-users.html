@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#087a35">
+<title>GharTak | ग्राहक प्रबंधन</title>
+<style>
+:root{--green:#087a35;--deep:#075b2a;--lime:#e9f8df;--yellow:#ffd83d;--ink:#183323;--muted:#718078;--line:#e7eee8;--bg:#f4f8f3;--red:#d93434}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}.app{max-width:520px;margin:auto;min-height:100vh;background:#fff;box-shadow:0 0 28px #14351a12;padding-bottom:82px}.top{background:linear-gradient(120deg,var(--deep),#0b963e);color:white;padding:18px 18px 22px;border-radius:0 0 24px 24px}.topline{display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:10px;font-weight:850;font-size:22px}.brandmark{width:42px;height:42px;border-radius:14px;background:var(--yellow);color:var(--green);display:grid;place-items:center;font-size:24px}.adminlabel{font-size:12px;opacity:.85;font-weight:600}.avatar{border:1px solid #ffffff66;border-radius:50%;width:38px;height:38px;display:grid;place-items:center;background:#ffffff20}.welcome{margin-top:20px;font-size:14px;opacity:.9}.welcome strong{display:block;font-size:21px;margin-top:3px}.date{font-size:12px;opacity:.75;margin-top:5px}.content{padding:17px}.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:5px 0 12px}.sectionhead h2{font-size:16px;margin:0}.muted{font-size:12px;color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{border:1px solid var(--line);border-radius:17px;padding:13px;background:linear-gradient(145deg,#fff,#fffdf0);min-height:105px}.stat .ico{font-size:20px}.stat strong{display:block;font-size:22px;color:var(--green);margin-top:5px}.stat span{font-size:12px;color:var(--muted)}.stat small{float:right;color:var(--green);font-size:10px}.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.tile{border:1px solid #e9eee7;border-radius:15px;background:linear-gradient(145deg,#fff,#fffef5);padding:13px 5px;text-align:center;cursor:pointer;color:var(--ink);font:inherit}.tile b{display:block;font-size:22px;margin-bottom:5px}.tile span{font-size:11px;font-weight:700}.tile:active,.nav button:active{transform:scale(.97)}.panel{border:1px solid var(--line);border-radius:17px;padding:14px;margin-top:17px}.panel h3{font-size:15px;margin:0}.activity{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.activity:last-child{border:0;padding-bottom:0}.dot{width:36px;height:36px;border-radius:12px;background:var(--lime);display:grid;place-items:center}.activity div:nth-child(2){flex:1}.activity strong{font-size:13px;display:block}.activity small{font-size:11px;color:var(--muted)}.pill{border-radius:20px;padding:5px 9px;font-size:10px;font-weight:800;background:#e7f7e9;color:var(--green)}.pill.pending{background:#fff4cf;color:#926600}.pill.blocked{background:#ffe7e7;color:#b62222}.screen{display:none}.screen.active{display:block}.toolbar{display:flex;gap:8px;margin:12px 0}.search{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:13px;outline-color:var(--green)}.tabs{display:flex;gap:7px;overflow:auto;margin:12px 0}.tab{border:1px solid var(--line);background:#fff;padding:8px 12px;border-radius:20px;white-space:nowrap;font-size:12px;font-weight:700}.tab.active{background:var(--green);color:white;border-color:var(--green);box-shadow:0 3px 8px #087a3522}.record{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}.record:last-child{border:0}.person{width:39px;height:39px;border-radius:50%;background:#eaf6e8;display:grid;place-items:center;font-weight:800;color:var(--green)}.recordmain{flex:1;min-width:0}.recordmain strong{display:block;font-size:13px}.recordmain small{display:block;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis}.actions{display:flex;gap:6px;margin-top:8px}.btn{border:0;border-radius:9px;padding:7px 10px;font:inherit;font-size:11px;font-weight:800;cursor:pointer}.approve{background:var(--green);color:#fff}.reject{background:#fff0f0;color:var(--red)}.neutral{background:#edf4ed;color:var(--green)}.wide{width:100%;padding:12px}.notice{background:#fff8dc;border:1px solid #f4e7a8;border-radius:13px;padding:11px;font-size:11px;color:#725b13;line-height:1.5;margin-top:14px}.empty{padding:28px 10px;text-align:center;color:var(--muted);font-size:13px}.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,100%);background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 4px max(8px,env(safe-area-inset-bottom));z-index:4}.nav button{border:0;background:transparent;color:#7c8980;font:inherit;font-size:10px;font-weight:700;padding:5px 0;cursor:pointer}.nav b{display:block;font-size:19px;margin-bottom:2px}.nav button.active{color:var(--green)}.nav button.active b{transform:translateY(-1px)}.toast{position:fixed;bottom:82px;left:50%;transform:translateX(-50%);background:#173b25;color:white;padding:10px 15px;border-radius:22px;font-size:12px;display:none;z-index:8;box-shadow:0 5px 20px #0002}.bar{height:8px;background:#edf3ed;border-radius:8px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--green);border-radius:8px}.moneyrow{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}.moneyrow:last-child{border:0}.moneyrow strong{color:var(--green)}@media(min-width:600px){body{padding:18px 0}.app{border-radius:24px;overflow:hidden}.bottom{bottom:18px;border-radius:0 0 24px 24px}}
+
+/* GharTak shared storefront header - consistent across all three roles */
+.storefront{margin:0 0 16px;font-family:Arial,sans-serif}
+.sf-head{background:#fff;border-radius:18px;padding:10px 12px;box-shadow:0 2px 12px #12351b12}
+.sf-top{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}
+.sf-brand{display:flex;align-items:center;gap:7px;color:#087f3d;font-weight:900;font-size:25px;line-height:1}
+.sf-brand small{display:block;color:#263b2c;font-size:10px;margin-top:5px}
+.sf-loc{font-size:10px;font-weight:700;color:#183323;text-align:right}
+.sf-loc b{display:block;font-size:14px}
+.sf-delivery{margin-top:9px;background:#ffdf00;border-radius:13px;padding:9px;text-align:center;font-size:12px;font-weight:900;color:#171717}
+.sf-search{width:100%;margin-top:9px;border:1px solid #dedede;background:#f4f4f4;border-radius:24px;padding:12px 14px;font:inherit;font-size:14px}
+.sf-banner{margin-top:11px;border-radius:17px;overflow:hidden;min-height:145px;display:grid;grid-template-columns:1fr 42%;background:linear-gradient(105deg,#07833c 0 49%,#ffdf00 49%);color:white}
+.sf-banner-copy{padding:15px 11px}
+.sf-banner h2{font-size:21px;line-height:1.08;margin:0 0 9px;color:white}
+.sf-banner p{display:inline-block;background:#ffdf00;color:#111;padding:6px 8px;border-radius:7px;font-weight:900;font-size:11px;margin:0}
+.sf-banner img{width:100%;height:100%;min-height:145px;object-fit:cover}
+.sf-cats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px 4px;margin:14px 0 18px}
+.sf-cat{text-align:center;min-width:0;font-size:9px;font-weight:800;color:#17251d}
+.sf-cat img{width:100%;max-width:58px;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#eef5ec;border:2px solid white;box-shadow:0 2px 8px #0002}
+.sf-cat span{display:block;margin-top:4px;line-height:1.15}
+.sf-rolebar{background:#eaf5e9;border-left:4px solid #087f3d;border-radius:10px;padding:10px 12px;margin:12px 0 16px;color:#075f30;font-size:13px;font-weight:800}
+@media(min-width:560px){.sf-banner{min-height:180px}.sf-banner img{min-height:180px}.sf-banner h2{font-size:28px}.sf-cat{font-size:11px}.sf-cat img{max-width:76px}}
+
+
+/* Shared compact GharTak mobile home styling */
+.storefront{margin:0 0 12px;font-family:Arial,sans-serif}
+.sf-head{padding:9px 10px;border-radius:16px}
+.sf-top{grid-template-columns:minmax(0,1.1fr) minmax(92px,.9fr) minmax(82px,.72fr);gap:6px}
+.sf-brand{gap:5px;font-size:22px}
+.sf-brand>span:first-child{font-size:25px!important}
+.sf-brand small{font-size:9px;margin-top:4px}
+.sf-loc{font-size:9px;line-height:1.2}
+.sf-loc b{font-size:12px}
+.sf-delivery{margin-top:8px;padding:8px 5px;font-size:10px;border-radius:12px}
+.sf-search{margin-top:8px;padding:11px 13px;font-size:14px}
+.sf-banner{margin-top:10px;min-height:145px;border-radius:16px}
+.sf-banner-copy{padding:13px 10px}
+.sf-banner h2{font-size:21px;margin:0 0 8px}
+.sf-banner p{font-size:11px;padding:6px}
+.sf-banner img{min-height:145px}
+.sf-cats{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px 3px;margin:12px 0}
+.sf-cat{font-size:9px}
+.sf-cat img{max-width:54px}
+.sf-rolebar{margin:10px 0 12px;padding:9px 10px;font-size:12px}
+@media(min-width:560px){.sf-top{grid-template-columns:1.2fr 1fr auto}.sf-brand{font-size:25px}.sf-brand small{font-size:10px}.sf-loc{font-size:10px}.sf-delivery{font-size:12px}.sf-cat{font-size:11px}.sf-cat img{max-width:76px}}
+
+
+/* Keep the whole panel covered until its first Firebase state/data load is complete. */
+body.app-loading>*:not(#appLoadingScreen){visibility:hidden!important}
+#appLoadingScreen{display:none}
+body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:99999;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#f3f7f0;color:#075f30;font:700 15px Arial,sans-serif}
+#appLoadingScreen .spinner{width:34px;height:34px;border:4px solid #d7e8d7;border-top-color:#087f3d;border-radius:50%;animation:ghartakSpin .8s linear infinite}
+@keyframes ghartakSpin{to{transform:rotate(360deg)}}
+</style>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#16803d">
+</head>
+<body class="app-loading"><script>/* Safety release runs even if Firebase module imports or authentication stall. */setTimeout(()=>document.body.classList.remove("app-loading"),2000);</script><div id="appLoadingScreen" role="status" aria-live="polite"><span class="spinner"></span><span>GharTak खुल रहा है…</span></div>
+<div class="app">
+<header class="top">
+ <div class="topline"><div class="brand"><div class="brandmark">⌂🛒</div><div>GharTak<div class="adminlabel">ADMIN CONTROL PANEL</div></div></div><button class="avatar" id="adminProfileButton" onclick="window.ghartakAdminToggleProfile()" type="button" title="Admin profile" aria-expanded="false">👤</button><div id="adminProfileMenu" hidden style="position:absolute;right:17px;top:66px;z-index:20;background:#fff;color:#183323;border:1px solid #e7eee8;border-radius:14px;padding:13px;min-width:220px;box-shadow:0 8px 28px #0002"><strong id="adminProfileName">एडमिन</strong><small id="adminProfileEmail" style="display:block;margin:5px 0 10px;color:#718078;overflow-wrap:anywhere"></small><button id="adminSignOut" type="button" onclick="window.ghartakAdminLogout()" class="btn reject" style="width:100%;padding:10px">लॉगआउट</button></div></div>
+ <div class="welcome">नमस्ते, एडमिन 👋<strong>ऐप का पूरा कंट्रोल यहाँ से करें</strong><div class="date">आपके GharTak का आज का ओवरव्यू</div></div>
+</header>
+<main class="content">
+
+<section class="storefront" aria-label="GharTak shared home design">
+ <div class="sf-head">
+  <div class="sf-top">
+   <div class="sf-brand"><span style="font-size:29px">⌂</span><span>GharTak<small>हर जरूरत, घर तक!</small></span></div>
+   <div class="sf-loc">📍 आपका लोकेशन<b>लोकेशन चुनें ⌄</b></div>
+  </div>
+  <div class="sf-delivery">🛵 10–30 मिनट में डिलीवरी</div>
+  <input class="sf-search" type="search" placeholder="🔍 सामान खोजें..." aria-label="सामान खोजें">
+ </div>
+ <div class="sf-banner">
+  <div class="sf-banner-copy"><h2>सुपर सेविंग्स<br>का मौका!</h2><p>₹100 तक की छूट पाएँ</p></div>
+  <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=500" alt="ताज़ी सब्ज़ियाँ">
+ </div>
+ <div class="sf-cats">
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=120" alt="फल"><span>फल</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1597362925123-77861d3fbac7?w=120" alt="सब्जियाँ"><span>सब्जियाँ</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1550583724-b2692b85b150?w=120" alt="डेयरी"><span>दूध और डेयरी</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=120" alt="किराना"><span>किराना</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=120" alt="तेल"><span>तेल और घी</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=120" alt="मसाले"><span>मसाले</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=120" alt="स्नैक्स"><span>बिस्कुट और स्नैक्स</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?w=120" alt="ब्रेड"><span>ब्रेड और बेकरी</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1532634896-26909d0d4b6b?w=120" alt="ड्रिंक्स"><span>कोल्ड ड्रिंक्स</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1608797178974-15b35a64ede9?w=120" alt="ड्राई फ्रूट्स"><span>ड्राई फ्रूट्स</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=120" alt="पर्सनल केयर"><span>पर्सनल केयर</span></div>
+  <div class="sf-cat"><img src="https://images.unsplash.com/photo-1585421514738-01798e348b17?w=120" alt="सफाई"><span>घर की सफाई</span></div>
+ </div>
+ <div class="sf-rolebar">एडमिन पैनल · पूरे ऐप का प्रबंधन</div>
+</section>
+
+<section class="screen" id="dashboard">
+ <div class="sectionhead"><h2>📊 मुख्य डैशबोर्ड</h2><span class="muted">डेमो डेटा</span></div>
+ <div class="stats">
+  <div class="stat"><div class="ico">👥</div><strong>12,580</strong><span>कुल ग्राहक</span><small>+8.2%</small></div>
+  <div class="stat"><div class="ico">🏪</div><strong>1,240</strong><span>कुल दुकानदार</span><small>+5.4%</small></div>
+  <div class="stat"><div class="ico">🛒</div><strong>8,450</strong><span>कुल ऑर्डर</span><small>+12%</small></div>
+  <div class="stat"><div class="ico">₹</div><strong>₹12.50L</strong><span>कुल बिक्री</span><small>+9.1%</small></div>
+  <div class="stat"><div class="ico">💰</div><strong>₹1.25L</strong><span>अनुमानित कमीशन</span><small>+6%</small></div>
+  <div class="stat"><div class="ico">⏳</div><strong>120</strong><span>लंबित अप्रूवल</span><small>देखें</small></div>
+ </div>
+ <div class="sectionhead" style="margin-top:20px"><h2>⚡ जल्दी काम करें</h2></div>
+ <button class="wide approve" data-go="delivery" style="margin:0 0 12px;border-radius:14px;font-size:15px;padding:16px">🛵 डिलीवरी कंट्रोल खोलें</button>
+ <div class="tiles">
+  <button class="tile" data-go="users" onclick="window.ghartakAdminShow('users')"><b>👥</b><span>ग्राहक</span></button><button class="tile" data-go="shops" onclick="window.ghartakAdminShow('shops')"><b>🏪</b><span>दुकानदार अप्रूवल</span></button><button class="tile" data-go="orders"><b>🛍️</b><span>ऑर्डर</span></button>
+  <button class="tile" data-go="delivery"><b>🛵</b><span>डिलीवरी कंट्रोल</span></button><button class="tile" data-go="products"><b>📦</b><span>सामान प्रबंधन</span></button><button class="tile" data-go="finance"><b>💳</b><span>पेमेंट / कमीशन</span></button><button class="tile" data-go="support"><b>🎧</b><span>शिकायतें</span></button><button class="tile" data-go="settings" onclick="window.ghartakAdminShow('settings')"><b>⚙️</b><span>ऐप कंट्रोल</span></button>
+ </div>
+ <div class="panel"><div class="sectionhead"><h3>🔔 गतिविधियाँ</h3><span class="muted">लाइव डेटा कनेक्शन बाकी</span></div><p class="muted">इस समय Admin dashboard की गतिविधि सूची Firebase से कनेक्ट नहीं है। वास्तविक घटनाएँ जुड़ने तक यहाँ कोई काल्पनिक गतिविधि नहीं दिखाई जाएगी।</p></div>
+</section>
+<section class="screen active" id="users"><div class="sectionhead"><h2>👥 ग्राहक प्रबंधन</h2><span class="muted">Firebase के असली ग्राहक</span></div><input class="search" placeholder="नाम या मोबाइल नंबर खोजें..." data-search="userList"><div class="panel" id="userList"><div class="empty">Firebase से ग्राहक लोड हो रहे हैं…</div></div></section>
+<section class="screen" id="shops"><div class="sectionhead"><h2>🏪 दुकानदार अप्रूवल</h2><span class="pill pending" id="pendingShopCount">लोड हो रहा है…</span></div><input class="search" placeholder="दुकान या मालिक का नाम खोजें..." data-search="shopList"><div class="panel"><h3>रजिस्टर्ड दुकानों की स्थिति</h3><div id="approvedShopStatusList"><div class="empty">दुकानें लोड हो रही हैं…</div></div></div><div class="panel" id="shopList"><div class="empty">दुकानदार आवेदन लोड हो रहे हैं…</div></div><div class="notice">यहाँ Firebase में आए असली आवेदन दिखेंगे। अप्रूवल के बाद दुकानदार का पैनल सक्रिय होगा।</div></section>
+<section class="screen" id="products"><div class="sectionhead"><h2>📦 सामान प्रबंधन</h2><span class="muted">केवल एडमिन</span></div><div class="panel"><label for="adminProductShop" class="muted">दुकान चुनें</label><select id="adminProductShop" class="search"><option value="">दुकान चुनें</option></select><div id="adminProductList" style="margin-top:12px"><div class="empty">पहले दुकान चुनें।</div></div></div></section>
+<section class="screen" id="delivery"><div class="sectionhead"><h2>🛵 डिलीवरी मैनेजमेंट</h2><span class="muted">पार्टनर कंट्रोल</span></div><div class="panel"><h3>लंबित आवेदन</h3><div id="deliveryApplications"><div class="empty">आवेदन लोड हो रहे हैं…</div></div></div><div class="panel"><h3>रजिस्टर्ड डिलीवरी पार्टनर</h3><div id="deliveryPeople"><div class="empty">पार्टनर लोड हो रहे हैं…</div></div></div></section>
+<section class="screen" id="orders"><div class="sectionhead"><h2>🛒 ऑर्डर मैनेजमेंट</h2><span class="muted">Firebase के असली ऑर्डर</span></div><input class="search" placeholder="ऑर्डर ID खोजें..." data-search="orderList"><div class="panel" id="orderList"><div class="empty">Firebase से असली ऑर्डर लोड हो रहे हैं…</div></div></section>
+<section class="screen" id="finance"><div class="sectionhead"><h2>💳 पेमेंट और कमीशन</h2><span class="pill pending">सेटअप बाकी</span></div><div class="panel"><h3>वास्तविक पेमेंट कनेक्शन अभी नहीं जुड़ा है</h3><p class="muted">अभी ऐप में कोई सत्यापित पेमेंट गेटवे, कमीशन हिसाब या रिफंड रिकॉर्ड कनेक्ट नहीं है। इसलिए यहाँ बिक्री या कमाई के नकली आँकड़े नहीं दिखाए जाएँगे।</p></div><div class="notice">पेमेंट शुरू करने से पहले पेमेंट गेटवे अकाउंट, सर्वर-साइड भुगतान सत्यापन और रिफंड प्रक्रिया जोड़नी होगी।</div></section>
+<section class="screen" id="support"><div class="sectionhead"><h2>🎧 शिकायत और सहायता</h2><span class="pill pending">कनेक्शन बाकी</span></div><div class="panel"><div class="empty">अभी शिकायतों का Firebase संग्रह और सहायता वर्कफ़्लो ऐप में नहीं जुड़ा है। इसलिए यहाँ कोई नकली शिकायत नहीं दिखाई जा रही है।</div></div></section>
+<section class="screen" id="settings"><div class="sectionhead"><h2>⚙️ ऐप कंट्रोल</h2></div><div class="panel"><div class="activity"><div class="dot">🗂️</div><div><strong>कैटेगरी मैनेजमेंट</strong><small>फल-सब्ज़ी, किराना, डेयरी आदि</small></div><span>›</span></div><div class="activity"><div class="dot">🏷️</div><div><strong>ऑफर और कूपन</strong><small>डिस्काउंट और प्रमोशन</small></div><span>›</span></div><div class="activity"><div class="dot">🔔</div><div><strong>नोटिफिकेशन</strong><small>ग्राहक और दुकानदार संदेश</small></div><span>›</span></div><div class="activity"><div class="dot">🛡️</div><div><strong>एडमिन सुरक्षा</strong><small>रोल और अनुमति सर्वर पर लागू करें</small></div><span>›</span></div><div class="activity"><div class="dot">📈</div><div><strong>रिपोर्ट और एक्सपोर्ट</strong><small>बिक्री, ऑर्डर और यूज़र रिपोर्ट</small></div><span>›</span></div></div><div class="notice">Admin का रोल यूज़र द्वारा चुना नहीं जा सकता। सर्वर पर admin अनुमति जाँच अनिवार्य है।</div></section>
+</main>
+<nav class="bottom nav"><button type="button" onclick="location.href='admin.html'"><b>⌂</b>डैशबोर्ड</button><button class="active" type="button" onclick="location.href='admin-users.html'"><b>♙</b>यूज़र</button><button type="button" onclick="location.href='admin-shops.html'"><b>▣</b>दुकानें</button><button type="button" onclick="location.href='admin-settings.html'"><b>⚙</b>सेटिंग</button></nav>
+<div class="toast" id="toast"></div>
+</div>
+<script>window.ghartakAdminShow=function(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));document.querySelectorAll(".nav [data-go]").forEach(b=>b.classList.toggle("active",b.dataset.go===id));window.scrollTo(0,0);};window.ghartakAdminToggleProfile=function(){const menu=document.getElementById("adminProfileMenu"),button=document.getElementById("adminProfileButton");if(!menu||!button)return;const open=menu.hidden;menu.hidden=!open;button.setAttribute("aria-expanded",String(open));};document.addEventListener("click",function(e){const nav=e.target.closest("[data-go]");if(nav){e.preventDefault();window.ghartakAdminShow(nav.dataset.go);return;}});</script><script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, query, where, onSnapshot, orderBy, doc, getDoc, setDoc, updateDoc, serverTimestamp, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
+import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
+
+const screens=[...document.querySelectorAll('.screen')];
+function show(id){screens.forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('active',b.dataset.go===id));window.scrollTo({top:0,behavior:'smooth'});}
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';window.setTimeout(()=>t.style.display='none',2600);}
+const profileButton=document.getElementById('adminProfileButton'),profileMenu=document.getElementById('adminProfileMenu');document.addEventListener('click',e=>{if(profileMenu&&!profileMenu.hidden&&!profileMenu.contains(e.target)&&e.target!==profileButton){profileMenu.hidden=true;profileButton?.setAttribute('aria-expanded','false');}});
+document.querySelectorAll('[data-search]').forEach(input=>input.addEventListener('input',()=>{const target=document.getElementById(input.dataset.search);const q=input.value.toLowerCase();target.querySelectorAll('.record').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'flex':'none');}));
+let approvedDeliveryPeople=[],approvedShopkeepers=[],adminOrders=[],adminUser=null,db=null,auth=null,legacyOrderMigrationRunning=false;
+function renderDeliveryApplications(applications){
+ const list=document.getElementById('deliveryApplications');list.replaceChildren();
+ if(!applications.length){list.innerHTML='<div class="empty">अभी कोई लंबित डिलीवरी आवेदन नहीं है।</div>';return;}
+ applications.forEach(application=>{
+  const row=document.createElement('div');row.className='record';
+  const avatar=document.createElement('div');avatar.className='person';avatar.textContent='🛵';
+  const main=document.createElement('div');main.className='recordmain';
+  const name=document.createElement('strong');name.textContent=application.name||'डिलीवरी पार्टनर';
+  const detail=document.createElement('small');detail.textContent=[application.phoneNumber,application.email,application.address,application.vehicleDetails].filter(Boolean).join(' · ')||application.uid;
+  const actions=document.createElement('div');actions.className='actions';
+  const approve=document.createElement('button');approve.className='btn approve';approve.textContent='अप्रूव करें';
+  const reject=document.createElement('button');reject.className='btn reject';reject.textContent='रिजेक्ट';
+  approve.onclick=async()=>{approve.disabled=true;reject.disabled=true;try{await setDoc(doc(db,'users',application.uid),{uid:application.uid,role:'delivery',displayName:application.name||'',phoneNumber:application.phoneNumber||'',address:application.address||'',vehicleDetails:application.vehicleDetails||'',email:application.email||'',updatedAt:serverTimestamp()},{merge:true});await updateDoc(doc(db,'deliveryApplications',application.uid),{status:'approved',reviewedAt:serverTimestamp(),reviewedBy:adminUser.uid});toast('डिलीवरी पार्टनर अप्रूव हो गया।');}catch(e){toast('अप्रूवल नहीं हुआ: '+(e.code||e.message));approve.disabled=false;reject.disabled=false;}};
+  reject.onclick=async()=>{approve.disabled=true;reject.disabled=true;try{await updateDoc(doc(db,'deliveryApplications',application.uid),{status:'rejected',reviewedAt:serverTimestamp(),reviewedBy:auth.currentUser.uid});toast('आवेदन रिजेक्ट हो गया।');}catch(e){toast('कार्रवाई नहीं हुई: '+(e.code||e.message));approve.disabled=false;reject.disabled=false;}};
+  actions.append(approve,reject);main.append(name,detail,actions);row.append(avatar,main);list.append(row);
+ });
+}
+function renderDeliveryPeople(){
+ const list=document.getElementById('deliveryPeople');if(!list)return;list.replaceChildren();
+ if(!approvedDeliveryPeople.length){list.innerHTML='<div class="empty">अभी कोई अप्रूव किया हुआ डिलीवरी पार्टनर नहीं है।</div>';return;}
+ approvedDeliveryPeople.forEach(person=>{
+  const row=document.createElement('div');row.className='record';
+  const avatar=document.createElement('div');avatar.className='person';avatar.textContent='🛵';
+  const main=document.createElement('div');main.className='recordmain';
+  const name=document.createElement('strong');name.textContent=person.displayName||person.email||person.uid;
+  const detail=document.createElement('small');detail.textContent=[person.phoneNumber,person.email,person.address,person.vehicleDetails].filter(Boolean).join(' · ')||person.uid;
+  const state=document.createElement('span');state.className='pill '+(person.deliveryActive===false?'blocked':'');state.textContent=person.deliveryActive===false?'बंद':'चालू';
+  const action=document.createElement('button');action.className='btn '+(person.deliveryActive===false?'approve':'reject');action.textContent=person.deliveryActive===false?'चालू करें':'बंद करें';
+  action.onclick=async()=>{action.disabled=true;try{await updateDoc(doc(db,'users',person.uid),{deliveryActive:person.deliveryActive===false,updatedAt:serverTimestamp()});toast(person.deliveryActive===false?'डिलीवरी पार्टनर चालू कर दिया।':'डिलीवरी पार्टनर बंद कर दिया।');}catch(e){toast('बदलाव नहीं हुआ: '+(e.code||e.message));action.disabled=false;}};
+  main.append(name,detail,state,action);row.append(avatar,main);list.append(row);
+ });
+}
+function renderAdminUsers(users){
+ const list=document.getElementById('userList');list.replaceChildren();
+ if(!users.length){list.innerHTML='<div class="empty">अभी कोई ग्राहक प्रोफ़ाइल उपलब्ध नहीं है।</div>';return;}
+ users.forEach(user=>{
+  const row=document.createElement('div');row.className='record';
+  const avatar=document.createElement('div');avatar.className='person';avatar.textContent=(user.displayName||'ग्राहक').trim().slice(0,1)||'ग्र';
+  const main=document.createElement('div');main.className='recordmain';
+  const name=document.createElement('strong');name.textContent=user.displayName||'नाम उपलब्ध नहीं';
+  const detail=document.createElement('small');detail.textContent=(user.phoneNumber||'मोबाइल उपलब्ध नहीं')+' · ग्राहक';
+  main.append(name,detail);row.append(avatar,main);list.append(row);
+ });
+}
+function renderAdminProductShops(){
+ const select=document.getElementById('adminProductShop');if(!select)return;
+ const current=select.value;select.replaceChildren();
+ const first=document.createElement('option');first.value='';first.textContent='दुकान चुनें';select.append(first);
+ approvedShopkeepers.forEach(shop=>{const option=document.createElement('option');option.value=shop.uid;option.textContent=shop.shopName||shop.ownerName||shop.uid;select.append(option);});
+ if(approvedShopkeepers.some(shop=>shop.uid===current))select.value=current;
+}
+let stopAdminProducts=null;
+function watchAdminProducts(shopUid){
+ if(stopAdminProducts){stopAdminProducts();stopAdminProducts=null;}
+ const list=document.getElementById('adminProductList');list.replaceChildren();
+ if(!shopUid){list.innerHTML='<div class="empty">पहले दुकान चुनें।</div>';return;}
+ list.innerHTML='<div class="empty">सामान लोड हो रहा है…</div>';
+ stopAdminProducts=onSnapshot(collection(db,'shops',shopUid,'products'),snapshot=>{
+  list.replaceChildren();
+  if(snapshot.empty){list.innerHTML='<div class="empty">इस दुकान में सामान नहीं है।</div>';return;}
+  snapshot.docs.forEach(productDoc=>{
+   const product={id:productDoc.id,...productDoc.data()};
+   const row=document.createElement('div');row.className='record';
+   const main=document.createElement('div');main.className='recordmain';
+   const name=document.createElement('strong');name.textContent=product.name||'बिना नाम का सामान';
+   const detail=document.createElement('small');detail.textContent='₹'+Number(product.price||0)+' · '+(product.unit||'')+' · स्टॉक '+Number(product.stock||0);
+   const stockUnit=String(product.unit||'1 पीस'),stockMatch=stockUnit.match(/(\d+(?:\.\d+)?)\s*(किलो|kg|ग्राम|g|ml|लीटर|l)/i);
+   let stockPack=stockMatch?Number(stockMatch[1]):1;const stockKind=stockMatch?stockMatch[2].toLowerCase():'piece';
+   if(/किलो|kg|लीटर|l/i.test(stockKind))stockPack*=1000;
+   const stockGram=/ग्राम|g|किलो|kg/i.test(stockKind),stockMl=/ml|लीटर|l/i.test(stockKind);
+   const stockLabel=amount=>stockGram?(amount>=1000?(amount/1000)+' किलो':amount+' ग्राम'):stockMl?(amount>=1000?(amount/1000)+' L':amount+' ml'):amount+' '+stockUnit.replace(/^\d+(?:\.\d+)?\s*/,'');
+   const currentStock=Number(product.stock||0);
+   const stockControls=document.createElement('div');stockControls.style.cssText='display:flex;align-items:center;gap:7px;margin:7px 0';
+   const stockTitle=document.createElement('small');stockTitle.textContent='मौजूदा स्टॉक: '+currentStock+' पैक ('+stockLabel(currentStock*stockPack)+')';stockTitle.style.marginRight='auto';
+   const stockMinus=document.createElement('button');stockMinus.type='button';stockMinus.className='btn neutral';stockMinus.textContent='−';stockMinus.title='एक '+stockLabel(stockPack)+' स्टॉक घटाएँ';
+   const stockCount=document.createElement('b');stockCount.textContent=String(currentStock);
+   const stockPlus=document.createElement('button');stockPlus.type='button';stockPlus.className='btn neutral';stockPlus.textContent='+';stockPlus.title='एक '+stockLabel(stockPack)+' स्टॉक बढ़ाएँ';
+   const changeStock=async delta=>{const next=Math.max(0,currentStock+delta);if(next===currentStock)return;stockMinus.disabled=true;stockPlus.disabled=true;try{await updateDoc(doc(db,'shops',shopUid,'products',product.id),{stock:next,active:next>0,adminLocked:true,updatedAt:serverTimestamp()});toast((product.name||'सामान')+' का स्टॉक '+(delta>0?'बढ़ा दिया':'घटा दिया')+'।');}catch(e){toast('स्टॉक नहीं बदला: '+(e.code||e.message));}finally{stockMinus.disabled=false;stockPlus.disabled=false;}};
+   stockMinus.disabled=currentStock<=0;stockMinus.onclick=()=>changeStock(-1);stockPlus.onclick=()=>changeStock(1);
+   stockControls.append(stockTitle,stockMinus,stockCount,stockPlus);
+   const edit=document.createElement('button');edit.className='btn neutral';edit.textContent='जानकारी बदलें';
+   edit.onclick=async()=>{
+    const nextName=prompt('सामान का नाम:',product.name||'');if(nextName===null)return;
+    const price=prompt('रेट (₹):',String(product.price??''));if(price===null)return;
+    const stock=prompt('स्टॉक की मात्रा:',String(product.stock??0));if(stock===null)return;
+    const unit=prompt('मात्रा / यूनिट:',product.unit||'');if(unit===null)return;
+    const category=prompt('कैटेगरी:',product.category||'grocery');if(category===null)return;
+    const image=prompt('फोटो का पूरा https लिंक (खाली छोड़ने पर पुरानी फोटो हटेगी):',product.image||'');if(image===null)return;
+    const n=nextName.trim(),p=Number(price),q=Number(stock),u=unit.trim(),c=category.trim(),img=image.trim();
+    if(!n||!Number.isFinite(p)||p<=0||!Number.isInteger(q)||q<0||!u||!c||(img&&!/^https?:\\/\\//i.test(img))){toast('जानकारी सही भरें।');return;}
+    edit.disabled=true;
+    try{await updateDoc(doc(db,'shops',shopUid,'products',product.id),{name:n,price:p,stock:q,unit:u,category:c,image:img,active:q>0,adminLocked:true,updatedAt:serverTimestamp()});toast('सामान अपडेट हो गया। ग्राहक पैनल में अपने-आप बदल जाएगा।');}
+    catch(e){toast('अपडेट नहीं हुआ: '+(e.code||e.message));}
+    finally{edit.disabled=false;}
+   };
+   const controls=document.createElement('div');controls.style.cssText='display:grid;grid-template-columns:minmax(110px,1fr) auto;gap:7px;align-items:center;margin-top:9px;width:100%';
+   const unitText=String(product.unit||'1 पीस'),match=unitText.match(/(\\d+(?:\\.\\d+)?)\\s*(किलो|kg|ग्राम|g|ml|लीटर|l)/i);
+   let amount=match?Number(match[1]):1,kind=match?match[2].toLowerCase():'piece';
+   if(/किलो|kg|लीटर|l/i.test(kind))amount*=1000;
+   const grams=/ग्राम|g|किलो|kg/i.test(kind),ml=/ml|लीटर|l/i.test(kind);
+   const label=v=>grams?(v>=1000?(v/1000)+' किलो':v+' ग्राम'):ml?(v>=1000?(v/1000)+' L':v+' ml'):v+' '+unitText.replace(/^\\d+(?:\\.\\d+)?\\s*/,'');
+   const amounts=grams?[200,250,500,750,1000,2000,5000,10000]:ml?[250,500,750,1000,2000,5000]:[1,2,3,5,10,15,20,25,30];
+   const rateBox=document.createElement('div');rateBox.style.cssText='display:flex;border:1px solid #dce6d9;border-radius:7px;overflow:hidden;background:white;min-width:0';
+   const rateInput=document.createElement('input');rateInput.type='number';rateInput.min='0.01';rateInput.step='0.01';rateInput.value=String(product.price??'');rateInput.placeholder='₹/'+label(amount);rateInput.style.cssText='width:100%;min-width:0;border:0;padding:8px';
+   const unitSelect=document.createElement('select');unitSelect.style.cssText='width:82px;min-width:82px;border:0;border-left:1px solid #dce6d9;background:white';
+   amounts.forEach(v=>{const o=document.createElement('option');o.value=String(v);o.textContent=label(v);unitSelect.append(o);});
+   if(!amounts.includes(amount)){const o=document.createElement('option');o.value=String(amount);o.textContent=label(amount);unitSelect.append(o);}
+   unitSelect.value=String(amount);rateBox.append(rateInput,unitSelect);
+   const quantity=document.createElement('div');quantity.style.cssText='display:flex;align-items:center;gap:5px;justify-content:flex-end';
+   const minus=document.createElement('button');minus.type='button';minus.className='btn neutral';minus.textContent='−';minus.style.padding='6px 11px';
+   const qty=document.createElement('b');qty.textContent='1';qty.style.minWidth='18px';qty.style.textAlign='center';
+   const plus=document.createElement('button');plus.type='button';plus.className='btn neutral';plus.textContent='+';plus.style.padding='6px 11px';
+   let chosen=amount;
+   const total=document.createElement('small');total.style.cssText='grid-column:1/-1;text-align:right;color:#075f30;font-weight:800';
+   const refresh=()=>{total.textContent='कुल वजन: '+label(chosen*Number(qty.textContent))+' · कुल पैसे: ₹'+(Number(rateInput.value||0)*Number(qty.textContent)).toLocaleString('en-IN',{maximumFractionDigits:2});};
+   minus.onclick=()=>{qty.textContent=String(Math.max(0,Number(qty.textContent)-1));refresh();};
+   plus.onclick=()=>{qty.textContent=String(Math.min(999,Number(qty.textContent)+1));refresh();};
+   unitSelect.onchange=()=>{chosen=Number(unitSelect.value);rateInput.value='';rateInput.placeholder='₹/'+label(chosen);refresh();rateInput.focus();};
+   rateInput.oninput=refresh;refresh();quantity.append(minus,qty,plus);
+   const saveControls=document.createElement('button');saveControls.type='button';saveControls.className='btn primary';saveControls.textContent='जोड़ें';
+   saveControls.style.gridColumn='1/-1';
+   saveControls.onclick=async()=>{const p=Number(rateInput.value),addQty=Number(qty.textContent);if(!Number.isFinite(p)||p<=0){toast('सही रेट भरें।');rateInput.focus();return;}if(!Number.isInteger(addQty)||addQty<1){toast('जोड़ने की मात्रा कम से कम 1 रखें।');return;}
+    const oldMatch=String(product.unit||'').match(/(\\d+(?:\\.\\d+)?)\\s*(किलो|kg|ग्राम|g|ml|लीटर|l)/i);
+    let oldAmount=oldMatch?Number(oldMatch[1]):1;const oldKind=oldMatch?oldMatch[2].toLowerCase():'piece';
+    if(/किलो|kg|लीटर|l/i.test(oldKind))oldAmount*=1000;
+    const oldIsGram=/ग्राम|g|किलो|kg/i.test(oldKind),oldIsMl=/ml|लीटर|l/i.test(oldKind);
+    const sameMeasure=(grams&&oldIsGram)||(ml&&oldIsMl);
+    const existingStock=Number(product.stock||0);
+    const carriedStock=sameMeasure?Math.round((existingStock*oldAmount)/chosen*1000)/1000:existingStock;
+    const finalStock=carriedStock+addQty;
+    saveControls.disabled=true;try{await updateDoc(doc(db,'shops',shopUid,'products',product.id),{price:p,unit:label(chosen),stock:finalStock,active:finalStock>0,adminLocked:true,updatedAt:serverTimestamp()});toast(addQty+' मात्रा सामान स्टॉक में जोड़ दिया गया।');qty.textContent='1';refresh();}
+    catch(e){toast('सामान नहीं जुड़ा: '+(e.code||e.message));}finally{saveControls.disabled=false;}};
+   controls.append(rateBox,quantity,total,saveControls);
+   main.append(name,detail,stockControls,edit,controls);row.append(main);list.append(row);
+  });
+ },error=>{list.textContent='सामान लोड नहीं हुआ: '+(error.code||error.message);});
+}
+async function migrateLegacyOrders(snapshot){
+ if(legacyOrderMigrationRunning)return;
+ const pending=snapshot.docs.filter(d=>d.data().privateReady!==true);
+ if(!pending.length)return;
+ legacyOrderMigrationRunning=true;
+ try{
+  for(let start=0;start<pending.length;start+=200){
+   const batch=writeBatch(db);
+   for(const d of pending.slice(start,start+200)){
+    const data=d.data(),privateData={customerUid:data.customerUid};
+    ['customerName','customerPhone','deliveryAddress','deliveryLatitude','deliveryLongitude'].forEach(k=>{if(data[k]!==undefined)privateData[k]=data[k];});
+    if(privateData.customerUid)batch.set(doc(db,'privateOrders',d.id),privateData,{merge:true});
+    batch.update(doc(db,'orders',d.id),{customerName:deleteField(),customerPhone:deleteField(),deliveryAddress:deleteField(),deliveryLatitude:deleteField(),deliveryLongitude:deleteField(),privateReady:true});
+   }
+   await batch.commit();
+  }
+ }finally{legacyOrderMigrationRunning=false;}
+}
+function renderAdminOrders(){
+ const list=document.getElementById('orderList');list.replaceChildren();
+ if(!adminOrders.length){list.innerHTML='<div class="empty">अभी कोई असली ऑर्डर उपलब्ध नहीं है।</div>';return;}
+ adminOrders.forEach(order=>{
+  const row=document.createElement('div');row.className='record';row.style.alignItems='flex-start';
+  const avatar=document.createElement('div');avatar.className='person';avatar.textContent='📦';
+  const main=document.createElement('div');main.className='recordmain';
+  const title=document.createElement('strong');title.textContent='ऑर्डर '+(order.orderNumber||order.id);
+  const unavailable=Array.isArray(order.unavailableItemIndexes)?order.unavailableItemIndexes:[];const finalTotal=Array.isArray(order.items)?order.items.reduce((sum,line,index)=>sum+(unavailable.includes(index)?0:Number(line.lineTotal||0)),0):Number(order.total||0);
+  const detail=document.createElement('small');detail.textContent=(order.customerName||'ग्राहक')+' · '+(order.customerPhone||'मोबाइल नहीं')+' · ₹'+finalTotal.toLocaleString('en-IN')+' · '+(order.status||'placed');
+  const shopSelect=document.createElement('select');shopSelect.className='search';shopSelect.style.marginTop='8px';shopSelect.style.padding='9px';shopSelect.style.maxWidth='100%';
+  const shopFirst=document.createElement('option');shopFirst.value='';shopFirst.textContent='दुकानदार चुनें';shopSelect.append(shopFirst);
+  approvedShopkeepers.forEach(shop=>{const opt=document.createElement('option');opt.value=shop.uid;opt.textContent=shop.shopName||shop.ownerName||shop.uid;shopSelect.append(opt);});
+  shopSelect.value=order.shopkeeperUid||'';
+  shopSelect.onchange=async()=>{if(!shopSelect.value)return;shopSelect.disabled=true;try{const shop=approvedShopkeepers.find(x=>x.uid===shopSelect.value);await updateDoc(doc(db,'orders',order.id),{shopkeeperUid:shop.uid,shopName:shop.shopName||shop.ownerName||'दुकान',updatedAt:serverTimestamp()});toast('दुकानदार को ऑर्डर असाइन हो गया।');}catch(e){toast('दुकानदार असाइन नहीं हुआ: '+(e.code||e.message));shopSelect.value=order.shopkeeperUid||'';}finally{shopSelect.disabled=false;}};
+  const deliverySelect=document.createElement('select');deliverySelect.className='search';deliverySelect.style.marginTop='8px';deliverySelect.style.padding='9px';deliverySelect.style.maxWidth='100%';
+  const deliveryFirst=document.createElement('option');deliveryFirst.value='';deliveryFirst.textContent='डिलीवरी पार्टनर चुनें';deliverySelect.append(deliveryFirst);
+  approvedDeliveryPeople.filter(person=>person.deliveryActive!==false).forEach(person=>{const opt=document.createElement('option');opt.value=person.uid;opt.textContent=person.displayName||person.email||person.uid;deliverySelect.append(opt);});
+  deliverySelect.value=order.deliveryUid||'';
+  deliverySelect.onchange=async()=>{if(!deliverySelect.value)return;deliverySelect.disabled=true;try{const person=approvedDeliveryPeople.find(p=>p.uid===deliverySelect.value);await updateDoc(doc(db,'orders',order.id),{deliveryUid:person.uid,deliveryName:person.displayName||person.email||'डिलीवरी पार्टनर',status:order.status==='placed'?'confirmed':order.status,updatedAt:serverTimestamp()});toast('डिलीवरी पार्टनर ऑर्डर को असाइन हो गया।');}catch(e){toast('असाइन नहीं हुआ: '+(e.code||e.message));deliverySelect.value=order.deliveryUid||'';}finally{deliverySelect.disabled=false;}};
+  main.append(title,detail,shopSelect,deliverySelect);row.append(avatar,main);list.append(row);
+ });
+}
+async function setAdminShopOpen(shop,open){try{await updateDoc(doc(db,'shops',shop.uid),{shopOpen:open,shopOpenUpdatedBy:adminUser.uid,shopOpenUpdatedAt:serverTimestamp(),updatedAt:serverTimestamp()});toast((shop.shopName||'दुकान')+' को '+(open?'OPEN':'CLOSE')+' कर दिया।');}catch(e){toast('दुकान की स्थिति नहीं बदली: '+(e.code||e.message));}}
+async function lockShopkeeperControl(shop){try{await updateDoc(doc(db,'shops',shop.uid),{shopOpenLocked:true,shopOpenUpdatedBy:adminUser.uid,shopOpenUpdatedAt:serverTimestamp(),updatedAt:serverTimestamp()});toast('दुकानदार का Open/Close कंट्रोल लॉक कर दिया।');}catch(e){toast('कंट्रोल लॉक नहीं हुआ: '+(e.code||e.message));}}
+async function unlockShopkeeperControl(shop){try{await updateDoc(doc(db,'shops',shop.uid),{shopOpenLocked:false,shopOpenUpdatedBy:adminUser.uid,shopOpenUpdatedAt:serverTimestamp(),updatedAt:serverTimestamp()});toast('दुकानदार का Open/Close कंट्रोल अनलॉक कर दिया।');}catch(e){toast('कंट्रोल अनलॉक नहीं हुआ: '+(e.code||e.message));}}
+async function setShopSubscription(shop,active){try{const patch=active?{subscriptionActive:true,subscriptionStartedAt:serverTimestamp(),subscriptionUpdatedAt:serverTimestamp(),subscriptionUpdatedBy:adminUser.uid}:{subscriptionActive:false,subscriptionEndedAt:serverTimestamp(),subscriptionUpdatedAt:serverTimestamp(),subscriptionUpdatedBy:adminUser.uid};await updateDoc(doc(db,'shops',shop.uid),patch);toast(active?'दुकान की सदस्यता चालू कर दी गई।':'दुकान की सदस्यता बंद कर दी गई।');}catch(e){toast('सदस्यता अपडेट नहीं हुई: '+(e.code||e.message));}}
+function renderApprovedShopStatuses(){const list=document.getElementById('approvedShopStatusList');if(!approvedShopkeepers.length){list.innerHTML='<div class="empty">अभी कोई रजिस्टर्ड दुकान नहीं है।</div>';return;}list.replaceChildren();approvedShopkeepers.forEach(shop=>{const row=document.createElement('div');row.className='record';const main=document.createElement('div');main.className='recordmain';const name=document.createElement('strong');name.textContent=shop.shopName||'दुकान';const detail=document.createElement('small');detail.textContent=(shop.address||'पता उपलब्ध नहीं')+' · सदस्यता: '+(shop.subscriptionActive===true?'चालू':'बंद');const state=document.createElement('span');state.className='pill '+(shop.shopOpen===false?'pending':'approved');state.textContent=shop.shopOpen===false?'CLOSE':'OPEN';const control=document.createElement('div');control.style.cssText='display:flex;gap:7px;flex-wrap:wrap;margin-top:8px';const toggle=document.createElement('button');toggle.type='button';toggle.textContent=shop.shopOpen===false?'CLOSE':'OPEN';toggle.style.cssText='border:0;border-radius:8px;padding:9px 13px;font-weight:800;color:#fff;background:'+(shop.shopOpen===false?'#b3261e':'#087f3d');toggle.onclick=()=>setAdminShopOpen(shop,shop.shopOpen===false);const subscription=document.createElement('button');subscription.type='button';subscription.textContent=shop.subscriptionActive===true?'सदस्यता बंद करें':'सदस्यता चालू करें';subscription.style.cssText='border:0;border-radius:8px;padding:9px 13px;font-weight:800;color:#fff;background:'+(shop.subscriptionActive===true?'#b3261e':'#087f3d');subscription.onclick=()=>setShopSubscription(shop,shop.subscriptionActive!==true);const lock=document.createElement('button');lock.type='button';lock.textContent=shop.shopOpenLocked===true?'UNLOCK':'LOCK';lock.style.cssText='border:1px solid #b9c5b9;border-radius:8px;padding:9px 13px;font-weight:800;background:#fff;color:#26352a';lock.onclick=()=>shop.shopOpenLocked===true?unlockShopkeeperControl(shop):lockShopkeeperControl(shop);control.append(toggle,subscription,lock);main.append(name,detail,state,control);row.append(main);list.append(row);});}
+function showApplications(applications){
+ const list=document.getElementById('shopList');list.replaceChildren();
+ document.getElementById('pendingShopCount').textContent=applications.length+' लंबित';
+ if(!applications.length){list.innerHTML='<div class="empty">अभी कोई लंबित दुकानदार आवेदन नहीं है।</div>';return;}
+ applications.forEach(application=>{
+  const row=document.createElement('div');row.className='record';
+  const avatar=document.createElement('div');avatar.className='person';avatar.textContent=(application.shopName||'दुकान').slice(0,2);
+  const main=document.createElement('div');main.className='recordmain';
+  const name=document.createElement('strong');name.textContent=application.shopName||'दुकान का नाम नहीं';
+  const details=document.createElement('small');details.textContent=(application.ownerName||'मालिक का नाम नहीं')+' · '+(application.email||application.phoneNumber||'संपर्क उपलब्ध नहीं');
+  const status=document.createElement('span');status.className='pill pending';status.textContent='अप्रूवल बाकी';
+  const actions=document.createElement('div');actions.className='actions';
+  const approve=document.createElement('button');approve.className='btn approve';approve.textContent='अप्रूव करें';
+  const reject=document.createElement('button');reject.className='btn reject';reject.textContent='रिजेक्ट';
+  async function decide(decision,button){
+   approve.disabled=true;reject.disabled=true;
+   try{
+    await httpsCallable(functions,'reviewShopkeeperApplication')({uid:application.uid,decision});
+    toast(decision==='approve'?'दुकानदार अप्रूव हो गया।':'आवेदन रिजेक्ट हो गया।');
+   }catch(error){toast('कार्रवाई नहीं हुई: '+(error.code||error.message));approve.disabled=false;reject.disabled=false;}
+  }
+  approve.addEventListener('click',()=>decide('approve',approve));
+  reject.addEventListener('click',()=>decide('reject',reject));
+  actions.append(approve,reject);main.append(name,details,status,actions);row.append(avatar,main);list.append(row);
+ });
+}
+document.getElementById('adminProductShop')?.addEventListener('change',e=>watchAdminProducts(e.target.value));
+let initialAdminFeeds=6;let adminLoaderReleased=false;function releaseAdminLoader(){if(adminLoaderReleased)return;adminLoaderReleased=true;document.body.classList.remove('app-loading');}function markAdminFeedReady(){if(initialAdminFeeds>0)initialAdminFeeds--;if(initialAdminFeeds===0)releaseAdminLoader();}setTimeout(releaseAdminLoader,2000);
+let functions=null;
+if(!firebaseConfigured){alert('Firebase setup पूरा नहीं है।');window.location.replace('login.html');}
+else{
+ const app=initializeApp(firebaseConfig);auth=getAuth(app);window.ghartakAdminLogout=async function(){try{await signOut(auth);window.location.replace('login.html');}catch(e){toast('लॉगआउट नहीं हुआ: '+(e.code||e.message));}};db=getFirestore(app);functions=getFunctions(app);
+ onAuthStateChanged(auth,async user=>{
+  if(!user){window.location.replace('login.html');return;}
+  try{
+   // Refresh the ID token once; repeated forced refreshes were delaying the admin panel.
+   const token=await user.getIdTokenResult(true);
+   const currentEmail=(user.email||'').trim().toLowerCase();
+   const isGharTakOwner=currentEmail==='binagurjar58055@gmail.com' && (user.emailVerified===true || token.claims.email_verified===true);
+   if(token.claims.admin!==true && !isGharTakOwner){alert('इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।');window.location.replace('login.html');return;}
+   adminUser=user;document.getElementById('adminProfileName').textContent=user.displayName||'GharTak Admin';document.getElementById('adminProfileEmail').textContent=user.email||user.uid;
+   onSnapshot(query(collection(db,'deliveryApplications'),where('status','==','pending')),snapshot=>{
+    renderDeliveryApplications(snapshot.docs.map(d=>({uid:d.id,...d.data()})));markAdminFeedReady();
+   },error=>{document.getElementById('deliveryApplications').textContent='आवेदन लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
+   onSnapshot(query(collection(db,'users'),where('role','==','delivery')),snapshot=>{
+    approvedDeliveryPeople=snapshot.docs.map(d=>({uid:d.id,...d.data()}));renderDeliveryPeople();renderAdminOrders();markAdminFeedReady();
+   },error=>{toast('डिलीवरी पार्टनर लोड नहीं हुए: '+(error.code||error.message));markAdminFeedReady();});
+   onSnapshot(query(collection(db,'shops'),where('status','==','active')),snapshot=>{
+    approvedShopkeepers=snapshot.docs.map(d=>({uid:d.id,...d.data()}));renderApprovedShopStatuses();renderAdminOrders();renderAdminProductShops();markAdminFeedReady();
+   },error=>{toast('दुकानदार सूची लोड नहीं हुई: '+(error.code||error.message));markAdminFeedReady();});
+   onSnapshot(collection(db,'users'),snapshot=>{
+    const allUsers=snapshot.docs.map(d=>({uid:d.id,...d.data()}));
+    renderAdminUsers(allUsers.filter(person=>!person.role||person.role==='customer'||person.role==='user'));
+    markAdminFeedReady();
+   },error=>{document.getElementById('userList').textContent='ग्राहक लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
+   onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc')),async snapshot=>{
+    // Show the admin panel as soon as the order feed arrives; legacy migration must not hold the full-screen loader.
+    markAdminFeedReady();
+    try{
+     adminOrders=snapshot.docs.map(d=>({id:d.id,...d.data()}));
+     renderAdminOrders();
+     await migrateLegacyOrders(snapshot);
+     adminOrders=await Promise.all(snapshot.docs.map(async d=>{const base={id:d.id,...d.data()};try{const privateSnap=await getDoc(doc(db,'privateOrders',d.id));return {...base,...(privateSnap.exists()?privateSnap.data():{})};}catch(e){return base;}}));
+     renderAdminOrders();
+    }catch(e){document.getElementById('orderList').textContent='निजी ऑर्डर जानकारी सुरक्षित नहीं हो सकी: '+(e.code||e.message);}
+   },error=>{document.getElementById('orderList').textContent='ऑर्डर लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
+   onSnapshot(query(collection(db,'shopkeeperApplications'),where('status','==','pending')),snapshot=>{
+    const applications=snapshot.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    showApplications(applications);markAdminFeedReady();
+   },error=>{document.getElementById('shopList').textContent='आवेदन लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
+  }catch(error){toast('एडमिन जाँच नहीं हो सकी: '+(error.code||error.message));document.body.classList.remove('app-loading');}
+ });
+}
+</script>
+
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(error => {
+      console.error("GharTak offline setup failed:", error);
+    });
+  });
+}
+</script>
+</body>
+</html>
