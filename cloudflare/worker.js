@@ -411,7 +411,7 @@ export default {
     if (request.method === "POST" && ["/v1/orders/dispatch","/v1/orders/accept"].includes(url.pathname)) {
       if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ok:false,error:"Origin not allowed"},403);
       const authorization=request.headers.get("authorization")||"";
-      const match=authorization.match(/^Bearer\\s+(.+)$/i);
+      const match=authorization.match(/^Bearer\s+(.+)$/i);
       if(!match) return json({ok:false,error:"Authentication required"},401,cors);
       try {
         const identity=await verifyFirebaseIdToken(match[1]);
