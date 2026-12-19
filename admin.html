@@ -379,19 +379,32 @@ document.getElementById('adminAddProduct')?.addEventListener('click',async()=>{
 });
 
 
-const adminCatalogCategories={fruit:'फल',veg:'सब्जियाँ',dairy:'दूध और डेयरी',grocery:'किराना',oil:'तेल और घी',spice:'मसाले',snack:'बिस्कुट और स्नैक्स',bakery:'ब्रेड और बेकरी',drink:'कोल्ड ड्रिंक्स',dry:'ड्राई फ्रूट्स',care:'पर्सनल केयर',clean:'घर की सफाई'};
-let adminCatalogOverrides=[],adminCatalogVisible=10;
+const adminCatalogBase={
+fruit:[['सेब','1 किलो'],['केला','पीस'],['संतरा','1 किलो'],['अंगूर','500 ग्राम'],['अनार','1 किलो'],['अमरूद','1 किलो'],['पपीता','पीस'],['आम','1 किलो'],['तरबूज','पीस'],['मौसंबी','1 किलो']],
+veg:[['आलू','1 किलो'],['प्याज','1 किलो'],['टमाटर','1 किलो'],['भिंडी','500 ग्राम'],['बैंगन','1 किलो'],['फूलगोभी','पीस'],['पत्तागोभी','पीस'],['हरी मिर्च','250 ग्राम'],['धनिया','1 गड्डी'],['खीरा','पीस'],['लौकी','1 पीस'],['तोरई','500 ग्राम'],['करेला','500 ग्राम'],['गाजर','पीस'],['मूली','पीस'],['पालक','1 गड्डी'],['नींबू','250 ग्राम'],['लहसुन','250 ग्राम'],['अदरक','250 ग्राम'],['शिमला मिर्च','500 ग्राम']],
+dairy:[['दूध','500 ml'],['दही','400 ग्राम'],['पनीर','200 ग्राम'],['मक्खन','100 ग्राम'],['घी','500 ml'],['छाछ','500 ml'],['क्रीम','250 ml']],
+grocery:[['आटा','5 किलो'],['चावल','1 किलो'],['चीनी','1 किलो'],['नमक','1 किलो'],['बेसन','1 किलो'],['सूजी','500 ग्राम'],['मैदा','1 किलो'],['दाल अरहर','1 किलो'],['दाल मूंग','1 किलो'],['चना','1 किलो'],['राजमा','1 किलो'],['पोहा','500 ग्राम']],
+oil:[['सरसों तेल','1 लीटर'],['रिफाइंड तेल','1 लीटर'],['मूंगफली तेल','1 लीटर'],['देसी घी','500 ml']],
+spice:[['हल्दी पाउडर','100 ग्राम'],['लाल मिर्च','100 ग्राम'],['धनिया पाउडर','100 ग्राम'],['जीरा','100 ग्राम'],['गरम मसाला','100 ग्राम'],['राई','100 ग्राम'],['हींग','10 ग्राम']],
+snack:[['पारले-जी बिस्कुट','पैक'],['ग्लूकोज बिस्कुट','पैक'],['नमकीन','200 ग्राम'],['चिप्स','पैक'],['कुरकुरे','पैक'],['भुजिया','200 ग्राम']],
+bakery:[['ब्रेड','1 पैकेट'],['पाव','1 पैकेट'],['बन','1 पैकेट'],['रस्क','पैक'],['केक','1 पीस']],
+drink:[['कोला ड्रिंक','750 ml'],['लेमन सोडा','250 ml'],['ऑरेंज ड्रिंक','750 ml'],['पानी की बोतल','1 लीटर'],['सोडा','750 ml']],
+dry:[['बादाम','250 ग्राम'],['काजू','250 ग्राम'],['किशमिश','250 ग्राम'],['अखरोट','250 ग्राम'],['पिस्ता','100 ग्राम'],['छुहारा','250 ग्राम']],
+care:[['नहाने का साबुन','1 पीस'],['शैम्पू','180 ml'],['टूथपेस्ट','1 पैक'],['टूथब्रश','1 पीस'],['हेयर ऑयल','100 ml'],['फेस वॉश','1 पीस']],
+clean:[['डिटर्जेंट पाउडर','1 किलो'],['बर्तन साबुन','1 पीस'],['फिनाइल','1 लीटर'],['फ्लोर क्लीनर','1 लीटर'],['स्क्रबर','1 पीस'],['टॉयलेट क्लीनर','500 ml']]
+};
+let adminCatalogOverrides=[],adminCatalogVisible=10,adminCatalogUnsubscribe=null;
 function catalogItemId(category,name){return encodeURIComponent(category+'__'+name.trim().toLocaleLowerCase('hi-IN'));}
 function renderAdminCatalog(){
  const category=document.getElementById('adminCatalogCategory')?.value||'fruit',list=document.getElementById('adminCatalogList'),more=document.getElementById('adminCatalogMore');if(!list||!more)return;
- const base=window.__ghartakBaseCatalog?.[category]||[];
+ const base=adminCatalogBase[category]||[];
  const merged=base.map(([name,unit])=>({name,unit,base:true}));
  adminCatalogOverrides.filter(x=>x.category===category).forEach(item=>{const i=merged.findIndex(x=>x.name.trim().toLocaleLowerCase('hi-IN')===String(item.name||'').trim().toLocaleLowerCase('hi-IN'));if(item.active===false){if(i>=0)merged.splice(i,1);}else if(i>=0){merged[i]={name:item.name,unit:item.unit||merged[i].unit,base:merged[i].base};}else merged.push({name:item.name,unit:item.unit||'1 पीस',base:false});});
  list.replaceChildren();if(!merged.length){list.innerHTML='<div class="empty">इस कैटेगरी में सामान नहीं है।</div>';}
  merged.forEach((item,index)=>{const row=document.createElement('div');row.className='record';if(index>=adminCatalogVisible)row.hidden=true;const main=document.createElement('div');main.className='recordmain';const name=document.createElement('strong');name.textContent=item.name;const unit=document.createElement('small');unit.textContent=item.unit;main.append(name,unit);const remove=document.createElement('button');remove.type='button';remove.className='btn reject';remove.textContent='हटाएँ';remove.onclick=async()=>{remove.disabled=true;try{await setDoc(doc(db,'adminCatalogItems',catalogItemId(category,item.name)),{category,name:item.name,unit:item.unit,active:false,updatedAt:serverTimestamp(),updatedByAdmin:adminUser.uid});toast('कैटलॉग से सामान हटा दिया।');}catch(e){toast('हटाया नहीं जा सका: '+(e.code||e.message));remove.disabled=false;}};row.append(main,remove);list.append(row);});
  more.dataset.visibleCount=String(adminCatalogVisible);more.style.display=merged.length>adminCatalogVisible?'block':'none';
 }
-onSnapshot(collection(db,'adminCatalogItems'),snapshot=>{adminCatalogOverrides=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderAdminCatalog();},error=>{const list=document.getElementById('adminCatalogList');if(list)list.textContent='कैटलॉग लोड नहीं हुआ: '+(error.code||error.message);});
+function startAdminCatalogFeed(){if(adminCatalogUnsubscribe)adminCatalogUnsubscribe();adminCatalogUnsubscribe=onSnapshot(collection(db,'adminCatalogItems'),snapshot=>{adminCatalogOverrides=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderAdminCatalog();},error=>{const list=document.getElementById('adminCatalogList');if(list)list.textContent='कैटलॉग लोड नहीं हुआ: '+(error.code||error.message);});}
 document.getElementById('adminCatalogCategory')?.addEventListener('change',()=>{adminCatalogVisible=10;renderAdminCatalog();});
 document.getElementById('adminCatalogMore')?.addEventListener('click',()=>{adminCatalogVisible+=5;renderAdminCatalog();});
 document.getElementById('adminAddCatalogItem')?.addEventListener('click',async()=>{const category=document.getElementById('adminCatalogCategory').value,name=prompt('नए सामान का नाम लिखें:');if(name===null)return;const unit=prompt('मात्रा / यूनिट लिखें (जैसे 1 किलो, 500 ग्राम, 1 पीस):','1 पीस');if(unit===null)return;const n=name.trim(),u=unit.trim();if(!n||n.length>60||!u||u.length>40){toast('सामान का नाम और यूनिट सही भरें।');return;}const button=document.getElementById('adminAddCatalogItem');button.disabled=true;try{await setDoc(doc(db,'adminCatalogItems',catalogItemId(category,n)),{category,name:n,unit:u,active:true,updatedAt:serverTimestamp(),updatedByAdmin:adminUser.uid});toast('सामान कैटलॉग में जुड़ गया। सभी दुकानदारों को दिखेगा।');}catch(e){toast('सामान नहीं जुड़ा: '+(e.code||e.message));}finally{button.disabled=false;}});
@@ -410,7 +423,7 @@ else{
    const currentEmail=(user.email||'').trim().toLowerCase();
    const isGharTakOwner=currentEmail==='binagurjar58055@gmail.com' && (user.emailVerified===true || token.claims.email_verified===true);
    if(token.claims.admin!==true && !isGharTakOwner){alert('इस पैनल की अनुमति आपके अकाउंट को नहीं मिली है।');window.location.replace('login.html');return;}
-   adminUser=user;document.getElementById('adminProfileName').textContent=user.displayName||'GharTak Admin';document.getElementById('adminProfileEmail').textContent=user.email||user.uid;
+   adminUser=user;startAdminCatalogFeed();document.getElementById('adminProfileName').textContent=user.displayName||'GharTak Admin';document.getElementById('adminProfileEmail').textContent=user.email||user.uid;
    onSnapshot(query(collection(db,'deliveryApplications'),where('status','==','pending')),snapshot=>{
     renderDeliveryApplications(snapshot.docs.map(d=>({uid:d.id,...d.data()})));markAdminFeedReady();
    },error=>{document.getElementById('deliveryApplications').textContent='आवेदन लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
