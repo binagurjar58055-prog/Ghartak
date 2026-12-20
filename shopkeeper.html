@@ -114,7 +114,7 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
 </section>
 
 <header class="top"><div class="brand"><div class="brandmark">🏪</div><div><strong>GharTak</strong><small>दुकानदार पैनल</small></div></div><button class="bell" id="menuToggle" aria-label="मेन्यू">☰</button></header>
-<section id="mainMenu" style="display:none;background:#fff;border:1px solid #e4ece2;border-radius:13px;padding:8px;margin:-8px 0 14px"><button id="openStoreProfile" style="width:100%;text-align:left;border:0;background:#f4f8f2;padding:13px;border-radius:9px;font-weight:800;color:#075f30">🏪 Store Profile — दुकान और दुकानदार की जानकारी</button></section>
+<section id="mainMenu" style="display:none;background:#fff;border:1px solid #e4ece2;border-radius:13px;padding:8px;margin:-8px 0 14px"><button id="openStoreProfile" style="width:100%;text-align:left;border:0;background:#f4f8f2;padding:13px;border-radius:9px;font-weight:800;color:#075f30">🏪 Store Profile — दुकान और दुकानदार की जानकारी</button><button id="shopkeeperLogout" type="button" style="width:100%;text-align:left;border:0;background:#fff0f0;padding:13px;border-radius:9px;font-weight:800;color:#b3261e;margin-top:7px">↪ Logout — लॉगआउट</button></section>
 <section id="shopProfileSection" style="display:none;background:#fff;border-radius:14px;padding:13px;margin:0 0 14px">
  <strong>🏪 दुकान की जानकारी</strong>
  <p style="font-size:12px;color:#687568;margin:5px 0 10px">ग्राहकों को आपकी दुकान दिखाने के लिए नाम, पता और लोकेशन भरें।</p>
@@ -168,7 +168,7 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
 </div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, onSnapshot, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 const RAZORPAY_CHECKOUT_URL="https://checkout.razorpay.com/v1/checkout.js";
@@ -651,6 +651,7 @@ document.getElementById('navOrders').onclick=()=>jump('ordersTitle');
 document.getElementById('navProducts').onclick=()=>jump('products');
 function openStoreProfile(){document.getElementById('mainMenu').style.display='none';document.getElementById('storeProfileView').style.display='block';document.getElementById('storeProfileView').scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('menuToggle').onclick=()=>{const menu=document.getElementById('mainMenu');menu.style.display=menu.style.display==='none'?'block':'none';};
+document.getElementById('shopkeeperLogout').onclick=async()=>{const button=document.getElementById('shopkeeperLogout');if(!confirm('क्या आप दुकानदार पैनल से लॉगआउट करना चाहते हैं?'))return;button.disabled=true;button.textContent='लॉगआउट हो रहा है…';try{await signOut(auth);window.location.replace('login.html');}catch(error){button.disabled=false;button.textContent='↪ Logout — लॉगआउट';showMessage('लॉगआउट नहीं हुआ: '+(error.code||error.message));}};
 document.getElementById('openStoreProfile').onclick=openStoreProfile;
 document.getElementById('closeStoreProfile').onclick=()=>document.getElementById('storeProfileView').style.display='none';
 document.getElementById('editStoreProfile').onclick=()=>{document.getElementById('storeProfileView').style.display='none';document.getElementById('shopProfileSection').style.display='block';document.getElementById('shopProfileSection').scrollIntoView({behavior:'smooth',block:'start'});};
