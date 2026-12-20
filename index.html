@@ -747,7 +747,7 @@ window.placeOrder=async()=>{
    setTimeout(()=>{closeCart();window.openCustomerProfile();},900);
    return;
   }
-  const items=keys.map(k=>({productName:p[Number(k)][0],unit:p[Number(k)][3],unitPrice:p[Number(k)][2],quantity:cart[k],displayQuantity:cartQuantityLabel(p[Number(k)][3],cart[k]),lineTotal:p[Number(k)][2]*cart[k]}));
+  const items=keys.map(k=>({productName:p[Number(k)][0],unit:p[Number(k)][3],unitPrice:p[Number(k)][2],quantity:cart[k],displayQuantity:cartQuantityLabel(p[Number(k)][3],cart[k]),lineTotal:p[Number(k)][2]*cart[k],image:p[Number(k)][4]||''}));
   const total=items.reduce((sum,item)=>sum+item.lineTotal,0);
   const now=new Date();
   const orderNumber='GH-'+now.getFullYear().toString().slice(-2)+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+String(now.getSeconds()).padStart(2,'0')+'-'+String(Math.floor(Math.random()*90)+10);
