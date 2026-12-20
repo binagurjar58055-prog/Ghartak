@@ -575,7 +575,7 @@ window.showMyOrders=async()=>{
    const statusText={placed:'Finding Nearby Shop',accepted:'दुकान ने ऑर्डर स्वीकार कर लिया',confirmed:'ऑर्डर स्वीकार हुआ',preparing:'तैयार हो रहा है',out_for_delivery:'डिलीवरी के लिए निकल गया',delivered:'डिलीवर हो गया',cancelled:'Cancelled'};
    list.innerHTML=orders.map(order=>{
     const date=order.createdAt?.toDate?order.createdAt.toDate().toLocaleString('hi-IN'):'तारीख उपलब्ध नहीं';
-    const dispatchLabel=order.status==='placed'?(order.dispatchStatus==='waiting'||order.dispatchStatus==='pending'?'दुकान को भेजा जा रहा है':order.dispatchStatus==='no_shop_accepted'?'अभी किसी दुकान ने ऑर्डर स्वीकार नहीं किया':'दुकान को भेजना बाकी'):'';
+    const dispatchLabel=order.status==='placed'?(order.dispatchStatus==='waiting'||order.dispatchStatus==='pending'?'दुकान को भेजा जा रहा है':order.dispatchStatus==='no_shop_accepted'?'अभी किसी दुकान ने ऑर्डर स्वीकार नहीं किया':order.dispatchStatus==='manual_waiting'?'एडमिन ने दुकान असाइन की है — स्वीकृति का इंतज़ार':'दुकान को भेजना बाकी'):'';
     const unavailable=Array.isArray(order.unavailableItemIndexes)?order.unavailableItemIndexes:[];
     const availableLines=Array.isArray(order.items)?order.items.filter((line,index)=>!unavailable.includes(index)):[];
     const unavailableLines=Array.isArray(order.items)?order.items.filter((line,index)=>unavailable.includes(index)):[];
@@ -724,9 +724,11 @@ window.placeOrder=async()=>{
   const name=String(customer.displayName||customer.name||customer.fullName||user.displayName||'').trim();
   const phone=String(customer.phoneNumber||customer.mobileNumber||customer.phone||'').replace(/^\+91\s*/,'').trim();
   const address=String(customer.address||customer.deliveryAddress||customer.locationAddress||'').trim();
-  const deliveryLatitude=Number(customer.deliveryLatitude??customer.latitude);
-  const deliveryLongitude=Number(customer.deliveryLongitude??customer.longitude);
-  const hasDeliveryLocation=Number.isFinite(deliveryLatitude)&&Number.isFinite(deliveryLongitude)&&Math.abs(deliveryLatitude)<=90&&Math.abs(deliveryLongitude)<=180;
+  const rawDeliveryLatitude=customer.deliveryLatitude??customer.latitude;
+  const rawDeliveryLongitude=customer.deliveryLongitude??customer.longitude;
+  const deliveryLatitude=Number(rawDeliveryLatitude);
+  const deliveryLongitude=Number(rawDeliveryLongitude);
+  const hasDeliveryLocation=rawDeliveryLatitude!==null&&rawDeliveryLatitude!==undefined&&rawDeliveryLatitude!==''&&rawDeliveryLongitude!==null&&rawDeliveryLongitude!==undefined&&rawDeliveryLongitude!==''&&Number.isFinite(deliveryLatitude)&&Number.isFinite(deliveryLongitude)&&Math.abs(deliveryLatitude)<=90&&Math.abs(deliveryLongitude)<=180;
   if(!name||!phone||!address){
    status.textContent='ऑर्डर से पहले प्रोफ़ाइल में नाम, मोबाइल नंबर और डिलीवरी पता भरकर सेव करें।';
    button.disabled=false;

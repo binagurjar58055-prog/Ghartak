@@ -468,7 +468,8 @@ function orderIsAccepted(order){
 }
 function syncOrderSiren(){
  const pending=orders.some(order=>order.status==='placed'&&!orderIsAccepted(order)&&order.dispatchSirenActive===true);
- document.getElementById('sirenHint').textContent=pending?(sirenEnabled?'नया ऑर्डर है — पहले 20 सेकंड सायरन बजेगा':'नया ऑर्डर है — सायरन चालू करें'):(orders.some(order=>order.status==='placed'&&!orderIsAccepted(order))?'अगले 20 सेकंड सायरन बंद रहेगा':'नया ऑर्डर आने पर सायरन बजेगा');
+ const manualPending=orders.some(order=>order.status==='placed'&&!orderIsAccepted(order)&&order.dispatchStatus==='manual_waiting'&&order.dispatchSirenActive===true);
+ document.getElementById('sirenHint').textContent=manualPending?'एडमिन ने ऑर्डर असाइन किया है — स्वीकार होने तक सायरन बजेगा':pending?(sirenEnabled?'नया ऑर्डर है — पहले 20 सेकंड सायरन बजेगा':'नया ऑर्डर है — सायरन चालू करें'):(orders.some(order=>order.status==='placed'&&!orderIsAccepted(order))?'अगले 20 सेकंड सायरन बंद रहेगा':'नया ऑर्डर आने पर सायरन बजेगा');
  if(!pending||!sirenEnabled) stopOrderSiren(); else startOrderSiren();
 }
 let sirenEnabled=true;
