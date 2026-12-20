@@ -1,8 +1,13 @@
-const CACHE_NAME = "ghartak-v142";
+const CACHE_NAME = "ghartak-v143";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./login.html",
+  "./login-assets/logo.webp",
+  "./login-assets/customer.webp",
+  "./login-assets/shopkeeper.webp",
+  "./login-assets/delivery.webp",
+  "./login-assets/admin.webp",
   "./shopkeeper.html",
   "./delivery.html",
   "./admin.html",
