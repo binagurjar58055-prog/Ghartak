@@ -416,7 +416,8 @@ function renderCartOrderButton(){
 function watchCartOrderState(){
  if(!profileAuth||!profileDb)return;
  profileAuth.authStateReady().then(()=>{
-  const user=profileAuth.currentUser;if(!user)return;
+  const user=profileAuth.currentUser;if(!user){renderCartOrderButton();return;}
+  const orderButton=document.getElementById('placeOrderButton');if(orderButton){orderButton.disabled=true;orderButton.textContent='Checking Order…';}
   if(cartOrderUnsubscribe)cartOrderUnsubscribe();
   cartOrderUnsubscribe=onSnapshot(query(collection(profileDb,'orders'),where('customerUid','==',user.uid)),snap=>{
    const orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
