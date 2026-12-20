@@ -36,6 +36,23 @@ main.app{background:#fffaf4;border-radius:22px;min-height:calc(100vh - 36px);pad
 <style id="role-dashboard-photo-design">
 .role-dashboard-welcome{margin:12px 12px 16px;border:1px solid var(--role-border);border-radius:18px;overflow:hidden;background:var(--role-bg);box-shadow:0 6px 18px #173b2510;text-align:center}.role-dashboard-welcome .role-dashboard-photo{display:block;width:100%;height:clamp(145px,30vw,220px);object-fit:cover;object-position:center 32%;background:linear-gradient(135deg,#ffffff,#f3f0fa)}.role-dashboard-welcome .role-dashboard-empty{height:clamp(110px,24vw,170px);background:linear-gradient(135deg,#f7f2ff,#eee5ff)}.role-dashboard-welcome .role-dashboard-copy{padding:12px 14px 14px}.role-dashboard-welcome h2{margin:0 0 4px;font-size:20px;line-height:1.25;color:#20324b}.role-dashboard-welcome p{margin:0;font-size:13px;line-height:1.4;color:#526078}@media(min-width:700px){.role-dashboard-welcome{max-width:760px;margin:16px auto 20px}.role-dashboard-welcome .role-dashboard-photo{height:220px}}
 </style>
+<style id="reference-dashboard-layout">
+:root{--delivery:#0757c8;--delivery-dark:#0646a8}
+body{background:#f2f6fc;color:#14233d}
+main.app{max-width:1180px;background:#f7f9fd;border-radius:0;box-shadow:none}
+.head{background:linear-gradient(110deg,#064db8,#0878ed);border-radius:0 0 18px 18px;box-shadow:0 4px 16px #063d8d22}
+.head .gt-word span:first-child,.head .gt-word span:last-child{color:#fff}
+.head .gt-tag{color:#eaf2ff}
+.role-dashboard-welcome{border-color:#dce7f7!important;box-shadow:0 5px 18px #173b2510}
+.role-dashboard-welcome .role-dashboard-copy{background:#fff}
+.notice,.empty,.order{border-color:#e0e9f7;box-shadow:0 4px 15px #153c7710;color:#14233d}
+.actions button{background:#e8f1ff;color:#0757c8}
+.actions button.primary{background:#176be0;color:#fff}
+.status{color:#0757c8}
+#appLoadingScreen{background:#f2f6fc;color:#0757c8}
+#appLoadingScreen .spinner{border-color:#dbe8ff;border-top-color:#0757c8}
+@media(min-width:850px){body{padding:0 24px}.head{border-radius:0 0 18px 18px}.role-dashboard-welcome{max-width:none;margin:16px 0}.notice,.empty,.order{margin-left:0;margin-right:0}}
+</style>
 </head><body class="app-loading"><div id="appLoadingScreen" role="status" aria-live="polite"><span class="spinner"></span><span>GharTak खुल रहा है…</span></div><main class="app"><header class="head"><div class="toprow"><button id="menuToggle" type="button" aria-label="मेन्यू खोलें" style="border:0;border-radius:10px;padding:9px 13px;background:#ffffff22;color:white;font-size:22px">☰</button><div class="gt-brand"><svg class="gt-mark" viewBox="0 0 72 72" role="img" aria-label="GharTak logo"><path d="M7 31 36 7l29 24" fill="none" stroke="#ff8a00" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 29v34h42V29" fill="none" stroke="#ff8a00" stroke-width="7" stroke-linejoin="round"/><path d="M22 36h7l5 19h22l5-14H32" fill="none" stroke="#123f78" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="61" r="3.5" fill="#123f78"/><circle cx="53" cy="61" r="3.5" fill="#123f78"/></svg><span class="gt-brand-copy"><span class="gt-word"><span>Ghar</span><span>Tak</span></span><small class="gt-tag">डिलीवरी पैनल</small></span></div><button id="onlineToggle" type="button" disabled aria-label="स्टेटस लोड हो रहा है" style="border:0;border-radius:10px;padding:9px 13px;min-width:86px;background:#ffffff;color:transparent;font-weight:bold"> </button></div></header>
 <section class="role-dashboard-welcome" style="--role-bg:#fff0df;--role-border:#ffd0a0" aria-label="डिलीवरी पैनल">
  <img class="role-dashboard-photo" src="./login-assets/delivery.webp" alt="डिलीवरी पैनल">
