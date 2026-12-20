@@ -553,6 +553,19 @@ function renderOrders(){
     }
    });item.append(accept,acceptError);
   }
+  if(order.status==='accepted'||order.status==='preparing'){
+   const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
+   if(order.status==='accepted'){
+    const processing=document.createElement('button');processing.type='button';processing.textContent='Processing';processing.style.cssText='border:0;border-radius:9px;background:#d97706;color:white;padding:10px 14px;font-weight:800';
+    processing.onclick=async()=>{processing.disabled=true;try{await updateDoc(doc(db,'orders',order.id),{status:'preparing',processingAt:serverTimestamp(),updatedAt:serverTimestamp()});showMessage('ऑर्डर Processing में चला गया।');}catch(e){processing.disabled=false;showMessage('Processing शुरू नहीं हुआ: '+(e.code||e.message));}};actions.append(processing);
+   }
+   if(order.status==='preparing'){
+    const dispatch=document.createElement('button');dispatch.type='button';dispatch.textContent='Dispatch';dispatch.style.cssText='border:0;border-radius:9px;background:#087f3d;color:white;padding:10px 14px;font-weight:800';
+    dispatch.onclick=async()=>{dispatch.disabled=true;try{await updateDoc(doc(db,'orders',order.id),{status:'dispatched',dispatchedAt:serverTimestamp(),updatedAt:serverTimestamp()});showMessage('ऑर्डर Dispatch हो गया। Admin Panel में Complete दिखेगा।');}catch(e){dispatch.disabled=false;showMessage('Dispatch नहीं हुआ: '+(e.code||e.message));}};actions.append(dispatch);
+   }
+   item.append(actions);
+  }
+  if(order.status==='dispatched'){const done=document.createElement('small');done.textContent='Dispatched · Admin में Complete';done.style.cssText='display:block;color:#087f3d;font-weight:800;margin-top:8px';item.append(done);}
   orderList.append(item);
  });
  document.getElementById('orderCount').textContent=orders.length;
