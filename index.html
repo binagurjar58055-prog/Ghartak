@@ -245,7 +245,9 @@ const img=id=>id.startsWith('http')?id:'https://images.unsplash.com/'+id+'?auto=
 
 const emoji={"सेब":"🍎","केला":"🍌","संतरा":"🍊","अंगूर":"🍇","आलू":"🥔","प्याज":"🧅","टमाटर":"🍅","गाजर":"🥕","दूध":"🥛","दही":"🥣","पनीर":"🧀","चावल":"🍚","आटा":"🌾","दाल":"🫘","खाने का तेल":"🫒","देसी घी":"🧈","हल्दी पाउडर":"🟡","लाल मिर्च":"🌶️","पारले-G बिस्कुट":"🍪","क्रीम बिस्कुट":"🍪","चिप्स":"🥔","नमकीन":"🥨","ब्रेड":"🍞","बन":"🥯","रस्क":"🍞","सैंडविच":"🥪","कोला ड्रिंक":"🥤","लेमन ड्रिंक":"🍋","बादाम":"🌰","काजू":"🥜","शैम्पू":"🧴","साबुन":"🧼","फ्लोर क्लीनर":"🧹","डिटर्जेंट":"🫧","अगरबत्ती":"🪔","कपूर":"⚪","दीया":"🪔","बेबी वाइप्स":"🧻","बेबी साबुन":"🧼"};
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
-function photoError(el,name){if(el.dataset.fallbackShown)return;el.dataset.fallbackShown='1';const fallback=document.createElement('div');fallback.className='photo-fallback';fallback.setAttribute('role','img');fallback.setAttribute('aria-label',String(name||'')+' की फोटो उपलब्ध नहीं');fallback.textContent='फोटो उपलब्ध नहीं';el.replaceWith(fallback);}
+const categoryPhotoIds={fruit:'photo-1610832958506-aa56368176cf',veg:'photo-1597362925123-77861d3fbac7',dairy:'photo-1550583724-b2692b85b150',grocery:'photo-1574323347407-f5e1ad6d020b',oil:'photo-1474979266404-7eaacbcd87c5',spice:'photo-1596040033229-a9821ebd058d',snack:'photo-1558961363-fa8fdf82db35',bakery:'photo-1509440159596-0249088772ff',drink:'photo-1629203851122-3726ecdf080e',dry:'photo-1608797178974-15b35a64ede9',care:'photo-1608248543803-ba4f8c70ae0b',clean:'photo-1585421514738-01798e348b17',puja:'photo-1603006905003-be475563bc59',baby:'photo-1515488042361-ee00e0ddd4e4'};
+function itemPhotoUrl(name,category='grocery'){return img(categoryPhotoIds[category]||categoryPhotoIds.grocery);}
+function photoError(el,name){if(!el||el.dataset.fallbackShown)return;const fallback=el.dataset.categoryFallback;if(fallback){el.dataset.fallbackShown='1';el.src=fallback;el.style.display='';return;}el.dataset.fallbackShown='1';const holder=document.createElement('div');holder.className='photo-fallback';holder.setAttribute('role','img');holder.setAttribute('aria-label',String(name||'')+' की फोटो उपलब्ध नहीं');holder.textContent='फोटो उपलब्ध नहीं';el.replaceWith(holder);}
 const cats=[
 ['फल','fruit','photo-1610832958506-aa56368176cf'],
 ['सब्जियां','veg','photo-1597362925123-77861d3fbac7'],
@@ -341,14 +343,14 @@ let list=p.filter(x=>(active==='all'||x[1]===active)&&x[0].toLowerCase().include
 document.getElementById('heading').textContent=active==='all'?'आज के खास ऑफर':cats.find(c=>c[1]===active)[0]+' के सामान';
 
 document.getElementById('products').innerHTML=list.length?list.map(x=>{
-let i=p.indexOf(x),n=cart[i]||0;
-return `<div class="product">
-<img loading="lazy" decoding="async" src="${escapeHtml(img(x[4]))}" alt="${escapeHtml(x[0])}" onerror="this.style.display='none'">
+let i=p.indexOf(x),n=cart[i]||0,categoryFallback=itemPhotoUrl(x[0],x[1]);
+return `<div class="product" data-product-index="${i}">
+<img loading="lazy" decoding="async" src="${escapeHtml(img(x[4]||categoryPhotoIds[x[1]]||categoryPhotoIds.grocery))}" data-category-fallback="${escapeHtml(categoryFallback)}" alt="${escapeHtml(x[0])}" onerror="photoError(this,this.alt)">
 <h3>${escapeHtml(x[0])}</h3>
 <div class="muted">${escapeHtml(x[3])}</div>
 <div class="productbottom">
-<div class="price">₹${x[2]}</div>
-${n?`<span class="qty"><button onclick="change(${i},-1)">−</button>${escapeHtml(cartQuantityLabel(x[3],n))}<button onclick="change(${i},1)">+</button></span>`:`<button class="add" onclick="change(${i},1)">ADD +</button>`}
+<div class="price">₹${Number(x[2]||0).toLocaleString('en-IN')}</div>
+<div class="product-quantity">${n?`<span class="qty"><button onclick="change(${i},-1)">−</button>${escapeHtml(cartQuantityLabel(x[3],n))}<button onclick="change(${i},1)">+</button></span>`:`<button class="add" onclick="change(${i},1)">ADD +</button>`}</div>
 </div>
 </div>`}).join(''):'<div class="empty">इस कैटेगरी में सामान नहीं मिला।</div>';
 }
@@ -399,9 +401,17 @@ function change(i,d){
   if(!current){cart[i]=steps[0]/baseGram;}
   else{let position=steps.findIndex(value=>value>=currentGrams);if(position<0)position=steps.length-1;if(d>0&&steps[position]<=currentGrams)position=Math.min(position+1,steps.length-1);else if(d<0&&steps[position]>=currentGrams)position=Math.max(0,position-1);if(d<0&&position===0)delete cart[i];else cart[i]=steps[position]/baseGram;}
  }else{cart[i]=(cart[i]||0)+d;if(cart[i]<=0)delete cart[i];}
- render();
+ updateProductCard(i);
  updateCount();
  if(document.getElementById('overlay')?.style.display==='block')renderCart();
+}
+function updateProductCard(i){
+ const card=document.querySelector(`.product[data-product-index="${i}"]`);
+ if(!card)return;
+ const holder=card.querySelector('.product-quantity');
+ if(!holder)return;
+ const quantity=Number(cart[i]||0),item=p[i];
+ holder.innerHTML=quantity?`<span class="qty"><button onclick="change(${i},-1)">−</button>${escapeHtml(cartQuantityLabel(item[3],quantity))}<button onclick="change(${i},1)">+</button></span>`:`<button class="add" onclick="change(${i},1)">ADD +</button>`;
 }
 
 function updateCount(){
