@@ -341,7 +341,7 @@ document.getElementById('heading').textContent=active==='all'?'आज के ख
 document.getElementById('products').innerHTML=list.length?list.map(x=>{
 let i=p.indexOf(x),n=cart[i]||0;
 return `<div class="product">
-<img loading="lazy" decoding="async" src="${img(x[4])}" alt="${escapeHtml(x[0])}" onerror="this.style.display='none'">
+<img loading="lazy" decoding="async" src="${escapeHtml(img(x[4]))}" alt="${escapeHtml(x[0])}" onerror="this.style.display='none'">
 <h3>${escapeHtml(x[0])}</h3>
 <div class="muted">${escapeHtml(x[3])}</div>
 <div class="productbottom">
