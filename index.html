@@ -715,9 +715,20 @@ window.placeOrder=async()=>{
   batch.set(orderRef,orderData);
   batch.set(doc(profileDb,'privateOrders',orderRef.id),privateData);
   await batch.commit();
-  try{const token=await user.getIdToken();const dispatch=await fetch("https://ghartak.dkgurjar4880.workers.dev/v1/orders/dispatch",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({orderId:orderRef.id})});const dispatchResult=await dispatch.json();if(!dispatch.ok||!dispatchResult.ok)console.warn("Order dispatch did not start:",dispatchResult.error||dispatch.status);}catch(dispatchError){console.warn("Order dispatch request failed:",dispatchError);}
-  cart={};render();updateCount();status.textContent='';
-  button.textContent='Order Placed';button.disabled=true;
+  let dispatchMessage='दुकान को ऑर्डर भेज दिया गया है।';
+  let dispatchStarted=false;
+  try{
+   const token=await user.getIdToken();
+   const dispatch=await fetch("https://ghartak.dkgurjar4880.workers.dev/v1/orders/dispatch",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({orderId:orderRef.id})});
+   const raw=await dispatch.text();let dispatchResult={};try{dispatchResult=JSON.parse(raw)}catch{}
+   if(!dispatch.ok||!dispatchResult.ok)throw new Error(dispatchResult.error||('Server error '+dispatch.status+(raw?' · '+raw.slice(0,160):'')));
+   dispatchStarted=true;
+  }catch(dispatchError){
+   console.error("Order dispatch failed:",dispatchError);
+   dispatchMessage='ऑर्डर सेव हो गया है, लेकिन दुकान तक नहीं पहुँचा: '+(dispatchError.message||'कनेक्शन की समस्या')+'। मेरे ऑर्डर में जाकर दोबारा भेजें।';
+  }
+  cart={};render();updateCount();status.textContent=dispatchMessage;
+  button.textContent=dispatchStarted?'Order Placed':'Order Saved';button.disabled=true;
  }catch(error){
   status.textContent='ऑर्डर सेव नहीं हुआ: '+(error.code||error.message);
   button.disabled=false;
