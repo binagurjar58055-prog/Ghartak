@@ -247,7 +247,14 @@ const emoji={"सेब":"🍎","केला":"🍌","संतरा":"🍊","
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 const categoryPhotoIds={fruit:'photo-1610832958506-aa56368176cf',veg:'photo-1597362925123-77861d3fbac7',dairy:'photo-1550583724-b2692b85b150',grocery:'photo-1574323347407-f5e1ad6d020b',oil:'photo-1474979266404-7eaacbcd87c5',spice:'photo-1596040033229-a9821ebd058d',snack:'photo-1558961363-fa8fdf82db35',bakery:'photo-1509440159596-0249088772ff',drink:'photo-1629203851122-3726ecdf080e',dry:'photo-1608797178974-15b35a64ede9',care:'photo-1608248543803-ba4f8c70ae0b',clean:'photo-1585421514738-01798e348b17',puja:'photo-1603006905003-be475563bc59',baby:'photo-1515488042361-ee00e0ddd4e4'};
 function itemPhotoUrl(name,category='grocery'){return img(categoryPhotoIds[category]||categoryPhotoIds.grocery);}
-function photoError(el,name){if(!el||el.dataset.fallbackShown)return;const fallback=el.dataset.categoryFallback;if(fallback){el.dataset.fallbackShown='1';el.src=fallback;el.style.display='';return;}el.dataset.fallbackShown='1';const holder=document.createElement('div');holder.className='photo-fallback';holder.setAttribute('role','img');holder.setAttribute('aria-label',String(name||'')+' की फोटो उपलब्ध नहीं');holder.textContent='फोटो उपलब्ध नहीं';el.replaceWith(holder);}
+function photoError(el,name){
+ if(!el)return;
+ const fallback=el.dataset.categoryFallback;
+ if(!el.dataset.fallbackShown&&fallback){el.dataset.fallbackShown='1';el.src=fallback;el.style.display='';return;}
+ if(el.dataset.placeholderShown)return;
+ el.dataset.placeholderShown='1';
+ const holder=document.createElement('div');holder.className='photo-fallback';holder.setAttribute('role','img');holder.setAttribute('aria-label',String(name||'')+' की फोटो उपलब्ध नहीं');holder.textContent='फोटो उपलब्ध नहीं';el.replaceWith(holder);
+}
 const cats=[
 ['फल','fruit','photo-1610832958506-aa56368176cf'],
 ['सब्जियां','veg','photo-1597362925123-77861d3fbac7'],
@@ -590,7 +597,7 @@ async function selectCustomerShop(shop,manual=false){
  const sameShop=selectedShop?.uid===shop.uid;
  selectedShop=shop;selectedShopManually=manual===true||(sameShop&&selectedShopManually);
  if(!sameShop){cart={};p=[];}
- saveCustomerCart();
+ if(manual===true)saveCustomerCart();
  active='all';
  document.getElementById('search').value='';
  if(shopProductsUnsubscribe){shopProductsUnsubscribe();shopProductsUnsubscribe=null;}
