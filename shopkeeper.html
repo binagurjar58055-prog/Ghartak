@@ -559,7 +559,7 @@ function renderOrders(){
      const reason=(error.code?error.code+' · ':'')+(error.message||'Unknown error');
      acceptError.textContent='Accept failed: '+reason;
      showMessage('ऑर्डर स्वीकार नहीं हुआ। नीचे कारण देखें।');
-     acceptError.scrollIntoView({behavior:'smooth',block:'center'});
+     // Keep the page position stable; do not scroll the bottom navigation when acceptance fails.
     }
    });item.append(accept,acceptError);
   }
