@@ -266,7 +266,7 @@ async function loadDispatchCandidates(env, order, privateOrder) {
     const chosen = await getFirestoreDocument(env,"shops",order.shopkeeperUid);
     if (!chosen) throw new Error("Selected shop was not found");
     const shop = firestoreFields(chosen.fields);
-    if (shop.status !== "active" || shop.subscriptionActive === false || shop.shopOpen === false) throw new Error("Selected shop is not active or subscribed");
+    if (shop.status !== "active" || shop.subscriptionActive !== true || shop.shopOpen === false) throw new Error("Selected shop is not active or subscribed");
     return [{uid:order.shopkeeperUid,name:shop.shopName || order.shopName || "GharTak दुकान"}];
   }
   const query = {structuredQuery:{
@@ -275,7 +275,7 @@ async function loadDispatchCandidates(env, order, privateOrder) {
   }};
   const results = await firestoreAdminRequest(env,":runQuery",{method:"POST",body:JSON.stringify(query)});
   const shops = results.map(row=>row.document).filter(Boolean).map(doc=>({uid:doc.name.split("/").pop(),...firestoreFields(doc.fields)}))
-    .filter(shop=>shop.status==="active" && shop.subscriptionActive!==false && shop.shopOpen!==false && typeof shop.latitude==="number" && typeof shop.longitude==="number");
+    .filter(shop=>shop.status==="active" && shop.subscriptionActive===true && shop.shopOpen!==false && typeof shop.latitude==="number" && typeof shop.longitude==="number");
   const lat=privateOrder.deliveryLatitude, lon=privateOrder.deliveryLongitude;
   if(typeof lat!=="number" || typeof lon!=="number") throw new Error("Customer delivery location is required to find nearby shops");
   const distance=(shop)=>{const rad=x=>x*Math.PI/180;const dLat=rad(shop.latitude-lat),dLon=rad(shop.longitude-lon);const a=Math.sin(dLat/2)**2+Math.cos(rad(lat))*Math.cos(rad(shop.latitude))*Math.sin(dLon/2)**2;return 6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));};
