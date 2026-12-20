@@ -299,6 +299,12 @@ async function beginOrderDispatch(env, uid, orderId) {
   const privateOrder=firestoreFields(privateDoc.fields);
   const candidates=await loadDispatchCandidates(env,order,privateOrder);
   if(!candidates.length) throw new Error("No active subscribed shops are available");
+  // Send the order to the shop whose products the customer selected first.
+  // If that shop is not eligible, keep the nearest-first fallback order.
+  if(typeof order.shopkeeperUid==="string" && order.shopkeeperUid) {
+    const preferredIndex=candidates.findIndex(shop=>shop.uid===order.shopkeeperUid);
+    if(preferredIndex>0) candidates.unshift(candidates.splice(preferredIndex,1)[0]);
+  }
   const id=env.ORDER_COORDINATOR.idFromName("order-"+orderId);
   const coordinator=env.ORDER_COORDINATOR.get(id);
   const response=await coordinator.fetch("https://coordinator/start",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId,candidates})});
