@@ -244,7 +244,8 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
 const img=id=>id.startsWith('http')?id:'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w=450&q=80';
 
 const emoji={"सेब":"🍎","केला":"🍌","संतरा":"🍊","अंगूर":"🍇","आलू":"🥔","प्याज":"🧅","टमाटर":"🍅","गाजर":"🥕","दूध":"🥛","दही":"🥣","पनीर":"🧀","चावल":"🍚","आटा":"🌾","दाल":"🫘","खाने का तेल":"🫒","देसी घी":"🧈","हल्दी पाउडर":"🟡","लाल मिर्च":"🌶️","पारले-G बिस्कुट":"🍪","क्रीम बिस्कुट":"🍪","चिप्स":"🥔","नमकीन":"🥨","ब्रेड":"🍞","बन":"🥯","रस्क":"🍞","सैंडविच":"🥪","कोला ड्रिंक":"🥤","लेमन ड्रिंक":"🍋","बादाम":"🌰","काजू":"🥜","शैम्पू":"🧴","साबुन":"🧼","फ्लोर क्लीनर":"🧹","डिटर्जेंट":"🫧","अगरबत्ती":"🪔","कपूर":"⚪","दीया":"🪔","बेबी वाइप्स":"🧻","बेबी साबुन":"🧼"};
-function photoError(el,name){if(el.dataset.fallbackShown)return;el.dataset.fallbackShown='1';el.outerHTML=`<div class="photo-fallback" role="img" aria-label="${name} की फोटो उपलब्ध नहीं">फोटो उपलब्ध नहीं</div>`;}
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function photoError(el,name){if(el.dataset.fallbackShown)return;el.dataset.fallbackShown='1';const fallback=document.createElement('div');fallback.className='photo-fallback';fallback.setAttribute('role','img');fallback.setAttribute('aria-label',String(name||'')+' की फोटो उपलब्ध नहीं');fallback.textContent='फोटो उपलब्ध नहीं';el.replaceWith(fallback);}
 const cats=[
 ['फल','fruit','photo-1610832958506-aa56368176cf'],
 ['सब्जियां','veg','photo-1597362925123-77861d3fbac7'],
@@ -340,9 +341,9 @@ document.getElementById('heading').textContent=active==='all'?'आज के ख
 document.getElementById('products').innerHTML=list.length?list.map(x=>{
 let i=p.indexOf(x),n=cart[i]||0;
 return `<div class="product">
-<img loading="lazy" decoding="async" src="${img(x[4])}" alt="${x[0]}" onerror='photoError(this,"${x[0]}")'>
-<h3>${x[0]}</h3>
-<div class="muted">${x[3]}</div>
+<img loading="lazy" decoding="async" src="${img(x[4])}" alt="${escapeHtml(x[0])}" onerror="this.style.display='none'">
+<h3>${escapeHtml(x[0])}</h3>
+<div class="muted">${escapeHtml(x[3])}</div>
 <div class="productbottom">
 <div class="price">₹${x[2]}</div>
 ${n?`<span class="qty"><button onclick="change(${i},-1)">−</button>${cartQuantityLabel(x[3],n)}<button onclick="change(${i},1)">+</button></span>`:`<button class="add" onclick="change(${i},1)">ADD +</button>`}
@@ -413,7 +414,7 @@ orderButton.textContent='ऑर्डर करें';
 document.getElementById('orderStatus').textContent='';
 let ks=Object.keys(cart);
 document.getElementById('cart').innerHTML=ks.length?ks.map(k=>
-`<div class="cartline"><span>${p[k][0]} · ${cartQuantityLabel(p[k][3],cart[k])}</span><b>₹${p[k][2]*cart[k]}</b></div>`).join(''):'<div class="empty">आपका कार्ट खाली है।</div>';
+`<div class="cartline"><span>${escapeHtml(p[k][0])} · ${escapeHtml(cartQuantityLabel(p[k][3],cart[k]))}</span><b>₹${p[k][2]*cart[k]}</b></div>`).join(''):'<div class="empty">आपका कार्ट खाली है।</div>';
 document.getElementById('total').textContent=ks.reduce((s,k)=>s+p[k][2]*cart[k],0);
 }
 
@@ -475,7 +476,7 @@ function renderShopChoices(shops,targetId='shopChoices',statusId='shopStatus'){
  const status=document.getElementById(statusId),holder=document.getElementById(targetId);
  if(targetId==='shopChoices'){
   holder.style.display='grid';
-  holder.innerHTML=shops.length?shops.map((s,i)=>'<div style="border:1px solid #e2e8e2;border-radius:9px;padding:8px 10px;background:#fff;font-size:12px;font-weight:700">'+(i+1)+'. '+(s.shopName||'GharTak दुकान')+' <span style="color:#087f3d;font-weight:800">· OPEN</span></div>').join(''):'<div class="muted"></div>';
+  holder.innerHTML=shops.length?shops.map((s,i)=>'<div style="border:1px solid #e2e8e2;border-radius:9px;padding:8px 10px;background:#fff;font-size:12px;font-weight:700">'+(i+1)+'. ' +escapeHtml(s.shopName||'GharTak दुकान')+' <span style="color:#087f3d;font-weight:800">· OPEN</span></div>').join(''):'<div class="muted"></div>';
   status.textContent=shops.length+' सदस्यता वाली सक्रिय दुकानें। सबसे ऊपर वाली दुकान का सामान अपने-आप दिखेगा।';
   return;
  }
@@ -484,7 +485,7 @@ function renderShopChoices(shops,targetId='shopChoices',statusId='shopStatus'){
  const distance=s=>{if(!nearbyCustomerPoint||typeof s.latitude!=='number'||typeof s.longitude!=='number')return Infinity;const r=Math.PI/180,lat1=nearbyCustomerPoint.latitude,lat2=s.latitude,dlat=(lat2-lat1)*r,dlng=(s.longitude-nearbyCustomerPoint.longitude)*r;const a=Math.sin(dlat/2)**2+Math.cos(lat1*r)*Math.cos(lat2*r)*Math.sin(dlng/2)**2;return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));};
  if(window.shopListMode==='nearby'&&nearbyCustomerPoint)sorted.sort((a,b)=>distance(a)-distance(b));
  status.textContent=sorted.length+' सक्रिय दुकानें मिलीं। अपनी दुकान चुनें।';
- holder.innerHTML=sorted.map(s=>{const open=s.shopOpen!==false;return '<button type="button" data-shop="'+s.uid+'" '+(open?'':'disabled')+' style="text-align:left;border:1px solid '+(selectedShop?.uid===s.uid?'#087f3d':'#e2e8e2')+';background:'+(open?(selectedShop?.uid===s.uid?'#edf8ef':'#fff'):'#f2f2f2')+';border-radius:11px;padding:11px;font-size:14px;font-weight:800;color:#17251d;opacity:'+(open?'1':'.72')+'">'+(s.shopName||'GharTak दुकान')+'<small style="display:block;font-size:11px;font-weight:800;color:'+(open?'#087f3d':'#b3261e')+';margin-top:4px">'+(open?'OPEN':'CLOSE')+'</small><small style="display:block;font-size:11px;font-weight:400;color:#68736c;margin-top:4px">'+(s.address||'पता उपलब्ध नहीं')+(window.shopListMode==='nearby'&&Number.isFinite(distance(s))?' · '+distance(s).toFixed(1)+' किमी दूर':'')+'</small></button>';}).join('');
+ holder.innerHTML=sorted.map(s=>{const open=s.shopOpen!==false;return '<button type="button" data-shop="'+s.uid+'" '+(open?'':'disabled')+' style="text-align:left;border:1px solid '+(selectedShop?.uid===s.uid?'#087f3d':'#e2e8e2')+';background:'+(open?(selectedShop?.uid===s.uid?'#edf8ef':'#fff'):'#f2f2f2')+';border-radius:11px;padding:11px;font-size:14px;font-weight:800;color:#17251d;opacity:'+(open?'1':'.72')+'">' +escapeHtml(s.shopName||'GharTak दुकान')+'<small style="display:block;font-size:11px;font-weight:800;color:'+(open?'#087f3d':'#b3261e')+';margin-top:4px">'+(open?'OPEN':'CLOSE')+'</small><small style="display:block;font-size:11px;font-weight:400;color:#68736c;margin-top:4px">' +escapeHtml(s.address||'पता उपलब्ध नहीं')+(window.shopListMode==='nearby'&&Number.isFinite(distance(s))?' · '+distance(s).toFixed(1)+' किमी दूर':'')+'</small></button>';}).join('');
  holder.querySelectorAll('[data-shop]').forEach(btn=>btn.addEventListener('click',()=>{const shop=sorted.find(s=>s.uid===btn.dataset.shop);closeShopList();selectCustomerShop(shop,true);}));
 }
 window.closeShopList=()=>{document.getElementById('shopListOverlay').style.display='none';};
