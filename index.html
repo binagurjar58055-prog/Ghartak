@@ -565,7 +565,7 @@ function renderShopChoices(shops,targetId='shopChoices',statusId='shopStatus'){
  if(targetId==='shopChoices'){
   holder.style.display='grid';
   holder.innerHTML=shops.length?shops.map((s,i)=>'<div style="border:1px solid #e2e8e2;border-radius:9px;padding:8px 10px;background:#fff;font-size:12px;font-weight:700">'+(i+1)+'. ' +escapeHtml(s.shopName||'GharTak दुकान')+' <span style="color:#087f3d;font-weight:800">· OPEN</span></div>').join(''):'<div class="muted"></div>';
-  status.textContent=shops.length+' सदस्यता वाली सक्रिय दुकानें। सबसे ऊपर वाली दुकान का सामान अपने-आप दिखेगा।';
+  status.textContent=shops.length+' सदस्यता वाली सक्रिय दुकानें। चुनी गई दुकान का सामान नीचे दिखेगा।';
   return;
  }
  if(!shops.length){status.textContent='अभी कोई सक्रिय दुकान उपलब्ध नहीं है।';holder.innerHTML='';return;}
@@ -590,6 +590,7 @@ async function selectCustomerShop(shop,manual=false){
  const sameShop=selectedShop?.uid===shop.uid;
  selectedShop=shop;selectedShopManually=manual===true||(sameShop&&selectedShopManually);
  if(!sameShop){cart={};p=[];}
+ saveCustomerCart();
  active='all';
  document.getElementById('search').value='';
  if(shopProductsUnsubscribe){shopProductsUnsubscribe();shopProductsUnsubscribe=null;}
@@ -861,7 +862,8 @@ window.saveCustomerProfile=async()=>{
  const phoneNumber=document.getElementById('profilePhone').value.trim();
  const address=document.getElementById('profileAddress').value.trim();
  if(!displayName){status.textContent='कृपया अपना नाम लिखें।';return;}
- if(phoneNumber&&!/^[0-9]{10}$/.test(phoneNumber)){status.textContent='मोबाइल नंबर के 10 अंक भरें।';return;}
+ if(!/^[0-9]{10}$/.test(phoneNumber)){status.textContent='कृपया मोबाइल नंबर के 10 अंक भरें।';return;}
+ if(!address){status.textContent='कृपया पूरा डिलीवरी पता लिखें।';return;}
  button.disabled=true;status.textContent='सेव हो रहा है…';
  try{
   const locationData=window.selectedDeliveryCoordinates?{deliveryLatitude:window.selectedDeliveryCoordinates.latitude,deliveryLongitude:window.selectedDeliveryCoordinates.longitude}:{};
