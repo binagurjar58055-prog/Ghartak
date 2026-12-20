@@ -177,12 +177,10 @@ service cloud.firestore {
       function parentOrder() {
         return get(/databases/$(database)/documents/orders/$(orderId)).data;
       }
+      // Customer identity and address are never readable by shopkeepers.
       allow read: if isAdmin()
         || (signedIn() && resource.data.customerUid == request.auth.uid)
-        || (signedIn() && parentOrder().deliveryUid == request.auth.uid && activeDelivery(request.auth.uid))
-      || (signedIn() && parentOrder().shopkeeperUid == request.auth.uid
-          && parentOrder().acceptedBy == request.auth.uid
-          && parentOrder().status == 'accepted');
+        || (signedIn() && parentOrder().deliveryUid == request.auth.uid && activeDelivery(request.auth.uid));
       allow create: if isAdmin() || (signedIn()
         && request.resource.data.customerUid == request.auth.uid
         && request.resource.data.keys().hasOnly(['customerUid','customerName','customerPhone','deliveryAddress','deliveryLatitude','deliveryLongitude'])
