@@ -183,13 +183,20 @@ header{background:linear-gradient(110deg,#064db8,#0878ed);color:#fff;box-shadow:
 .role-dashboard-welcome .role-dashboard-copy{background:#fff}
 @media(min-width:850px){header{margin-left:205px}.role-dashboard-welcome,main{margin-left:205px;max-width:none}.bottomnav{left:0;right:auto;top:0;bottom:0;width:190px;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;padding:105px 12px 20px;border-top:0;border-right:1px solid #e2e9f3;box-shadow:3px 0 15px #00000008}.navbtn{flex-direction:row;justify-content:flex-start;gap:12px;padding:13px 12px;border-radius:10px;font-size:14px}.navbtn b{font-size:20px}.navbtn.active{background:#176be0;color:#fff}}
 </style>
-</head>
+<style id="dashboard-header-role-photo-style">
+.role-head-photo{width:54px;height:54px;min-width:54px;object-fit:contain;border-radius:13px;background:#ffffff;padding:3px;box-shadow:0 2px 8px #001b4530;display:block}
+.role-head-photo-empty{width:54px;height:54px;min-width:54px;border-radius:13px;background:#ffffff18;border:1px dashed #ffffff88;display:block}
+.gt-brand{align-items:center;gap:9px}
+.gt-brand-copy{display:flex;flex-direction:column;justify-content:center}
+.gt-brand .gt-tag{display:block;font-size:11px;line-height:1.25;margin-top:3px;letter-spacing:.1px}
+@media(max-width:480px){.role-head-photo,.role-head-photo-empty{width:48px;height:48px;min-width:48px}.gt-brand{gap:7px}.gt-brand .gt-tag{font-size:10px}}
+</style></head>
 
 <body class="app-loading"><div id="appLoadingScreen" role="status" aria-live="polite"><span class="spinner"></span><span>GharTak खुल रहा है…</span></div>
 <header>
 <div class="top">
 <div class="brandlock">
-<div class="gt-brand"><svg class="gt-mark" viewBox="0 0 72 72" role="img" aria-label="GharTak logo"><path d="M7 31 36 7l29 24" fill="none" stroke="#ff8a00" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 29v34h42V29" fill="none" stroke="#ff8a00" stroke-width="7" stroke-linejoin="round"/><path d="M22 36h7l5 19h22l5-14H32" fill="none" stroke="#123f78" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="61" r="3.5" fill="#123f78"/><circle cx="53" cy="61" r="3.5" fill="#123f78"/></svg><span class="gt-brand-copy"><span class="gt-word"><span>Ghar</span><span>Tak</span></span><span class="gt-tag">हर जरूरत, घर तक!</span></span></div>
+<div class="gt-brand"><img class="role-head-photo" src="./login-assets/customer.webp" alt="कस्टमर पैनल फोटो"><span class="gt-brand-copy"><span class="gt-word"><span>Ghar</span><span>Tak</span></span><span class="gt-tag">कस्टमर पैनल</span></span></div>
 </div>
 <div class="location" onclick="openMapPicker()"><span class="pin">📍</span><span>आपका लोकेशन<small>डिलीवरी पता चुनें⌄</small></span></div>
 <div class="delivery">🛵 10–30 मिनट<br>में डिलीवरी</div>
