@@ -139,9 +139,15 @@ service cloud.firestore {
         || (signedIn()
           && resource.data.shopkeeperUid == request.auth.uid
           && resource.data.acceptedBy == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','processingAt','dispatchedAt','updatedAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','processingAt','preparedItemIndexes','packingComplete','packedAt','dispatchedAt','completedAt','updatedAt'])
+          && request.resource.data.preparedItemIndexes is list
+          && request.resource.data.preparedItemIndexes.size() <= resource.data.items.size()
           && ((resource.data.status == 'accepted' && request.resource.data.status == 'preparing' && request.resource.data.processingAt is timestamp)
-            || (resource.data.status == 'preparing' && request.resource.data.status == 'dispatched' && request.resource.data.dispatchedAt is timestamp)))
+            || (resource.data.status == 'accepted' && request.resource.data.status == 'accepted')
+            || (resource.data.status == 'preparing' && request.resource.data.status == 'preparing')
+            || (resource.data.status == 'preparing' && request.resource.data.status == 'dispatched' && resource.data.packingComplete == true && resource.data.preparedItemIndexes.size() == resource.data.items.size() && request.resource.data.dispatchedAt is timestamp && request.resource.data.completedAt is timestamp))
+          && (!('packingComplete' in request.resource.data) || request.resource.data.packingComplete == true)
+          && (!('packedAt' in request.resource.data) || request.resource.data.packedAt is timestamp))
         || (signedIn()
           && resource.data.deliveryUid == request.auth.uid
           && activeDelivery(request.auth.uid)
