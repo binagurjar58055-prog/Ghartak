@@ -463,7 +463,7 @@ window.setCartActiveOrder=order=>{
  cartActiveOrder=order;
  const status=document.getElementById('orderStatus');
  if(status){
-  if(order)status.textContent='आपका ऑर्डर '+(order.orderNumber||order.id)+' · स्थिति: '+({placed:'दुकान को भेजा जा रहा है',accepted:'दुकान ने स्वीकार किया',confirmed:'ऑर्डर स्वीकार हुआ',preparing:'सामान तैयार हो रहा है',out_for_delivery:'डिलीवरी के लिए निकल गया',dispatched:'दुकान से भेज दिया गया'}[order.status]||order.status||'अपडेट हो रहा है');
+  if(order)status.textContent='आपका ऑर्डर '+(order.orderNumber||order.id)+' · स्थिति: '+({placed:'Order Confirmed · दुकान खोज रहे हैं',accepted:'दुकान ने स्वीकार किया',confirmed:'ऑर्डर स्वीकार हुआ',preparing:'सामान तैयार हो रहा है',out_for_delivery:'डिलीवरी के लिए निकल गया',dispatched:'दुकान से भेज दिया गया'}[order.status]||order.status||'अपडेट हो रहा है');
   else if(status.textContent==='ऑर्डर स्थिति लोड हो रही है…')status.textContent='';
  }
  renderCartOrderButton();
@@ -658,7 +658,7 @@ window.showMyOrders=async()=>{
    if(customerOrderTimer)clearInterval(customerOrderTimer);
    if(snap.empty){status.textContent='अभी आपका कोई ऑर्डर नहीं है।';list.innerHTML='';return;}
    const orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>orderTimestampMillis(b.createdAt)-orderTimestampMillis(a.createdAt));
-   const statusText={placed:'Finding Nearby Shop',accepted:'दुकान ने ऑर्डर स्वीकार कर लिया',confirmed:'ऑर्डर स्वीकार हुआ',preparing:'Processing — दुकान सामान तैयार कर रही है',out_for_delivery:'डिलीवरी के लिए निकल गया',dispatched:'दुकान ने ऑर्डर Dispatch कर दिया',delivered:'डिलीवर हो गया',cancelled:'Cancelled'};
+   const statusText={placed:'Order Confirmed — Finding Nearby Shop',accepted:'दुकान ने ऑर्डर स्वीकार कर लिया',confirmed:'ऑर्डर स्वीकार हुआ',preparing:'Processing — दुकान सामान तैयार कर रही है',out_for_delivery:'डिलीवरी के लिए निकल गया',dispatched:'दुकान ने ऑर्डर Dispatch कर दिया',delivered:'डिलीवर हो गया',cancelled:'Cancelled'};
    list.innerHTML=orders.map(order=>{
     const date=order.createdAt?.toDate?order.createdAt.toDate().toLocaleString('hi-IN'):'तारीख उपलब्ध नहीं';
     const dispatchLabel=order.status==='placed'?(order.dispatchStatus==='waiting'||order.dispatchStatus==='pending'?'दुकान को भेजा जा रहा है':order.dispatchStatus==='no_shop_accepted'?'अभी किसी दुकान ने ऑर्डर स्वीकार नहीं किया':order.dispatchStatus==='manual_waiting'?'एडमिन ने दुकान असाइन की है — स्वीकृति का इंतज़ार':'दुकान को भेजना बाकी'):'';
