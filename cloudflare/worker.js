@@ -369,16 +369,18 @@ async function createOrFindDemoAuthUser(email, password, displayName, accessToke
   const data = await response.json().catch(() => ({}));
   if (response.ok && data.localId) return data.localId;
   if (data.error?.message === "EMAIL_EXISTS") {
-    const lookup = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + FIREBASE_WEB_API_KEY, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: [email] })
+    const lookup = await fetch("https://identitytoolkit.googleapis.com/v1/projects/" + PROJECT_ID + "/accounts:lookup", {
+      method:"POST",
+      headers:{authorization:"Bearer " + accessToken,"content-type":"application/json"},
+      body:JSON.stringify({email:[email]})
     });
     const found = await lookup.json().catch(() => ({}));
     const user = found.users?.find(item => item.email?.toLowerCase() === email.toLowerCase());
     if (user?.localId) {
-      const update = await fetch(endpoint, {
-        method: "POST",
-        headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
-        body: JSON.stringify({ localId:user.localId, password, emailVerified:true, displayName, disableUser:false })
+      const update = await fetch("https://identitytoolkit.googleapis.com/v1/projects/" + PROJECT_ID + "/accounts:update", {
+        method:"POST",
+        headers:{authorization:"Bearer " + accessToken,"content-type":"application/json"},
+        body:JSON.stringify({localId:user.localId,password,emailVerified:true,displayName,disableUser:false})
       });
       if (update.ok) return user.localId;
     }
