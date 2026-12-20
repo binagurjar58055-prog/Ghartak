@@ -609,7 +609,7 @@ async function selectCustomerShop(shop,manual=false){
   if(savedCart?.shopUid===shop.uid){(savedCart.items||[]).forEach(item=>{if(item.productId&&Number(item.quantity)>0)cartByProductId.set(item.productId,Number(item.quantity));});}
   const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>Number(x.stock)>0);
   p=rows.map(x=>[x.name||'सामान',x.category||'all',Number(x.price)||0,x.unit||'दुकान का सामान',x.image||itemPhotoUrl(x.name||'')||'',x.id,Math.max(0,Number(x.stock)||0)]);
-  cart={};p.forEach((item,index)=>{const quantity=cartByProductId.get(item[5]);if(quantity>0)cart[index]=quantity;});
+  cart={};p.forEach((item,index)=>{const quantity=cartByProductId.get(item[5]);if(quantity>0)cart[index]=Math.min(quantity,item[6]||quantity);});
   render();saveCustomerCart();
   if(savedCart?.shopUid===shop.uid&&savedCart.cartOpen)openCart();
   document.getElementById('shopStatus').textContent=(shop.shopName||'दुकान')+' चुनी गई · '+rows.length+' सामान उपलब्ध';
@@ -800,8 +800,8 @@ window.placeOrder=async()=>{
  const button=document.getElementById('placeOrderButton');
  if(cartOrderIsActive(cartActiveOrder)&&cartActiveOrder.status==='placed'&&!cartActiveOrder.acceptedAt){window.cancelCartOrder();return;}
  if(cartOrderIsActive(cartActiveOrder)){renderCartOrderButton();return;}
- const keys=Object.keys(cart);
- if(!keys.length){status.textContent='आपका कार्ट खाली है। पहले सामान जोड़ें।';return;}
+ const keys=Object.keys(cart).filter(k=>Number.isInteger(Number(k))&&p[Number(k)]&&Number(cart[k])>0);
+ if(!keys.length){status.textContent='आपका कार्ट खाली है या सामान उपलब्ध नहीं है। पहले सामान जोड़ें।';return;}
  if(!profileAuth||!profileDb){status.textContent='सर्वर कनेक्ट नहीं है। कृपया बाद में कोशिश करें।';return;}
  await profileAuth.authStateReady();
  const user=profileAuth.currentUser;
@@ -831,7 +831,9 @@ window.placeOrder=async()=>{
    return;
   }
   const items=keys.filter(k=>p[Number(k)]&&Number(cart[k])>0).map(k=>({productId:p[Number(k)][5]||'',productName:p[Number(k)][0],unit:p[Number(k)][3],unitPrice:p[Number(k)][2],quantity:cart[k],displayQuantity:cartQuantityLabel(p[Number(k)][3],cart[k]),lineTotal:p[Number(k)][2]*cart[k],image:p[Number(k)][4]||''}));
+  if(!items.length){throw new Error('ऑर्डर में कोई उपलब्ध सामान नहीं है।');}
   const total=items.reduce((sum,item)=>sum+item.lineTotal,0);
+  if(!Number.isFinite(total)||total<=0){throw new Error('ऑर्डर की कुल कीमत सही नहीं है।');}
   const now=new Date();
   const orderNumber='GH-'+now.getFullYear().toString().slice(-2)+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+String(now.getSeconds()).padStart(2,'0')+'-'+String(Math.floor(Math.random()*90)+10);
   const orderRef=doc(collection(profileDb,'orders'));
