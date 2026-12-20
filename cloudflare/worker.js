@@ -618,8 +618,9 @@ export class OrderCoordinator {
   }
   async assignCurrent(orderId, candidates, index) {
     const shop=candidates[index];
-    await patchFirestoreDocument(this.env,"orders",orderId,{shopkeeperUid:shop.uid,shopName:shop.name,dispatchStatus:"waiting",dispatchAttempt:index+1,dispatchUpdatedAt:new Date().toISOString()});
+    // Update coordinator state before exposing the new shop assignment in Firestore.
     this.ctx.storage.sql.exec("UPDATE order_dispatch SET current_index=?, stage='first', state='waiting', updated_at=? WHERE order_id=?",index,Date.now(),orderId);
+    await patchFirestoreDocument(this.env,"orders",orderId,{shopkeeperUid:shop.uid,shopName:shop.name,dispatchStatus:"waiting",dispatchAttempt:index+1,dispatchUpdatedAt:new Date().toISOString()});
     await this.ctx.storage.setAlarm(Date.now()+20000);
     return shop;
   }
@@ -654,15 +655,10 @@ export class OrderCoordinator {
     return json({ok:false,error:"Coordinator endpoint not configured"},404);
   }
   async alarm() {
-    const rows=this.ctx.storage.sql.exec("SELECT order_id,candidates,current_index,stage,state FROM order_dispatch WHERE state='waiting'").toArray();
+    const rows=this.ctx.storage.sql.exec("SELECT order_id,candidates,current_index,state FROM order_dispatch WHERE state='waiting'").toArray();
     if(!rows.length) return;
     const row=rows[0], candidates=JSON.parse(row.candidates);
-    if(row.stage==="first") {
-      this.ctx.storage.sql.exec("UPDATE order_dispatch SET stage='second',updated_at=? WHERE order_id=?",Date.now(),row.order_id);
-      await patchFirestoreDocument(this.env,"orders",row.order_id,{dispatchStatus:"pending",dispatchUpdatedAt:new Date().toISOString()});
-      await this.ctx.storage.setAlarm(Date.now()+20000);
-      return;
-    }
+    // Each shop gets one 20-second window. Move directly to the next shop.
     const nextIndex=row.current_index+1;
     if(nextIndex>=candidates.length) {
       this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='exhausted',stage='done',updated_at=? WHERE order_id=?",Date.now(),row.order_id);
