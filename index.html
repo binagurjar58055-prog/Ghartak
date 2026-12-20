@@ -307,6 +307,8 @@ let p=[
 
 let active='all';
 let cart={};
+let cartActiveOrder=null;
+let cartOrderUnsubscribe=null;
 let selectedShop=null;
 let selectedShopManually=false;
 let nearbyCustomerPoint=null;
@@ -405,17 +407,30 @@ function updateCount(){
 document.getElementById('count').textContent=Object.values(cart).reduce((a,b)=>a+b,0);
 }
 
+function renderCartOrderButton(){
+ const button=document.getElementById('placeOrderButton');if(!button)return;
+ if(cartActiveOrder?.status==='placed'&&!cartActiveOrder.acceptedAt){button.textContent='Cancel Order';button.disabled=false;button.onclick=window.cancelCartOrder;}
+ else if(cartActiveOrder?.status==='accepted'||cartActiveOrder?.acceptedAt){button.textContent='Order Confirmed';button.disabled=true;button.onclick=window.placeOrder;}
+ else{button.textContent='ऑर्डर करें';button.disabled=false;button.onclick=window.placeOrder;}
+}
+function watchCartOrderState(){
+ if(!profileAuth||!profileDb)return;
+ profileAuth.authStateReady().then(()=>{
+  const user=profileAuth.currentUser;if(!user)return;
+  if(cartOrderUnsubscribe)cartOrderUnsubscribe();
+  cartOrderUnsubscribe=onSnapshot(query(collection(profileDb,'orders'),where('customerUid','==',user.uid)),snap=>{
+   const orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+   cartActiveOrder=orders.find(o=>o.status==='placed'||o.status==='accepted'||!!o.acceptedAt)||null;renderCartOrderButton();
+  },error=>console.error('Cart order status listener failed:',error));
+ }).catch(error=>console.error('Cart auth state failed:',error));
+}
 function openCart(){
-setNav('cartNav');
-document.getElementById('overlay').style.display='block';
-const orderButton=document.getElementById('placeOrderButton');
-orderButton.disabled=false;
-orderButton.textContent='ऑर्डर करें';
-document.getElementById('orderStatus').textContent='';
-let ks=Object.keys(cart);
-document.getElementById('cart').innerHTML=ks.length?ks.map(k=>
-`<div class="cartline"><span>${escapeHtml(p[k][0])} · ${escapeHtml(cartQuantityLabel(p[k][3],cart[k]))}</span><b>₹${p[k][2]*cart[k]}</b></div>`).join(''):'<div class="empty">आपका कार्ट खाली है।</div>';
-document.getElementById('total').textContent=ks.reduce((s,k)=>s+p[k][2]*cart[k],0);
+ setNav('cartNav');document.getElementById('overlay').style.display='block';document.getElementById('orderStatus').textContent='';
+ watchCartOrderState();renderCartOrderButton();
+ let ks=Object.keys(cart);
+ document.getElementById('cart').innerHTML=ks.length?ks.map(k=>
+ `<div class="cartline"><span>${escapeHtml(p[k][0])} · ${escapeHtml(cartQuantityLabel(p[k][3],cart[k]))}</span><b>₹${p[k][2]*cart[k]}</b></div>`).join(''):'<div class="empty">आपका कार्ट खाली है।</div>';
+ document.getElementById('total').textContent=ks.reduce((s,k)=>s+p[k][2]*cart[k],0);
 }
 
 function closeCart(){
@@ -674,9 +689,23 @@ window.confirmMapLocation=async()=>{
  try{const lat=selectedDeliveryPoint.lat,lng=selectedDeliveryPoint.lng;const response=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lng)+'&accept-language=hi');if(!response.ok)throw new Error('पता नहीं मिला');const result=await response.json();const address=result.display_name||('अक्षांश: '+lat.toFixed(6)+', देशांतर: '+lng.toFixed(6));document.getElementById('profileAddress').value=address;window.selectedDeliveryCoordinates={latitude:lat,longitude:lng};document.getElementById('locationStatus').textContent='मैप पर डिलीवरी की जगह चुन ली गई। अब प्रोफ़ाइल सेव करें।';window.closeMapPicker();}
  catch(error){status.textContent='इस जगह का पता नहीं मिला। थोड़ा पास में पिन रखें और फिर कोशिश करें।';}
 };
+window.cancelCartOrder=async()=>{
+ const status=document.getElementById('orderStatus'),button=document.getElementById('placeOrderButton');
+ if(!cartActiveOrder?.id||cartActiveOrder.status!=='placed'||cartActiveOrder.acceptedAt)return;
+ button.disabled=true;button.textContent='Cancelling…';
+ try{
+  await profileAuth.authStateReady();const user=profileAuth.currentUser;if(!user)throw new Error('कृपया लॉगिन करें');
+  const token=await user.getIdToken();
+  const response=await fetch('https://ghartak.dkgurjar4880.workers.dev/v1/orders/cancel',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({orderId:cartActiveOrder.id})});
+  const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'Order could not be cancelled');
+  cartActiveOrder=null;status.textContent='Order Cancelled';renderCartOrderButton();
+ }catch(error){status.textContent='ऑर्डर रद्द नहीं हुआ: '+error.message;renderCartOrderButton();}
+};
 window.placeOrder=async()=>{
  const status=document.getElementById('orderStatus');
  const button=document.getElementById('placeOrderButton');
+ if(cartActiveOrder?.status==='placed'&&!cartActiveOrder.acceptedAt){window.cancelCartOrder();return;}
+ if(cartActiveOrder?.status==='accepted'||cartActiveOrder?.acceptedAt){renderCartOrderButton();return;}
  const keys=Object.keys(cart);
  if(!keys.length){status.textContent='आपका कार्ट खाली है। पहले सामान जोड़ें।';return;}
  if(!profileAuth||!profileDb){status.textContent='सर्वर कनेक्ट नहीं है। कृपया बाद में कोशिश करें।';return;}
@@ -729,7 +758,7 @@ window.placeOrder=async()=>{
    dispatchMessage='ऑर्डर सेव हो गया है, लेकिन दुकान तक नहीं पहुँचा: '+(dispatchError.message||'कनेक्शन की समस्या')+'। कृपया सहायता से संपर्क करें।';
   }
   cart={};render();updateCount();status.textContent=dispatchMessage;
-  button.textContent=dispatchStarted?'Order Placed':'Order Saved';button.disabled=true;
+  cartActiveOrder={id:orderRef.id,status:'placed'};renderCartOrderButton();
  }catch(error){
   status.textContent='ऑर्डर सेव नहीं हुआ: '+(error.code||error.message);
   button.disabled=false;
