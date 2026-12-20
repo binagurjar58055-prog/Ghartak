@@ -724,7 +724,14 @@ else{
   document.body.classList.remove('app-loading');
   if(!user){window.location.replace('login.html');return;}
   try{
-   const token=await user.getIdTokenResult();
+   // Re-check email verification when the protected panel is opened directly.
+   if(user.emailVerified!==true){
+    await signOut(auth);
+    window.location.replace('login.html');
+    return;
+   }
+   // Refresh claims so the panel uses the latest Firebase authentication state.
+   const token=await user.getIdTokenResult(true);
    const isGharTakOwner=user.email?.toLowerCase()==='binagurjar58055@gmail.com' && token.claims.email_verified===true;
    const approvedShopSnap=await getDoc(doc(db,'shops',user.uid));
    const approvedShop=approvedShopSnap.exists()?approvedShopSnap.data():{};
