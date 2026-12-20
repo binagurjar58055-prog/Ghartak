@@ -526,7 +526,7 @@ function renderOrders(){
   const tag=document.createElement('span');tag.className='tag'+(accepted?' ready':'');
   tag.textContent=order.status==='dispatched'?'Complete':order.status==='preparing'?'Packing':accepted?(isHead?'Processing':'Using'): 'नया ऑर्डर';
   info.append(title,detail);item.append(info,tag);
-  if(accepted&&isHead&&order.acceptedAt&&['accepted','preparing'].includes(order.status)){
+  if(accepted&&order.acceptedAt&&['accepted','preparing'].includes(order.status)){
    const deadline=orderAcceptedMillis(order)+600000;
    if(Number.isFinite(deadline)){const timer=document.createElement('small');timer.dataset.shopkeeperDispatchDeadline=String(deadline);timer.style.cssText='display:block;width:100%;margin-top:5px;color:#9a6700;font-weight:800';const left=deadline-Date.now();if(left>0){const sec=Math.ceil(left/1000);timer.textContent='Dispatch Timer: '+Math.floor(sec/60)+' मिनट '+String(sec%60).padStart(2,'0')+' सेकंड';}else{timer.textContent='10 मिनट पूरे';timer.style.display='none';}item.append(timer);}
   }
