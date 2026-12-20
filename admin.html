@@ -373,6 +373,8 @@ function refreshAdminOrderTimers(){
   if(now<deadline){el.textContent='Dispatch Timer: '+formatAdminDuration(deadline-now);el.style.color='#9a6700';}
   else if(stopped){el.textContent='Warning: 10 मिनट पूरे · Overtime बंद · '+formatAdminDuration(stopped-deadline);el.style.color='#647067';}
   else{el.textContent='Warning: 10 मिनट पूरे · Overtime: '+formatAdminDuration(now-deadline);el.style.color='#b42318';}
+  const button=el.parentElement.querySelector('[data-admin-overtime-stop]');
+  if(button){button.style.display=now>=deadline&&!stopped?'inline-block':'none';button.disabled=!!stopped;}
  });
 }
 setInterval(refreshAdminOrderTimers,1000);
@@ -402,10 +404,9 @@ function renderAdminOrders(){
   const acceptedMs=adminTimeMillis(order.acceptedAt);
   if(acceptedMs){
    const timer=document.createElement('small');timer.dataset.adminAcceptedDeadline=String(acceptedMs+600000);timer.dataset.adminOvertimeStopped=String(adminTimeMillis(order.dispatchOvertimeStoppedAt)||0);timer.style.cssText='display:block;margin-top:7px;font-weight:800';main.append(timer);
-   if(Date.now()>=acceptedMs+600000&&!order.dispatchOvertimeStoppedAt){
-    const stop=document.createElement('button');stop.type='button';stop.textContent='Stop Overtime Timer';stop.style.cssText='margin-top:7px;border:0;border-radius:8px;background:#b42318;color:white;padding:8px 12px;font-weight:800';
-    stop.onclick=async()=>{stop.disabled=true;try{await updateDoc(doc(db,'orders',order.id),{dispatchOvertimeStoppedAt:serverTimestamp(),dispatchOvertimeStoppedBy:adminUser.uid,updatedAt:serverTimestamp()});toast('Overtime Timer रोक दिया गया।');}catch(e){stop.disabled=false;toast('Timer नहीं रुका: '+(e.code||e.message));}};main.append(stop);
-   }
+   const stop=document.createElement('button');stop.type='button';stop.dataset.adminOvertimeStop=order.id;stop.textContent='Stop Overtime Timer';stop.style.cssText='display:'+(Date.now()>=acceptedMs+600000&&!order.dispatchOvertimeStoppedAt?'inline-block':'none')+';margin-top:7px;border:0;border-radius:8px;background:#b42318;color:white;padding:8px 12px;font-weight:800';
+   stop.disabled=!!order.dispatchOvertimeStoppedAt;
+   stop.onclick=async()=>{stop.disabled=true;try{await updateDoc(doc(db,'orders',order.id),{dispatchOvertimeStoppedAt:serverTimestamp(),dispatchOvertimeStoppedBy:adminUser.uid,updatedAt:serverTimestamp()});toast('Overtime Timer रोक दिया गया।');}catch(e){stop.disabled=false;toast('Timer नहीं रुका: '+(e.code||e.message));}};main.append(stop);
   }
   const history=document.createElement('small');history.style.cssText='display:block;margin-top:8px;line-height:1.7;color:#536153';
   const historyRows=[['Order Placed',order.createdAt],['Accepted',order.acceptedAt],['Processing',order.processingAt],['Packing',order.packedAt],['Complete',order.completedAt||order.dispatchedAt]];
