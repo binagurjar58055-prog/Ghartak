@@ -74,6 +74,7 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#16803d">
+<style>.gt-brand{display:flex;align-items:center;gap:8px;min-width:0}.gt-mark{width:46px;height:46px;flex:0 0 46px;display:block}.gt-brand-copy{display:flex;flex-direction:column;min-width:0}.gt-word{font-weight:900;letter-spacing:-1.2px;line-height:1;white-space:nowrap;font-size:26px;color:#123f78}.gt-word span:last-child{color:#f28a00}.gt-tag{font-size:10px;line-height:1.2;margin-top:4px;color:inherit;opacity:.88;white-space:nowrap}.gt-brand--compact .gt-mark{width:40px;height:40px;flex-basis:40px}.gt-brand--compact .gt-word{font-size:22px}.gt-brand--compact .gt-tag{font-size:9px}@media(max-width:380px){.gt-mark{width:39px;height:39px;flex-basis:39px}.gt-word{font-size:22px}.gt-tag{font-size:9px}}</style>
 </head>
 <body class="app-loading">
 <audio id="orderSirenAudio" src="./ghartak_order_siren_sample_2.mp3" preload="auto" loop></audio><div id="appLoadingScreen" role="status" aria-live="polite"><span class="spinner"></span><span>GharTak खुल रहा है…</span></div>
@@ -82,7 +83,7 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
 <section class="storefront" aria-label="GharTak home design">
  <div class="sf-head">
   <div class="sf-top">
-   <div class="sf-brand"><span style="font-size:30px">⌂</span><span>GharTak<small>हर जरूरत, घर तक!</small></span></div>
+   <div class="sf-brand"><div class="gt-brand"><span><svg class="gt-mark" viewBox="0 0 72 72" role="img" aria-label="GharTak logo"><path d="M7 31 36 7l29 24" fill="none" stroke="#ff8a00" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 29v34h42V29" fill="none" stroke="#ff8a00" stroke-width="7" stroke-linejoin="round"/><path d="M22 36h7l5 19h22l5-14H32" fill="none" stroke="#123f78" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="61" r="3.5" fill="#123f78"/><circle cx="53" cy="61" r="3.5" fill="#123f78"/></svg></span><span class="gt-brand-copy"><span class="gt-word"><span>Ghar</span><span>Tak</span></span><span class="gt-tag">हर जरूरत, घर तक!</span></span></div></div>
    <div class="sf-loc">📍 आपका लोकेशन<b>लोकेशन चुनें ⌄</b></div>
   </div>
   <div class="sf-delivery">🛵 10–30 मिनट में डिलीवरी</div>
@@ -114,7 +115,7 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
  </section>
 </section>
 
-<header class="top"><div class="brand"><div class="brandmark">🏪</div><div><strong>GharTak</strong><small>दुकानदार पैनल</small></div></div><button class="bell" id="menuToggle" aria-label="मेन्यू">☰</button></header>
+<header class="top"><div class="brand"><div class="gt-brand gt-brand--compact"><svg class="gt-mark" viewBox="0 0 72 72" role="img" aria-label="GharTak logo"><path d="M7 31 36 7l29 24" fill="none" stroke="#ff8a00" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 29v34h42V29" fill="none" stroke="#ff8a00" stroke-width="7" stroke-linejoin="round"/><path d="M22 36h7l5 19h22l5-14H32" fill="none" stroke="#123f78" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="61" r="3.5" fill="#123f78"/><circle cx="53" cy="61" r="3.5" fill="#123f78"/></svg><span class="gt-brand-copy"><span class="gt-word"><span>Ghar</span><span>Tak</span></span><small class="gt-tag">दुकानदार पैनल</small></span></div></div><button class="bell" id="menuToggle" aria-label="मेन्यू">☰</button></header>
 <section id="mainMenu" style="display:none;background:#fff;border:1px solid #e4ece2;border-radius:13px;padding:8px;margin:-8px 0 14px"><button id="openStoreProfile" style="width:100%;text-align:left;border:0;background:#f4f8f2;padding:13px;border-radius:9px;font-weight:800;color:#075f30">🏪 Store Profile — दुकान और दुकानदार की जानकारी</button></section>
 <section id="shopProfileSection" style="display:none;background:#fff;border-radius:14px;padding:13px;margin:0 0 14px">
  <strong>🏪 दुकान की जानकारी</strong>
