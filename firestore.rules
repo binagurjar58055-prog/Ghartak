@@ -178,10 +178,9 @@ service cloud.firestore {
       function parentOrder() {
         return get(/databases/$(database)/documents/orders/$(orderId)).data;
       }
-      // Customer details are readable only by the customer, Admin, active assigned delivery partner, or the shopkeeper assigned to this exact order.
+      // Customer details are readable only by the customer, Admin, or the active delivery partner assigned to this order. Shopkeepers use only the public order item data.
       allow read: if isAdmin()
         || (signedIn() && resource.data.customerUid == request.auth.uid)
-        || (signedIn() && parentOrder().shopkeeperUid == request.auth.uid && parentOrder().privateReady == true)
         || (signedIn() && parentOrder().deliveryUid == request.auth.uid && activeDelivery(request.auth.uid));
       allow create: if isAdmin() || (signedIn()
         && request.resource.data.customerUid == request.auth.uid
