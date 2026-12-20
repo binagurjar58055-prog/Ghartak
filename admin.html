@@ -365,6 +365,17 @@ async function migrateLegacyOrders(snapshot){
   }
  }finally{legacyOrderMigrationRunning=false;}
 }
+function adminTimeMillis(value){if(value?.toMillis)return value.toMillis();if(value?.toDate)return value.toDate().getTime();if(typeof value==='string'||typeof value==='number'){const n=new Date(value).getTime();return Number.isFinite(n)?n:0;}return 0;}
+function formatAdminDuration(ms){const seconds=Math.max(0,Math.floor(ms/1000));return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
+function refreshAdminOrderTimers(){
+ document.querySelectorAll('[data-admin-accepted-deadline]').forEach(el=>{
+  const deadline=Number(el.dataset.adminAcceptedDeadline),stopped=Number(el.dataset.adminOvertimeStopped||0),now=Date.now();
+  if(now<deadline){el.textContent='Dispatch Timer: '+formatAdminDuration(deadline-now);el.style.color='#9a6700';}
+  else if(stopped){el.textContent='Warning: 10 मिनट पूरे · Overtime बंद · '+formatAdminDuration(stopped-deadline);el.style.color='#647067';}
+  else{el.textContent='Warning: 10 मिनट पूरे · Overtime: '+formatAdminDuration(now-deadline);el.style.color='#b42318';}
+ });
+}
+setInterval(refreshAdminOrderTimers,1000);
 function renderAdminOrders(){
  const list=document.getElementById('orderList');list.replaceChildren();
  if(!adminOrders.length){list.innerHTML='<div class="empty">अभी कोई असली ऑर्डर उपलब्ध नहीं है।</div>';return;}
@@ -374,7 +385,7 @@ function renderAdminOrders(){
   const main=document.createElement('div');main.className='recordmain';
   const title=document.createElement('strong');title.textContent='ऑर्डर '+(order.orderNumber||order.id);
   const unavailable=Array.isArray(order.unavailableItemIndexes)?order.unavailableItemIndexes:[];const finalTotal=Array.isArray(order.items)?order.items.reduce((sum,line,index)=>sum+(unavailable.includes(index)?0:Number(line.lineTotal||0)),0):Number(order.total||0);
-  const detail=document.createElement('small');detail.textContent=(order.customerName||'ग्राहक')+' · '+(order.customerPhone||'मोबाइल नहीं')+' · ₹'+finalTotal.toLocaleString('en-IN')+' · '+(order.status==='dispatched'?'Complete':(order.status||'placed'));
+  const detail=document.createElement('small');detail.textContent='₹'+finalTotal.toLocaleString('en-IN')+' · '+(order.status==='dispatched'?'Complete':(order.status==='preparing'?'Processing':(order.status||'placed')));
   const shopSelect=document.createElement('select');shopSelect.className='search';shopSelect.style.marginTop='8px';shopSelect.style.padding='9px';shopSelect.style.maxWidth='100%';
   const shopFirst=document.createElement('option');shopFirst.value='';shopFirst.textContent='दुकानदार चुनें';shopSelect.append(shopFirst);
   approvedShopkeepers.filter(shop=>shop.subscriptionActive===true&&shop.shopOpen!==false).forEach(shop=>{const opt=document.createElement('option');opt.value=shop.uid;opt.textContent=shop.shopName||shop.ownerName||shop.uid;shopSelect.append(opt);});
@@ -385,6 +396,21 @@ function renderAdminOrders(){
   approvedDeliveryPeople.filter(person=>person.deliveryActive!==false).forEach(person=>{const opt=document.createElement('option');opt.value=person.uid;opt.textContent=person.displayName||person.email||person.uid;deliverySelect.append(opt);});
   deliverySelect.value=order.deliveryUid||'';
   deliverySelect.onchange=async()=>{if(!deliverySelect.value)return;deliverySelect.disabled=true;try{const person=approvedDeliveryPeople.find(p=>p.uid===deliverySelect.value);await updateDoc(doc(db,'orders',order.id),{deliveryUid:person.uid,deliveryName:person.displayName||person.email||'डिलीवरी पार्टनर',updatedAt:serverTimestamp()});toast('डिलीवरी पार्टनर ऑर्डर को असाइन हो गया।');}catch(e){toast('असाइन नहीं हुआ: '+(e.code||e.message));deliverySelect.value=order.deliveryUid||'';}finally{deliverySelect.disabled=false;}};
+  const shopInfo=document.createElement('small');shopInfo.style.cssText='display:block;margin-top:8px;line-height:1.6';shopInfo.textContent='दुकानदार: '+(order.shopName||'जानकारी उपलब्ध नहीं')+' · '+(order.shopAddress||'पता उपलब्ध नहीं')+' · '+(order.shopPhone||'मोबाइल उपलब्ध नहीं');
+  main.append(shopInfo);
+  const tracking=document.createElement('small');tracking.style.cssText='display:block;margin-top:5px';tracking.textContent='Order Tracking: '+(order.status==='dispatched'?'Complete':(order.status==='preparing'?'Processing':(order.status||'Placed')))+(order.deliveryName?' · Delivery: '+order.deliveryName:'');main.append(tracking);
+  const acceptedMs=adminTimeMillis(order.acceptedAt);
+  if(acceptedMs){
+   const timer=document.createElement('small');timer.dataset.adminAcceptedDeadline=String(acceptedMs+600000);timer.dataset.adminOvertimeStopped=String(adminTimeMillis(order.dispatchOvertimeStoppedAt)||0);timer.style.cssText='display:block;margin-top:7px;font-weight:800';main.append(timer);
+   if(Date.now()>=acceptedMs+600000&&!order.dispatchOvertimeStoppedAt){
+    const stop=document.createElement('button');stop.type='button';stop.textContent='Stop Overtime Timer';stop.style.cssText='margin-top:7px;border:0;border-radius:8px;background:#b42318;color:white;padding:8px 12px;font-weight:800';
+    stop.onclick=async()=>{stop.disabled=true;try{await updateDoc(doc(db,'orders',order.id),{dispatchOvertimeStoppedAt:serverTimestamp(),dispatchOvertimeStoppedBy:adminUser.uid,updatedAt:serverTimestamp()});toast('Overtime Timer रोक दिया गया।');}catch(e){stop.disabled=false;toast('Timer नहीं रुका: '+(e.code||e.message));}};main.append(stop);
+   }
+  }
+  const history=document.createElement('small');history.style.cssText='display:block;margin-top:8px;line-height:1.7;color:#536153';
+  const historyRows=[['Order Placed',order.createdAt],['Accepted',order.acceptedAt],['Processing',order.processingAt],['Packing',order.packedAt],['Complete',order.completedAt||order.dispatchedAt]];
+  const historyText=historyRows.filter(([,v])=>v).map(([label,v])=>{const d=adminTimeMillis(v);return label+': '+(d?new Date(d).toLocaleString('hi-IN'):'');});
+  history.textContent='Order History: '+(historyText.join(' | ')||'अभी कोई History उपलब्ध नहीं');main.append(history);
   main.append(title,detail,shopSelect,deliverySelect);row.append(avatar,main);list.append(row);
  });
 }
