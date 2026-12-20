@@ -620,7 +620,7 @@ export class OrderCoordinator {
     const shop=candidates[index];
     // Update coordinator state before exposing the new shop assignment in Firestore.
     this.ctx.storage.sql.exec("UPDATE order_dispatch SET current_index=?, stage='first', state='waiting', updated_at=? WHERE order_id=?",index,Date.now(),orderId);
-    await patchFirestoreDocument(this.env,"orders",orderId,{shopkeeperUid:shop.uid,shopName:shop.name,dispatchStatus:"waiting",dispatchAttempt:index+1,dispatchUpdatedAt:new Date().toISOString()});
+    await patchFirestoreDocument(this.env,"orders",orderId,{shopkeeperUid:shop.uid,shopName:shop.name,dispatchStatus:"waiting",dispatchSirenActive:true,dispatchAttempt:index+1,dispatchUpdatedAt:new Date().toISOString()});
     await this.ctx.storage.setAlarm(Date.now()+20000);
     return shop;
   }
@@ -661,7 +661,7 @@ export class OrderCoordinator {
     // Give the currently assigned shop two 20-second windows before moving on.
     if(row.stage==="first") {
       this.ctx.storage.sql.exec("UPDATE order_dispatch SET stage='second',updated_at=? WHERE order_id=?",Date.now(),row.order_id);
-      await patchFirestoreDocument(this.env,"orders",row.order_id,{dispatchStatus:"pending",dispatchUpdatedAt:new Date().toISOString()});
+      await patchFirestoreDocument(this.env,"orders",row.order_id,{dispatchStatus:"pending",dispatchSirenActive:false,dispatchUpdatedAt:new Date().toISOString()});
       await this.ctx.storage.setAlarm(Date.now()+20000);
       return;
     }
