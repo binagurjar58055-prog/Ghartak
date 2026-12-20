@@ -17,10 +17,10 @@ body{margin:0;background:#f5f6f5;color:var(--ink);font-family:Arial,sans-serif;p
 button{cursor:pointer;font-family:inherit}
 header{background:#fff;padding:14px 18px 12px;position:sticky;top:0;z-index:5;box-shadow:0 2px 12px #12351b12}
 .top{display:grid;grid-template-columns:minmax(145px,1.2fr) minmax(120px,1fr) auto;align-items:center;gap:12px}
-.searchrow{display:flex;gap:12px;margin:15px auto 0;align-items:center;width:min(82%,620px);min-width:0}
-.search{width:100%;min-width:0;padding:10px 12px;border:1px solid #dedede;border-radius:22px;background:#f4f4f4;font-size:14px;outline:none}
+.searchrow{display:flex;gap:5px;margin:11px 0 0;align-items:center;width:100%;min-width:0}
+.search{width:78%;max-width:560px;flex:0 1 78%;min-width:0;padding:10px 12px;border:1px solid #dedede;border-radius:22px;background:#f4f4f4;font-size:14px;outline:none}
 .carttop{position:relative;border:0;background:transparent;color:#27352c;padding:7px 12px;font-size:27px}
-@media(max-width:520px){.searchrow{width:88%;gap:7px}.search{padding:8px 9px;font-size:12px}.carttop{font-size:22px;padding:5px 7px}}
+@media(max-width:520px){.searchrow{width:100%;gap:5px;margin-top:11px}.search{width:78%;flex-basis:78%;padding:8px 9px;font-size:12px}.carttop{font-size:24px;padding:6px 9px}}
 .brandlock{display:flex;align-items:center;gap:9px;min-width:0}
 .brandhouse{width:42px;height:42px;flex:0 0 42px}
 .logo{font-size:27px;font-weight:900;color:var(--green);letter-spacing:-1px;line-height:1}
@@ -29,7 +29,7 @@ header{background:#fff;padding:14px 18px 12px;position:sticky;top:0;z-index:5;bo
 .location .pin{font-size:24px;color:var(--green)}
 .location small{display:block;font-size:11px;color:var(--muted);font-weight:500}
 .delivery{background:var(--yellow);padding:10px 15px;border-radius:18px;font-size:13px;font-weight:900;line-height:1.35;color:#171717;white-space:nowrap}
-.searchrow{display:flex;gap:5px;align-items:center;min-width:0}
+.searchrow{display:flex;gap:5px;align-items:center;min-width:0;width:100%;margin-top:11px}
 .search{width:100%;min-width:0;padding:10px 12px;border:1px solid #dedede;border-radius:22px;background:#f4f4f4;font-size:14px;outline:none}
 .search:focus{border-color:var(--green);background:#fff;box-shadow:0 0 0 3px #087f3d12}
 .carttop{position:relative;border:0;background:transparent;color:#27352c;padding:7px 12px;font-size:27px}
@@ -82,7 +82,7 @@ footer{text-align:center;color:#888;font-size:11px;padding:25px 0}
 }
 @media(max-width:520px){
 header{padding:12px 14px}
-.top{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:7px}
+.top{grid-template-columns:minmax(0,1.1fr) minmax(92px,.9fr) minmax(82px,.72fr);gap:6px}
 .brandlock{gap:5px}
 .brandhouse{width:30px;height:30px;flex-basis:30px}
 .logo{font-size:22px;letter-spacing:-1px}
