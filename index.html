@@ -716,9 +716,9 @@ window.openCustomerProfile=async()=>{
   const latitude=Number(data.deliveryLatitude??data.latitude);
   const longitude=Number(data.deliveryLongitude??data.longitude);
   window.selectedDeliveryCoordinates=Number.isFinite(latitude)&&Number.isFinite(longitude)?{latitude,longitude}:null;
-  document.getElementById('profileName').value=data.displayName||data.name||user.displayName||'';
+  document.getElementById('profileName').value=data.displayName||data.fullName||data.name||user.displayName||'';
   document.getElementById('saveProfile').textContent=snap.exists()?'अपडेट करें':'सेव करें';
-  document.getElementById('profilePhone').value=data.phoneNumber||data.mobileNumber||data.phone||'';
+  document.getElementById('profilePhone').value=String(data.phoneNumber||data.mobileNumber||data.phone||'').replace(/^\+91\s*/,'');
   document.getElementById('profileAddress').value=data.address||data.deliveryAddress||data.locationAddress||'';
   const locationStatus=document.getElementById('locationStatus');
   locationStatus.textContent=window.selectedDeliveryCoordinates
@@ -863,6 +863,7 @@ window.placeOrder=async()=>{
  }
 };
 window.saveCustomerProfile=async()=>{
+ await profileAuth?.authStateReady();
  const user=profileAuth?.currentUser;
  const status=document.getElementById('profileStatus');
  const button=document.getElementById('saveProfile');
