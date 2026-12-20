@@ -236,11 +236,24 @@ function renderAdminUsers(users){
  if(!users.length){list.innerHTML='<div class="empty">अभी कोई ग्राहक प्रोफ़ाइल उपलब्ध नहीं है।</div>';return;}
  users.forEach(user=>{
   const row=document.createElement('div');row.className='record';
-  const avatar=document.createElement('div');avatar.className='person';avatar.textContent=(user.displayName||'ग्राहक').trim().slice(0,1)||'ग्र';
+  const avatar=document.createElement('div');avatar.className='person';avatar.textContent=(user.displayName||user.fullName||user.name||'ग्राहक').trim().slice(0,1)||'ग्र';
   const main=document.createElement('div');main.className='recordmain';
-  const name=document.createElement('strong');name.textContent=user.displayName||'नाम उपलब्ध नहीं';
-  const detail=document.createElement('small');detail.textContent=(user.phoneNumber||'मोबाइल उपलब्ध नहीं')+' · ग्राहक';
-  main.append(name,detail);row.append(avatar,main);list.append(row);
+  const name=document.createElement('strong');name.textContent=user.displayName||user.fullName||user.name||'नाम उपलब्ध नहीं';
+  const phone=document.createElement('small');phone.textContent='मोबाइल: '+(user.phoneNumber||user.mobileNumber||user.phone||'उपलब्ध नहीं');
+  const address=document.createElement('small');address.textContent='पता: '+(user.address||user.deliveryAddress||user.locationAddress||'उपलब्ध नहीं');
+  const edit=document.createElement('button');edit.type='button';edit.className='btn neutral';edit.textContent='जानकारी भरें / बदलें';
+  edit.onclick=async()=>{
+   const nextName=prompt('ग्राहक का पूरा नाम:',user.displayName||user.fullName||user.name||'');if(nextName===null)return;
+   const nextPhone=prompt('10 अंकों का मोबाइल नंबर:',String(user.phoneNumber||user.mobileNumber||user.phone||'').replace(/^\+91\s*/,''));if(nextPhone===null)return;
+   const nextAddress=prompt('ग्राहक का पूरा डिलीवरी पता:',user.address||user.deliveryAddress||user.locationAddress||'');if(nextAddress===null)return;
+   const cleanName=nextName.trim(),cleanPhone=nextPhone.replace(/^\+91\s*/,'').trim(),cleanAddress=nextAddress.trim();
+   if(!cleanName||!/^\d{10}$/.test(cleanPhone)||!cleanAddress){toast('नाम, सही 10 अंकों का मोबाइल नंबर और पूरा पता भरें।');return;}
+   edit.disabled=true;
+   try{await updateDoc(doc(db,'users',user.uid),{displayName:cleanName,phoneNumber:cleanPhone,address:cleanAddress,updatedAt:serverTimestamp()});toast('ग्राहक की जानकारी सेव हो गई। Customer Profile में भी यही जानकारी दिखेगी।');}
+   catch(e){toast('जानकारी सेव नहीं हुई: '+(e.code||e.message));}
+   finally{edit.disabled=false;}
+  };
+  main.append(name,phone,address,edit);row.append(avatar,main);list.append(row);
  });
 }
 function renderAdminProductShops(){
