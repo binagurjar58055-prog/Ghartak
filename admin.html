@@ -374,7 +374,7 @@ function renderAdminOrders(){
   const main=document.createElement('div');main.className='recordmain';
   const title=document.createElement('strong');title.textContent='ऑर्डर '+(order.orderNumber||order.id);
   const unavailable=Array.isArray(order.unavailableItemIndexes)?order.unavailableItemIndexes:[];const finalTotal=Array.isArray(order.items)?order.items.reduce((sum,line,index)=>sum+(unavailable.includes(index)?0:Number(line.lineTotal||0)),0):Number(order.total||0);
-  const detail=document.createElement('small');detail.textContent=(order.customerName||'ग्राहक')+' · '+(order.customerPhone||'मोबाइल नहीं')+' · ₹'+finalTotal.toLocaleString('en-IN')+' · '+(order.status||'placed');
+  const detail=document.createElement('small');detail.textContent=(order.customerName||'ग्राहक')+' · '+(order.customerPhone||'मोबाइल नहीं')+' · ₹'+finalTotal.toLocaleString('en-IN')+' · '+(order.status==='dispatched'?'Complete':(order.status||'placed'));
   const shopSelect=document.createElement('select');shopSelect.className='search';shopSelect.style.marginTop='8px';shopSelect.style.padding='9px';shopSelect.style.maxWidth='100%';
   const shopFirst=document.createElement('option');shopFirst.value='';shopFirst.textContent='दुकानदार चुनें';shopSelect.append(shopFirst);
   approvedShopkeepers.filter(shop=>shop.subscriptionActive===true&&shop.shopOpen!==false).forEach(shop=>{const opt=document.createElement('option');opt.value=shop.uid;opt.textContent=shop.shopName||shop.ownerName||shop.uid;shopSelect.append(opt);});
