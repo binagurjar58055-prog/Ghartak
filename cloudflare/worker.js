@@ -667,13 +667,19 @@ export class OrderCoordinator {
     if(request.method==="POST" && url.pathname==="/accept") {
       const body=await request.json();
       const rows=this.ctx.storage.sql.exec("SELECT candidates,current_index,state FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
-      if(!rows.length || rows[0].state!=="waiting") return json({ok:false,error:"This order is no longer waiting"},409);
-      const candidates=JSON.parse(rows[0].candidates), current=candidates[rows[0].current_index];
-      if(!current || current.uid!==body.shopUid) return json({ok:false,error:"Order is assigned to another shop"},403);
       const orderDoc=await getFirestoreDocument(this.env,"orders",body.orderId);
       if(!orderDoc) return json({ok:false,error:"Order not found"},404);
       const order=firestoreFields(orderDoc.fields);
-      if(order.status!=="placed" || order.shopkeeperUid!==body.shopUid) return json({ok:false,error:"Order is no longer available"},409);
+      if(order.status!=="placed" || order.shopkeeperUid!==body.shopUid) return json({ok:false,error:"Order is no longer available or assigned to this shop"},409);
+      // Firestore is the live source of the current assignment. The coordinator
+      // row can be absent/stale after a dispatch retry; accept only when the
+      // authenticated shop UID still matches the order's assigned shop.
+      if(rows.length && rows[0].state==="waiting") {
+        const candidates=JSON.parse(rows[0].candidates), current=candidates[rows[0].current_index];
+        if(!current || current.uid!==body.shopUid) return json({ok:false,error:"Order is assigned to another shop"},403);
+      } else if(rows.length && ["accepted","cancelled"].includes(rows[0].state)) {
+        return json({ok:false,error:"This order has already been completed"},409);
+      }
       await patchFirestoreDocument(this.env,"orders",body.orderId,{status:"accepted",acceptedBy:body.shopUid,acceptedAt:new Date().toISOString(),dispatchStatus:"accepted",updatedAt:new Date().toISOString()});
       this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='accepted',stage='done',updated_at=? WHERE order_id=?",Date.now(),body.orderId);
       await this.ctx.storage.deleteAlarm();
