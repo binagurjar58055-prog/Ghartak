@@ -439,16 +439,8 @@ function renderCartOrderButton(){
  else{button.textContent='ऑर्डर करें';button.disabled=false;button.onclick=window.placeOrder;}
 }
 function watchCartOrderState(){
- if(!profileAuth||!profileDb)return;
- profileAuth.authStateReady().then(()=>{
-  const user=profileAuth.currentUser;if(!user){renderCartOrderButton();return;}
-  const orderButton=document.getElementById('placeOrderButton');if(orderButton){orderButton.disabled=true;orderButton.textContent='Checking Order…';}
-  if(cartOrderUnsubscribe)cartOrderUnsubscribe();
-  cartOrderUnsubscribe=onSnapshot(query(collection(profileDb,'orders'),where('customerUid','==',user.uid)),snap=>{
-   const orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
-   cartActiveOrder=orders.find(cartOrderIsActive)||null;renderCartOrderButton();
-  },error=>console.error('Cart order status listener failed:',error));
- }).catch(error=>console.error('Cart auth state failed:',error));
+ // Firebase Auth/Firestore live in the module script; call its bridge if ready.
+ if(typeof window.watchCartOrderState==='function')window.watchCartOrderState();
 }
 function renderCart(){
  const holder=document.getElementById('cart'),total=document.getElementById('total');
@@ -503,6 +495,20 @@ if(profileAuth){
  setTimeout(()=>{const status=document.getElementById('shopStatus');if(status&&status.textContent.includes('लोड हो रही हैं')){status.textContent='Firebase लॉगिन शुरू नहीं हुआ। इंटरनेट जाँचकर रीफ्रेश करें।';document.body.classList.remove('app-loading');}},12000);
 }else document.body.classList.remove('app-loading');
 let customerOrdersUnsubscribe=null,trackingUnsubscribe=null,customerOrderTimer=null;
+window.watchCartOrderState=()=>{
+ if(!profileAuth||!profileDb)return;
+ profileAuth.authStateReady().then(()=>{
+  const user=profileAuth.currentUser;
+  if(!user){window.renderCartOrderButton?.();return;}
+  const button=document.getElementById('placeOrderButton');
+  if(button){button.disabled=true;button.textContent='Checking Order…';}
+  if(window.cartOrderUnsubscribe)window.cartOrderUnsubscribe();
+  window.cartOrderUnsubscribe=onSnapshot(query(collection(profileDb,'orders'),where('customerUid','==',user.uid)),snap=>{
+   const orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+   window.setCartActiveOrder?.(orders.find(order=>!['cancelled','delivered'].includes(String(order.status||'').toLowerCase())&&(order.status==='placed'||['accepted','confirmed','preparing','out_for_delivery','dispatched'].includes(order.status)||!!order.acceptedAt))||null);
+  },error=>console.error('Cart order status listener failed:',error));
+ }).catch(error=>console.error('Cart auth state failed:',error));
+};
 function orderTimestampMillis(value){if(value?.toMillis)return value.toMillis();if(value?.toDate)return value.toDate().getTime();if(typeof value==='string'||typeof value==='number'){const n=new Date(value).getTime();return Number.isFinite(n)?n:0;}return 0;}
 function refreshCustomerOrderTimers(){document.querySelectorAll('[data-accepted-deadline]').forEach(el=>{const left=Number(el.dataset.acceptedDeadline)-Date.now();if(left<=0){el.textContent='10 मिनट पूरे — ऑर्डर अभी भी ट्रैक हो रहा है';el.style.color='#b42318';}else{const sec=Math.ceil(left/1000);el.textContent='Dispatch का समय: '+Math.floor(sec/60)+' मिनट '+String(sec%60).padStart(2,'0')+' सेकंड';}});}
 async function loadCustomerShops(){
