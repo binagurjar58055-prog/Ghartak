@@ -555,7 +555,7 @@ export default {
           const order=firestoreFields(orderDoc.fields);
           if(order.customerUid!==identity.uid) throw new Error("You can only cancel your own order");
           if(order.status!=="placed" || order.acceptedAt) throw new Error("Order can only be cancelled before the shop accepts it");
-          const coordinatorId=env.ORDER_COORDINATOR.idFromName("order:"+payload.orderId);
+          const coordinatorId=env.ORDER_COORDINATOR.idFromName("order-"+payload.orderId);
           const coordinator=env.ORDER_COORDINATOR.get(coordinatorId);
           const cancelResponse=await coordinator.fetch("https://coordinator/cancel",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId:payload.orderId,customerUid:identity.uid})});
           const cancelResult=await cancelResponse.json();
