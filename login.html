@@ -259,6 +259,23 @@ body{background:linear-gradient(145deg,#e8f3ff 0%,#fff 52%,#eaf5ff 100%);color:#
 
 
 
+
+<style id="ghartak-open-panel-photo-top-form-below">
+/* Keep the chooser unchanged. Only the selected panel stacks photo, role title, then form. */
+@media(min-width:621px){
+ .role-option.active,.roles.has-selection .role-option.active{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:180px auto auto!important}
+ .role-option.active .role-photo{grid-column:1!important;grid-row:1!important;width:100%!important;height:180px!important;min-height:180px!important;object-fit:cover!important;object-position:center 34%!important}
+ .role-option.active .role{grid-column:1!important;grid-row:2!important;min-height:76px!important}
+ .role-option.active .login-form{grid-column:1!important;grid-row:3!important;padding:12px 18px 18px!important}
+}
+@media(max-width:620px){
+ .role-option.active,.roles.has-selection .role-option.active{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:170px auto auto!important}
+ .role-option.active .role-photo{grid-column:1!important;grid-row:1!important;width:100%!important;height:170px!important;min-height:170px!important;object-fit:cover!important;object-position:center 35%!important}
+ .role-option.active .role{grid-column:1!important;grid-row:2!important;min-height:68px!important}
+ .role-option.active .login-form{grid-column:1!important;grid-row:3!important;width:100%!important;padding:12px 14px 16px!important}
+}
+</style>
+
 </head>
 <body>
 <main class="wrap">
