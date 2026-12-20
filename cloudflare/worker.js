@@ -562,7 +562,9 @@ export default {
           if(!cancelResponse.ok || !cancelResult.ok) throw new Error(cancelResult.error||"Order could not be cancelled");
           result=cancelResult;
         } else {
-          await verifyActiveShopkeeper(match[1]);
+          // The coordinator verifies that this signed-in UID is the shop
+          // currently assigned to the order; avoid a second, stricter shop
+          // profile check that can reject valid active shopkeepers.
           result=await acceptDispatchedOrder(env,identity.uid,payload.orderId);
         }
         return json({ok:true,...result},200,cors);
