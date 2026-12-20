@@ -695,7 +695,9 @@ export class OrderCoordinator {
       } else if(rows.length && ["accepted","cancelled"].includes(rows[0].state)) {
         return json({ok:false,error:"This order has already been completed"},409);
       }
-      await patchFirestoreDocument(this.env,"orders",body.orderId,{status:"accepted",acceptedBy:body.shopUid,acceptedAt:new Date().toISOString(),dispatchStatus:"accepted",updatedAt:new Date().toISOString()});
+      const shopDoc=await getFirestoreDocument(this.env,"shops",body.shopUid);
+      const shop=shopDoc?firestoreFields(shopDoc.fields):{};
+      await patchFirestoreDocument(this.env,"orders",body.orderId,{status:"accepted",acceptedBy:body.shopUid,acceptedAt:new Date().toISOString(),dispatchStatus:"accepted",shopName:shop.shopName||order.shopName||"GharTak दुकान",shopAddress:shop.address||"",shopPhone:shop.alternatePhone||"",updatedAt:new Date().toISOString()});
       this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='accepted',stage='done',updated_at=? WHERE order_id=?",Date.now(),body.orderId);
       await this.ctx.storage.deleteAlarm();
       return json({ok:true,accepted:true});
