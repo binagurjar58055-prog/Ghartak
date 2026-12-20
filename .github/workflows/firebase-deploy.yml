@@ -49,6 +49,14 @@ jobs:
       - name: Deploy Firestore Rules and Hosting only
         run: firebase deploy --project ghartak-4ddd5 --only firestore:rules,hosting --non-interactive
 
+      - name: Configure Firebase Admin credential for Cloudflare Worker
+        if: ${{ env.CF_API_TOKEN != '' && env.CF_ACCOUNT_ID != '' && secrets.FIREBASE_SERVICE_ACCOUNT_GHARTAK_4DDD5 != '' }}
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GHARTAK_4DDD5 }}
+        run: |
+          npm install --global wrangler
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" | wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON --config wrangler.jsonc
+
       - name: Deploy GharTak Cloudflare Worker
         if: ${{ env.CF_API_TOKEN != '' && env.CF_ACCOUNT_ID != '' }}
         uses: cloudflare/wrangler-action@v3
