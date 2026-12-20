@@ -475,7 +475,7 @@ export default {
     const cors = corsHeaders(origin);
 
     if (request.method === "OPTIONS" &&
-        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper", "/v1/membership/create-order", "/v1/membership/verify-payment", "/v1/orders/dispatch", "/v1/orders/accept", "/v1/admin/demo-setup"].includes(url.pathname)) {
+        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper", "/v1/membership/create-order", "/v1/membership/verify-payment", "/v1/orders/dispatch", "/v1/orders/accept", "/v1/orders/cancel", "/v1/admin/demo-setup"].includes(url.pathname)) {
       if (!ALLOWED_ORIGINS.has(origin)) return json({ ok: false }, 403);
       return new Response(null, { status: 204, headers: cors });
     }
@@ -537,7 +537,7 @@ export default {
     }
 
 
-    if (request.method === "POST" && ["/v1/orders/dispatch","/v1/orders/accept"].includes(url.pathname)) {
+    if (request.method === "POST" && ["/v1/orders/dispatch","/v1/orders/accept","/v1/orders/cancel"].includes(url.pathname)) {
       if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ok:false,error:"Origin not allowed"},403);
       const authorization=request.headers.get("authorization")||"";
       const match=authorization.match(/^Bearer\s+(.+)$/i);
@@ -549,6 +549,18 @@ export default {
         let result;
         if(url.pathname==="/v1/orders/dispatch") {
           result=await beginOrderDispatch(env,identity.uid,payload.orderId);
+        } else if(url.pathname==="/v1/orders/cancel") {
+          const orderDoc=await getFirestoreDocument(env,"orders",payload.orderId);
+          if(!orderDoc) throw new Error("Order not found");
+          const order=firestoreFields(orderDoc.fields);
+          if(order.customerUid!==identity.uid) throw new Error("You can only cancel your own order");
+          if(order.status!=="placed" || order.acceptedAt) throw new Error("Order can only be cancelled before the shop accepts it");
+          const coordinatorId=env.ORDER_COORDINATOR.idFromName("order:"+payload.orderId);
+          const coordinator=env.ORDER_COORDINATOR.get(coordinatorId);
+          const cancelResponse=await coordinator.fetch("https://coordinator/cancel",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId:payload.orderId,customerUid:identity.uid})});
+          const cancelResult=await cancelResponse.json();
+          if(!cancelResponse.ok || !cancelResult.ok) throw new Error(cancelResult.error||"Order could not be cancelled");
+          result=cancelResult;
         } else {
           await verifyActiveShopkeeper(match[1]);
           result=await acceptDispatchedOrder(env,identity.uid,payload.orderId);
@@ -636,6 +648,19 @@ export class OrderCoordinator {
       this.ctx.storage.sql.exec("INSERT INTO order_dispatch(order_id,candidates,current_index,stage,state,updated_at) VALUES(?,?,0,'first','waiting',?) ON CONFLICT(order_id) DO UPDATE SET candidates=excluded.candidates,current_index=0,stage='first',state='waiting',updated_at=excluded.updated_at",body.orderId,JSON.stringify(candidates),Date.now());
       const shop=await this.assignCurrent(body.orderId,candidates,0);
       return json({ok:true,started:true,currentShop:shop.name,attempt:1,windowSeconds:20});
+    }
+    if(request.method==="POST" && url.pathname==="/cancel") {
+      const body=await request.json();
+      if(typeof body.orderId!=="string" || typeof body.customerUid!=="string") return json({ok:false,error:"Invalid cancellation request"},400);
+      const orderDoc=await getFirestoreDocument(this.env,"orders",body.orderId);
+      if(!orderDoc) return json({ok:false,error:"Order not found"},404);
+      const order=firestoreFields(orderDoc.fields);
+      if(order.customerUid!==body.customerUid) return json({ok:false,error:"Order owner mismatch"},403);
+      if(order.status!=="placed" || order.acceptedAt) return json({ok:false,error:"Order can only be cancelled before shop acceptance"},409);
+      this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='cancelled',stage='done',updated_at=? WHERE order_id=?",Date.now(),body.orderId);
+      await this.ctx.storage.deleteAlarm();
+      await patchFirestoreDocument(this.env,"orders",body.orderId,{status:"cancelled",dispatchStatus:"cancelled",dispatchSirenActive:false,updatedAt:new Date().toISOString()});
+      return json({ok:true,cancelled:true});
     }
     if(request.method==="POST" && url.pathname==="/accept") {
       const body=await request.json();
