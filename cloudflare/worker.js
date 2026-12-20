@@ -262,24 +262,24 @@ async function patchFirestoreDocument(env, collection, id, fields) {
   return firestoreAdminRequest(env, "/" + collection + "/" + encodeURIComponent(id) + "?" + mask, {method:"PATCH",body:JSON.stringify(body)});
 }
 async function loadDispatchCandidates(env, order, privateOrder) {
-  const query = {structuredQuery:{
-    from:[{collectionId:"shops"}],
-    limit:100
-  }};
-  const results = await firestoreAdminRequest(env,":runQuery",{method:"POST",body:JSON.stringify(query)});
-  const shops = results.map(row=>row.document).filter(Boolean).map(doc=>({uid:doc.name.split("/").pop(),...firestoreFields(doc.fields)}))
-    .filter(shop=>shop.status==="active" && shop.subscriptionActive===true && shop.shopOpen!==false && typeof shop.latitude==="number" && typeof shop.longitude==="number");
   const lat=privateOrder.deliveryLatitude, lon=privateOrder.deliveryLongitude;
-  const hasCustomerLocation=typeof lat==="number" && typeof lon==="number";
-  const selected=order.shopkeeperUid?shops.find(shop=>shop.uid===order.shopkeeperUid):null;
-  const remaining=shops.filter(shop=>shop.uid!==selected?.uid);
-  const distance=(shop)=>{const rad=x=>x*Math.PI/180;const dLat=rad(shop.latitude-lat),dLon=rad(shop.longitude-lon);const a=Math.sin(dLat/2)**2+Math.cos(rad(lat))*Math.cos(rad(shop.latitude))*Math.sin(dLon/2)**2;return 6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));};
-  if(hasCustomerLocation) remaining.sort((a,b)=>distance(a)-distance(b));
-  else remaining.sort((a,b)=>(a.shopName||"").localeCompare(b.shopName||""));
-  const ordered=[...(selected?[selected]:[]),...remaining];
-  if(!ordered.length) throw new Error("No active subscribed shops are available");
-  if(!selected && !hasCustomerLocation && !order.shopkeeperUid) throw new Error("Customer delivery location is required to find nearby shops");
-  return ordered.map(shop=>({uid:shop.uid,name:shop.shopName||"GharTak दुकान"}));
+  const hasCustomerLocation=typeof lat==="number" && Number.isFinite(lat) && Math.abs(lat)<=90
+    && typeof lon==="number" && Number.isFinite(lon) && Math.abs(lon)<=180;
+  if(!hasCustomerLocation) throw new Error("Customer delivery location is required to find the nearest shops");
+  const query={structuredQuery:{from:[{collectionId:"shops"}],limit:500}};
+  const results=await firestoreAdminRequest(env,":runQuery",{method:"POST",body:JSON.stringify(query)});
+  const shops=results.map(row=>row.document).filter(Boolean)
+    .map(doc=>({uid:doc.name.split("/").pop(),...firestoreFields(doc.fields)}))
+    .filter(shop=>shop.status==="active" && shop.subscriptionActive===true && shop.shopOpen!==false
+      && typeof shop.latitude==="number" && Number.isFinite(shop.latitude) && Math.abs(shop.latitude)<=90
+      && typeof shop.longitude==="number" && Number.isFinite(shop.longitude) && Math.abs(shop.longitude)<=180);
+  const rad=x=>x*Math.PI/180;
+  const distance=shop=>{const dLat=rad(shop.latitude-lat),dLon=rad(shop.longitude-lon);
+    const a=Math.sin(dLat/2)**2+Math.cos(rad(lat))*Math.cos(rad(shop.latitude))*Math.sin(dLon/2)**2;
+    return 6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));};
+  shops.sort((a,b)=>distance(a)-distance(b)||a.uid.localeCompare(b.uid));
+  if(!shops.length) throw new Error("No active subscribed shops with a valid location are available");
+  return shops.map(shop=>({uid:shop.uid,name:shop.shopName||"GharTak दुकान",distanceMeters:Math.round(distance(shop))}));
 }
 async function beginOrderDispatch(env, uid, orderId) {
   const orderDoc=await getFirestoreDocument(env,"orders",orderId);
@@ -642,10 +642,13 @@ export class OrderCoordinator {
     if(request.method==="POST" && url.pathname==="/start") {
       const body=await request.json();
       if(typeof body.orderId!=="string" || !Array.isArray(body.candidates) || !body.candidates.length) return json({ok:false,error:"Invalid dispatch request"},400);
-      const existing=this.ctx.storage.sql.exec("SELECT state FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
-      if(existing.length && existing[0].state==="waiting") return json({ok:true,alreadyStarted:true});
-      const candidates=body.candidates.slice(0,100);
-      this.ctx.storage.sql.exec("INSERT INTO order_dispatch(order_id,candidates,current_index,stage,state,updated_at) VALUES(?,?,0,'first','waiting',?) ON CONFLICT(order_id) DO UPDATE SET candidates=excluded.candidates,current_index=0,stage='first',state='waiting',updated_at=excluded.updated_at",body.orderId,JSON.stringify(candidates),Date.now());
+      const existing=this.ctx.storage.sql.exec("SELECT state,current_index,candidates FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
+      if(existing.length) {
+        const row=existing[0], saved=JSON.parse(row.candidates), current=saved[row.current_index];
+        return json({ok:true,alreadyStarted:true,state:row.state,currentShop:current?.name||null,attempt:row.current_index+1});
+      }
+      const candidates=body.candidates.slice(0,500);
+      this.ctx.storage.sql.exec("INSERT INTO order_dispatch(order_id,candidates,current_index,stage,state,updated_at) VALUES(?,?,0,'first','waiting',?)",body.orderId,JSON.stringify(candidates),Date.now());
       const shop=await this.assignCurrent(body.orderId,candidates,0);
       return json({ok:true,started:true,currentShop:shop.name,attempt:1,windowSeconds:20});
     }
