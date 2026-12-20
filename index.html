@@ -401,6 +401,7 @@ function change(i,d){
  }else{cart[i]=(cart[i]||0)+d;if(cart[i]<=0)delete cart[i];}
  render();
  updateCount();
+ if(document.getElementById('overlay')?.style.display==='block')renderCart();
 }
 
 function updateCount(){
@@ -429,13 +430,19 @@ function watchCartOrderState(){
   },error=>console.error('Cart order status listener failed:',error));
  }).catch(error=>console.error('Cart auth state failed:',error));
 }
+function renderCart(){
+ const holder=document.getElementById('cart'),total=document.getElementById('total');
+ if(!holder||!total)return;
+ const ks=Object.keys(cart).filter(k=>Number.isInteger(Number(k))&&p[Number(k)]&&Number(cart[k])>0);
+ holder.innerHTML=ks.length?ks.map(k=>{
+  const item=p[Number(k)],quantity=Number(cart[k]),lineTotal=(Number(item[2])||0)*quantity;
+  return `<div class="cartline"><span>${escapeHtml(item[0])} · ${escapeHtml(cartQuantityLabel(item[3],quantity))}</span><b>₹${lineTotal.toLocaleString('en-IN')}</b></div>`;
+ }).join(''):'<div class="empty">आपका कार्ट खाली है।</div>';
+ total.textContent=ks.reduce((sum,k)=>sum+(Number(p[Number(k)][2])||0)*Number(cart[k]),0).toLocaleString('en-IN');
+}
 function openCart(){
  setNav('cartNav');document.getElementById('overlay').style.display='block';document.getElementById('orderStatus').textContent='';
- watchCartOrderState();renderCartOrderButton();
- let ks=Object.keys(cart);
- document.getElementById('cart').innerHTML=ks.length?ks.map(k=>
- `<div class="cartline"><span>${escapeHtml(p[k][0])} · ${escapeHtml(cartQuantityLabel(p[k][3],cart[k]))}</span><b>₹${p[k][2]*cart[k]}</b></div>`).join(''):'<div class="empty">आपका कार्ट खाली है।</div>';
- document.getElementById('total').textContent=ks.reduce((s,k)=>s+p[k][2]*cart[k],0);
+ watchCartOrderState();renderCartOrderButton();renderCart();
 }
 
 function closeCart(){
@@ -529,7 +536,7 @@ async function selectCustomerShop(shop,manual=false){
  shopProductsUnsubscribe=onSnapshot(query(collection(profileDb,'shops',shop.uid,'products'),where('active','==',true)),snap=>{
   const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>Number(x.stock)>0);
   p=rows.map(x=>[x.name||'सामान',x.category||'all',Number(x.price)||0,x.unit||'दुकान का सामान',x.image||itemPhotoUrl(x.name||'')||'']);
-  cart={};render();
+  render();
   document.getElementById('shopStatus').textContent=(shop.shopName||'दुकान')+' चुनी गई · '+rows.length+' सामान उपलब्ध';
   if(!rows.length)document.getElementById('products').innerHTML='<div class="empty">इस दुकान ने अभी सामान नहीं जोड़ा है। दूसरी दुकान चुनें।</div>';
  },e=>{document.getElementById('shopStatus').textContent='सामान नहीं खुला: '+(e.code||e.message);});
