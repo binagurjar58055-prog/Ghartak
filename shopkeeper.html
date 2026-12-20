@@ -474,6 +474,7 @@ function syncOrderSiren(){
 }
 let sirenEnabled=true;
 const shopPrivateOrderCache={};
+const shopPrivateOrderLoading={};
 const sirenAudio=document.getElementById('orderSirenAudio');
 function startOrderSiren(){
  if(!sirenEnabled||!sirenAudio)return;
@@ -553,6 +554,7 @@ function renderOrders(){
     const open=document.createElement('button');open.type='button';open.textContent='Open Order';open.style.cssText='border:0;border-radius:9px;background:#087f3d;color:white;padding:10px 14px;font-weight:800;margin-top:8px';
     open.onclick=async()=>{open.disabled=true;open.textContent='Opening…';try{const privateSnap=await getDoc(doc(db,'privateOrders',order.id));shopPrivateOrderCache[order.id]=privateSnap.exists()?privateSnap.data():{};await updateDoc(doc(db,'orders',order.id),{status:'preparing',openedAt:serverTimestamp(),processingAt:serverTimestamp(),updatedAt:serverTimestamp()});showMessage('Order details opened.');renderOrders();}catch(e){open.disabled=false;open.textContent='Open Order';showMessage('Order could not be opened: '+(e.code||e.message));}};item.append(open);
    }else{
+    if(!Object.prototype.hasOwnProperty.call(shopPrivateOrderCache,order.id)&&!shopPrivateOrderLoading[order.id]){shopPrivateOrderLoading[order.id]=true;getDoc(doc(db,'privateOrders',order.id)).then(snap=>{shopPrivateOrderCache[order.id]=snap.exists()?snap.data():{};}).catch(error=>{shopPrivateOrderCache[order.id]={};console.warn('Assigned order details could not be loaded:',error);}).finally(()=>{shopPrivateOrderLoading[order.id]=false;renderOrders();});}
     const lines=document.createElement('div');lines.style.cssText='width:100%;display:grid;gap:10px;margin-top:10px;padding:12px;background:#f6f8f6;border:1px solid #e3ebe1;border-radius:12px';
     const detailTitle=document.createElement('strong');detailTitle.textContent='Order Details';detailTitle.style.cssText='font-size:15px;color:#075f30';lines.append(detailTitle);
     (order.items||[]).forEach(line=>{const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:10px;background:#fff;padding:9px;border-radius:10px';const photo=document.createElement('img');photo.src=itemPhotoUrl(line.productName||'')||'';photo.alt=(line.productName||'सामान')+' photo';photo.style.cssText='width:68px;height:68px;object-fit:cover;border-radius:9px;background:#eef3ee;flex:0 0 68px';photo.onerror=()=>{photo.style.display='none';};const meta=document.createElement('div');meta.style.cssText='min-width:0;flex:1';const name=document.createElement('strong');name.textContent=line.productName||'सामान';name.style.cssText='display:block;font-size:13px';const qty=document.createElement('small');qty.textContent='Quantity: '+(line.displayQuantity||line.quantity||1);qty.style.cssText='display:block;color:#687568;margin-top:4px';const price=document.createElement('small');price.textContent='₹'+Number(line.unitPrice||0).toLocaleString('en-IN')+' each · Total ₹'+Number(line.lineTotal||0).toLocaleString('en-IN');price.style.cssText='display:block;color:#183323;margin-top:3px;font-weight:700';meta.append(name,qty,price);row.append(photo,meta);lines.append(row);});
