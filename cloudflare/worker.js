@@ -218,8 +218,8 @@ async function updatePaidShopSubscription(env, uid) {
   if(!response.ok) throw new Error("Shop subscription could not be updated");
 }
 
-async function firestoreAdminRequest(env, path, options = {}) {
-  const accessToken = await firebaseAdminAccessToken(env);
+async function firestoreAdminRequest(env, path, options = {}, accessToken = null) {
+  accessToken = accessToken || await firebaseAdminAccessToken(env);
   const response = await fetch("https://firestore.googleapis.com/v1/projects/" + PROJECT_ID + "/databases/(default)/documents" + path, {
     ...options,
     headers: { authorization: "Bearer " + accessToken, "content-type": "application/json", ...(options.headers || {}) }
@@ -252,8 +252,8 @@ function toFirestoreValue(value) {
   if (typeof value === "object") return {mapValue:{fields:Object.fromEntries(Object.entries(value).map(([k,v])=>[k,toFirestoreValue(v)]))}};
   return {stringValue:String(value)};
 }
-async function getFirestoreDocument(env, collection, id) {
-  try { return await firestoreAdminRequest(env, "/" + collection + "/" + encodeURIComponent(id)); }
+async function getFirestoreDocument(env, collection, id, accessToken = null) {
+  try { return await firestoreAdminRequest(env, "/" + collection + "/" + encodeURIComponent(id), {}, accessToken); }
   catch (error) { const message=String(error.message||error).toLowerCase(); if (message.includes("404") || message.includes("not found")) return null; throw error; }
 }
 async function patchFirestoreDocument(env, collection, id, fields) {
@@ -385,19 +385,19 @@ async function createOrFindDemoAuthUser(email, password, displayName, accessToke
   }
   throw new Error("Demo login create failed for " + email + ": " + (data.error?.message || response.status));
 }
-async function putDemoFirestoreDocument(env, path, fields) {
+async function putDemoFirestoreDocument(env, path, fields, accessToken) {
   const encoded = Object.fromEntries(Object.entries(fields).map(([key,value]) => {
     if (value && typeof value === "object" && value.__timestamp) return [key,{timestampValue:value.__timestamp}];
     return [key,toFirestoreValue(value)];
   }));
-  return firestoreAdminRequest(env, "/" + path, { method:"PATCH", body:JSON.stringify({fields:encoded}) });
+  return firestoreAdminRequest(env, "/" + path, { method:"PATCH", body:JSON.stringify({fields:encoded}) }, accessToken);
 }
 async function seedGharTakDemo(env, identity) {
   if (identity.email !== "binagurjar58055@gmail.com" || identity.emailVerified !== true) {
     throw new Error("केवल सत्यापित GharTak Admin यह सेटअप चला सकता है।");
   }
   const accessToken = await firebaseAdminAccessToken(env);
-  const state = await getFirestoreDocument(env,"systemConfig","demoSetup");
+  const state = await getFirestoreDocument(env,"systemConfig","demoSetup",accessToken);
   const prior = state ? firestoreFields(state.fields) : {};
   if (prior.completed === true) return { alreadyCreated:true, message:"Demo accounts पहले से बने हुए हैं।", accounts:[] };
 
@@ -415,22 +415,22 @@ async function seedGharTakDemo(env, identity) {
   for (const item of definitions) {
     const password = randomDemoPassword();
     ids[item.key] = await createOrFindDemoAuthUser(item.email,password,item.name,accessToken);
-    credentials.push({role:item.role,name:item.name,email:item.email,password});
+    credentials.push({role:item.role,name:item.name,email:item.email,password},accessToken);
   }
   const shopPoints = [{latitude:26.9127,longitude:75.7873},{latitude:26.9182,longitude:75.7931}];
   for (let i=0;i<2;i++) {
     const uid=ids["shop"+(i+1)], point=shopPoints[i];
-    await putDemoFirestoreDocument(env,"users/"+uid,{uid,role:"shopkeeper",displayName:"Demo "+(i+1)+" Store",email:definitions[i].email,createdAt:{__timestamp:now}});
+    await putDemoFirestoreDocument(env,"users/"+uid,{uid,role:"shopkeeper",displayName:"Demo "+(i+1)+" Store",email:definitions[i].email,createdAt:{__timestamp:now}},accessToken);
     await putDemoFirestoreDocument(env,"shops/"+uid,{
       ownerUid:uid,status:"active",shopName:"Demo "+(i+1)+" Store",address:"GharTak Demo Test Shop "+(i+1)+", Jaipur, Rajasthan",
       latitude:point.latitude,longitude:point.longitude,shopOpen:true,subscriptionActive:true,
       subscriptionStartedAt:{__timestamp:now},subscriptionUpdatedAt:{__timestamp:now},subscriptionPaymentMode:"demo"
-    });
+    },accessToken);
     for (const product of DEMO_PRODUCTS) {
       await putDemoFirestoreDocument(env,"shops/"+uid+"/products/"+product[0],{
         name:product[1],category:product[2],price:product[3],unit:product[4],stock:product[5],image:product[6],
         active:true,createdAt:{__timestamp:now},updatedAt:{__timestamp:now}
-      });
+      },accessToken);
     }
   }
   for (let i=0;i<2;i++) {
@@ -440,7 +440,7 @@ async function seedGharTakDemo(env, identity) {
       email:definitions[i+2].email,phoneNumber:"+91999000000"+(i+1),
       address:"GharTak Demo Delivery Hub "+(i+1)+", Jaipur, Rajasthan",vehicleType:"bike",vehicleDetails:"Demo Bike",
       registrationCompleted:true,isOnline:true,createdAt:{__timestamp:now}
-    });
+    },accessToken);
   }
   for (let i=0;i<2;i++) {
     const uid=ids["customer"+(i+1)];
@@ -448,9 +448,9 @@ async function seedGharTakDemo(env, identity) {
       uid,role:"customer",displayName:"Demo "+(i+1)+" Customer",email:definitions[i+4].email,
       phoneNumber:"999000001"+(i+1),address:"GharTak Demo Customer Address "+(i+1)+", Jaipur, Rajasthan",
       deliveryLatitude:26.9124+(i*0.002),deliveryLongitude:75.7870+(i*0.002),createdAt:{__timestamp:now}
-    });
+    },accessToken);
   }
-  await putDemoFirestoreDocument(env,"systemConfig/demoSetup",{completed:true,createdAt:{__timestamp:now},shopCount:2,deliveryCount:2,customerCount:2,productsPerShop:DEMO_PRODUCTS.length});
+  await putDemoFirestoreDocument(env,"systemConfig/demoSetup",{completed:true,createdAt:{__timestamp:now},shopCount:2,deliveryCount:2,customerCount:2,productsPerShop:DEMO_PRODUCTS.length},accessToken);
   return {created:true,counts:{shops:2,delivery:2,customers:2,productsPerShop:DEMO_PRODUCTS.length},accounts:credentials};
 }
 
