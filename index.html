@@ -594,7 +594,7 @@ window.showMyOrders=async()=>{
    }).join('');
    list.querySelectorAll('[data-track-order]').forEach(button=>button.addEventListener('click',()=>{const order=orders.find(o=>o.id===button.dataset.trackOrder);openOrderTracking(order.id,order.orderNumber||order.id);}));
    list.querySelectorAll('[data-cancel-order]').forEach(button=>button.addEventListener('click',async()=>{if(!confirm('क्या आप यह ऑर्डर रद्द करना चाहते हैं?'))return;button.disabled=true;button.textContent='Cancelling…';try{const token=await user.getIdToken();const response=await fetch('https://ghartak.dkgurjar4880.workers.dev/v1/orders/cancel',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({orderId:button.dataset.cancelOrder})});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'Order could not be cancelled');status.textContent='Order Cancelled';}catch(error){status.textContent='ऑर्डर रद्द नहीं हुआ: '+error.message;button.disabled=false;button.textContent='Cancel Order';}}));
-   status.textContent='आपके '+orders.length+' ऑर्डर मिले।';
+   status.textContent='आपके '+orders.length+' ऑर्डर मिले।';customerOrderTimer=setInterval(refreshCustomerOrderTimers,1000);refreshCustomerOrderTimers();
   },error=>{status.textContent='ऑर्डर नहीं खुल पाए: '+(error.code||error.message);});
  }catch(error){status.textContent='ऑर्डर नहीं खुल पाए: '+(error.code||error.message);}
 };
