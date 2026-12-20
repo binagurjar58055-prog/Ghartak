@@ -220,13 +220,15 @@ header .carttop span{min-width:19px;height:19px;font-size:11px}
 </style>
 
 <style id="search-width-photo-size-20261221">
-/* Keep the search row in place, narrow only the input, and slightly enlarge the customer photo. */
-header .searchrow{width:100%;margin-top:11px;gap:5px}
-header .search{width:70%;flex:0 1 70%;max-width:500px;min-width:0}
+/* Keep the row in place, bring the search closer to the cart, and align cart to the far edge. */
+header .searchrow{width:100%;margin-top:11px;gap:5px;justify-content:space-between}
+header .search{width:76%;flex:0 1 76%;max-width:560px;min-width:0}
+header .carttop{margin-left:auto;margin-right:0;padding-right:0}
 header .role-head-photo{width:76px;height:76px;min-width:76px}
 @media(max-width:520px){
- header .searchrow{width:100%;margin-top:11px;gap:5px}
- header .search{width:70%;flex-basis:70%;max-width:none}
+ header .searchrow{width:100%;margin-top:11px;gap:5px;justify-content:space-between}
+ header .search{width:76%;flex-basis:76%;max-width:none}
+ header .carttop{margin-left:auto;margin-right:0;padding-right:0}
  header .role-head-photo{width:68px;height:68px;min-width:68px}
 }
 </style>
