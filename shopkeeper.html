@@ -500,6 +500,8 @@ async function unlockOrderSiren(){
 }
 document.addEventListener('pointerdown',unlockOrderSiren,{once:true});
 document.addEventListener('keydown',unlockOrderSiren,{once:true});
+function refreshShopkeeperDispatchTimers(){document.querySelectorAll('[data-shopkeeper-dispatch-deadline]').forEach(el=>{const left=Number(el.dataset.shopkeeperDispatchDeadline)-Date.now();if(left<=0){el.style.display='none';return;}const sec=Math.ceil(left/1000);el.textContent='Dispatch Timer: '+Math.floor(sec/60)+' मिनट '+String(sec%60).padStart(2,'0')+' सेकंड';});}
+setInterval(refreshShopkeeperDispatchTimers,1000);
 function renderOrders(){
  const orderScrollY=window.scrollY;
  if(orderList.contains(document.activeElement))document.activeElement.blur();
@@ -515,6 +517,10 @@ function renderOrders(){
   const accepted=orderIsAccepted(order);
   tag.className='tag'+(accepted?' ready':'');tag.textContent=accepted?'Accepted':'नया ऑर्डर';
   info.append(title,detail);item.append(info,tag);
+  if(accepted&&['accepted','preparing'].includes(order.status)&&order.acceptedAt){
+   const acceptedMs=order.acceptedAt?.toMillis?order.acceptedAt.toMillis():(order.acceptedAt?.toDate?order.acceptedAt.toDate().getTime():new Date(order.acceptedAt).getTime());
+   if(Number.isFinite(acceptedMs)){const timer=document.createElement('small');timer.dataset.shopkeeperDispatchDeadline=String(acceptedMs+600000);timer.style.cssText='display:block;margin-top:7px;color:#9a6700;font-weight:800';const left=acceptedMs+600000-Date.now();if(left>0){const sec=Math.ceil(left/1000);timer.textContent='Dispatch Timer: '+Math.floor(sec/60)+' मिनट '+String(sec%60).padStart(2,'0')+' सेकंड';}else{timer.textContent='10 मिनट पूरे';timer.style.display='none';}item.append(timer);}
+  }
   if(order.status==='placed'){
    const itemList=document.createElement('div');itemList.style.cssText='width:100%;display:grid;gap:7px;margin-top:10px';
    (order.items||[]).forEach((line,index)=>{
@@ -531,7 +537,7 @@ function renderOrders(){
    });
    const hint=document.createElement('small');hint.textContent='टिक लगा = उपलब्ध · टिक हटाया = उपलब्ध नहीं';hint.style.cssText='color:#657168;font-size:11px';item.append(itemList,hint);
   }
-  if(accepted){const acceptDone=document.createElement('button');acceptDone.type='button';acceptDone.textContent='Complete';acceptDone.disabled=true;acceptDone.style.cssText='border:0;border-radius:9px;background:#e5e7eb;color:#59616b;padding:9px 11px;font-weight:800;white-space:nowrap;margin-top:9px;opacity:1';item.append(acceptDone);}
+  if(accepted&&['accepted','preparing'].includes(order.status)){const acceptDone=document.createElement('button');acceptDone.type='button';acceptDone.textContent='Complete';acceptDone.disabled=true;acceptDone.style.cssText='border:0;border-radius:9px;background:#e5e7eb;color:#59616b;padding:9px 11px;font-weight:800;white-space:nowrap;margin-top:9px;opacity:1';item.append(acceptDone);}
   if(!accepted&&order.status==='placed'){
    const accept=document.createElement('button');accept.type='button';accept.textContent='Accept Order';
    accept.style.cssText='border:0;border-radius:9px;background:#087f3d;color:white;padding:9px 11px;font-weight:800;white-space:nowrap;margin-top:9px';
