@@ -72,6 +72,38 @@ body{background:linear-gradient(145deg,#e8f3ff 0%,#fff 52%,#eaf5ff 100%);color:#
 @media(max-width:620px){body{padding:16px 12px}.brand .gt-mark{width:70px;height:70px;flex-basis:70px}.gt-word{font-size:32px}.gt-tag{font-size:12px}.roles{gap:9px}.role{gap:7px;padding:10px;min-height:76px}.role-icon{width:40px;height:40px;flex-basis:40px;font-size:21px}.role-copy strong{font-size:13px}.role-copy small{font-size:10px}.role-option.active{grid-column:1/-1}}
 
 </style>
+
+<style id="single-panel-photo-login">
+/* Keep every role visible on the chooser; after selection show only that role and its own form. */
+.roles{grid-template-columns:minmax(0,1fr);gap:13px}
+.role-option{display:flex;flex-direction:column;border-radius:20px;overflow:hidden}
+.role-photo{display:block;width:100%;height:148px;object-fit:cover;object-position:center 38%;background:#edf4fb}
+.role-option .role{min-height:68px;padding:12px 15px}
+.role-icon{width:46px;height:46px;flex-basis:46px}
+.role-option.active{grid-column:auto}
+.role-option.active .role{min-height:68px}
+.login-form{padding:12px 16px 18px;background:#ffffffde;border-top:1px solid #ffffff}
+.login-form[hidden]{display:none!important}
+.back-panels{display:block;border:0;border-radius:10px;background:#edf4ff;color:#164b87;padding:9px 12px;font-weight:700;margin:0 0 8px;cursor:pointer}
+.role-option[data-role-panel="customer"]{background:#e4f2ff;border-color:#9dcfff}
+.role-option[data-role-panel="shopkeeper"]{background:#e6f8e9;border-color:#a6e3b1}
+.role-option[data-role-panel="delivery"]{background:#fff0df;border-color:#ffd0a0}
+.role-option[data-role-panel="admin"]{background:#f0e9ff;border-color:#c9b2ff}
+.role-option[data-role-panel="customer"] .primary{background:#0874e8}
+.role-option[data-role-panel="shopkeeper"] .primary{background:#079447}
+.role-option[data-role-panel="delivery"] .primary{background:#ef7200}
+.role-option[data-role-panel="admin"] .primary{background:#7134d5}
+.roles.has-selection .role-option:not(.active){display:none}
+.roles.has-selection .role-option.active{display:flex;width:100%}
+@media(max-width:620px){
+ body{padding:14px 10px}
+ .brand .gt-mark{width:70px;height:70px;flex-basis:70px}
+ .role-photo{height:170px}
+ .role-option .role{padding:10px 13px}
+ .login-form{padding:10px 12px 16px}
+}
+</style>
+
 </head>
 <body>
 <main class="wrap">
@@ -84,19 +116,24 @@ body{background:linear-gradient(145deg,#e8f3ff 0%,#fff 52%,#eaf5ff 100%);color:#
   <p class="sub" id="formSub">अपना अकाउंट चुनें और आगे बढ़ें</p>
   <div class="roles" role="group" aria-label="अकाउंट का प्रकार">
    <div class="role-option active" data-role-panel="customer">
+    <img class="role-photo" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=900&auto=format&fit=crop" alt="Customer">
     <button class="role selected" type="button" data-role="customer" aria-pressed="true"><span class="role-icon">🛍️</span><span class="role-copy"><strong>Customer · ग्राहक</strong><small>सामान खरीदें और ऑर्डर ट्रैक करें</small></span><span class="tick">✓</span></button>
    </div>
    <div class="role-option" data-role-panel="shopkeeper">
+    <img class="role-photo" src="https://images.unsplash.com/photo-1604719312566-8912e9c8a213?w=900&auto=format&fit=crop" alt="Shopkeeper">
     <button class="role" type="button" data-role="shopkeeper" aria-pressed="false"><span class="role-icon">🏪</span><span class="role-copy"><strong>Shopkeeper · दुकानदार</strong><small>अपनी दुकान और ऑर्डर संभालें</small></span><span class="tick"></span></button>
    </div>
    <div class="role-option" data-role-panel="delivery">
+    <img class="role-photo" src="https://images.unsplash.com/photo-1526367790999-0150786686a2?w=900&auto=format&fit=crop" alt="Delivery partner">
     <button class="role" type="button" data-role="delivery" aria-pressed="false"><span class="role-icon">🛵</span><span class="role-copy"><strong>Delivery Partner · डिलीवरी वाला</strong><small>ऑर्डर पहुँचाएँ और लाइव लोकेशन साझा करें</small></span><span class="tick"></span></button>
    </div>
    <div class="role-option" data-role-panel="admin">
+    <img class="role-photo" src="https://images.unsplash.com/photo-1560250097-0b93528c311a?w=900&auto=format&fit=crop" alt="Admin">
     <button class="role" type="button" data-role="admin" aria-pressed="false"><span class="role-icon">🔐</span><span class="role-copy"><strong>Admin · एडमिन</strong><small>केवल अधिकृत एडमिन</small></span><span class="tick"></span></button>
    </div>
   </div>
-  <div id="loginForm" class="login-form" data-login-form>
+  <div id="loginForm" class="login-form" data-login-form hidden>
+  <button class="back-panels" id="backToPanels" type="button">← सभी Panels</button>
   <div id="shopField" hidden><label for="shopName">दुकान का नाम</label><input class="field" id="shopName" maxlength="80" placeholder="अपनी दुकान का नाम लिखें"></div>
    <div id="deliveryFields" hidden>
     <label for="partnerName">पूरा नाम</label><input class="field" id="partnerName" maxlength="100" autocomplete="name" placeholder="अपना पूरा नाम">
@@ -128,7 +165,8 @@ const notice=document.getElementById('notice');
 const continueBtn=document.getElementById('continue');
 const roleButtons=[...document.querySelectorAll('.role')];
 const loginForm=document.getElementById('loginForm');
-function placeLoginForm(){const panel=document.querySelector('[data-role-panel="'+selectedRole+'"]');if(panel&&loginForm.parentElement!==panel)panel.appendChild(loginForm);document.querySelectorAll('.role-option').forEach(p=>{const active=p.dataset.rolePanel===selectedRole;p.classList.toggle('active',active);});}
+function placeLoginForm(){const panel=document.querySelector('[data-role-panel="'+selectedRole+'"]');if(panel&&loginForm.parentElement!==panel)panel.appendChild(loginForm);document.querySelectorAll('.role-option').forEach(p=>{const active=p.dataset.rolePanel===selectedRole&&rolesWrap.classList.contains('has-selection');p.classList.toggle('active',active);});}
+const rolesWrap=document.querySelector('.roles');
 let selectedRole='customer',createMode=false,auth=null,db=null;
 function message(text){notice.textContent=text;notice.style.display='block';}
 function clearMessage(){notice.textContent='';notice.style.display='none';}
@@ -145,10 +183,19 @@ function updateMode(){
 }
 roleButtons.forEach(button=>button.addEventListener('click',()=>{
  selectedRole=button.dataset.role;
+ rolesWrap.classList.add('has-selection');
+ loginForm.hidden=false;
  roleButtons.forEach(item=>{const active=item===button;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active));item.querySelector('.tick').textContent=active?'✓':'';});
  if(selectedRole==='admin')createMode=false;
  placeLoginForm();updateMode();clearMessage();
-}));
+})); 
+document.getElementById('backToPanels').addEventListener('click',()=>{
+ loginForm.hidden=true;
+ rolesWrap.classList.remove('has-selection');
+ selectedRole='customer';createMode=false;
+ roleButtons.forEach(item=>{item.classList.remove('selected');item.setAttribute('aria-pressed','false');item.querySelector('.tick').textContent='';});
+ placeLoginForm();updateMode();clearMessage();
+});
 if(!firebaseConfigured){message('Firebase की Web App config अभी उपलब्ध नहीं है। firebase-config.js जाँचें。');continueBtn.disabled=true;}
 else{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);}
 document.getElementById('toggleMode').addEventListener('click',()=>{createMode=!createMode;updateMode();clearMessage();});
@@ -211,7 +258,7 @@ continueBtn.addEventListener('click',async()=>{
   message(messages[error.code]||('लॉगिन नहीं हुआ: '+(error.code||error.message)));
  }finally{continueBtn.disabled=false;}
 });
-placeLoginForm();updateMode();
+placeLoginForm();loginForm.hidden=true;updateMode();
 const languagePicker=document.getElementById('appLanguage');
 if(languagePicker){const key='ghartakAppLanguage';languagePicker.value=localStorage.getItem(key)||'hi';document.documentElement.lang=languagePicker.value;languagePicker.addEventListener('change',()=>{localStorage.setItem(key,languagePicker.value);document.documentElement.lang=languagePicker.value;window.dispatchEvent(new CustomEvent('ghartak-language-change',{detail:{language:languagePicker.value}}));});}
 </script>
