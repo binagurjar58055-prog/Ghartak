@@ -387,12 +387,22 @@ async function createOrFindDemoAuthUser(email, password, displayName, accessToke
   }
   throw new Error("Demo login create failed for " + email + ": " + (data.error?.message || response.status));
 }
-async function putDemoFirestoreDocument(env, path, fields, accessToken) {
+async function putDemoFirestoreDocument(path, fields, writes) {
   const encoded = Object.fromEntries(Object.entries(fields).map(([key,value]) => {
     if (value && typeof value === "object" && value.__timestamp) return [key,{timestampValue:value.__timestamp}];
     return [key,toFirestoreValue(value)];
   }));
-  return firestoreAdminRequest(env, "/" + path, { method:"PATCH", body:JSON.stringify({fields:encoded}) }, accessToken);
+  writes.push({update:{name:"projects/" + PROJECT_ID + "/databases/(default)/documents/" + path,fields:encoded}});
+}
+async function commitDemoFirestoreDocuments(env, writes, accessToken) {
+  const response = await fetch("https://firestore.googleapis.com/v1/projects/" + PROJECT_ID + "/databases/(default)/documents:commit", {
+    method:"POST",
+    headers:{authorization:"Bearer " + accessToken,"content-type":"application/json"},
+    body:JSON.stringify({writes})
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error("Demo Firestore batch failed: " + (body.error?.message || response.status));
+  return body;
 }
 async function seedGharTakDemo(env, identity) {
   if (identity.email !== "binagurjar58055@gmail.com" || identity.emailVerified !== true) {
@@ -414,6 +424,7 @@ async function seedGharTakDemo(env, identity) {
   const now = new Date().toISOString();
   const credentials = [];
   const ids = {};
+  const demoWrites = [];
   for (const item of definitions) {
     const password = randomDemoPassword();
     ids[item.key] = await createOrFindDemoAuthUser(item.email,password,item.name,accessToken);
@@ -422,37 +433,38 @@ async function seedGharTakDemo(env, identity) {
   const shopPoints = [{latitude:26.9127,longitude:75.7873},{latitude:26.9182,longitude:75.7931}];
   for (let i=0;i<2;i++) {
     const uid=ids["shop"+(i+1)], point=shopPoints[i];
-    await putDemoFirestoreDocument(env,"users/"+uid,{uid,role:"shopkeeper",displayName:"Demo "+(i+1)+" Store",email:definitions[i].email,createdAt:{__timestamp:now}},accessToken);
-    await putDemoFirestoreDocument(env,"shops/"+uid,{
+    await putDemoFirestoreDocument("users/"+uid,{uid,role:"shopkeeper",displayName:"Demo "+(i+1)+" Store",email:definitions[i].email,createdAt:{__timestamp:now}},demoWrites);
+    putDemoFirestoreDocument("shops/"+uid,{
       ownerUid:uid,status:"active",shopName:"Demo "+(i+1)+" Store",address:"GharTak Demo Test Shop "+(i+1)+", Jaipur, Rajasthan",
       latitude:point.latitude,longitude:point.longitude,shopOpen:true,subscriptionActive:true,
       subscriptionStartedAt:{__timestamp:now},subscriptionUpdatedAt:{__timestamp:now},subscriptionPaymentMode:"demo"
-    },accessToken);
+    },demoWrites);
     for (const product of DEMO_PRODUCTS) {
-      await putDemoFirestoreDocument(env,"shops/"+uid+"/products/"+product[0],{
+      putDemoFirestoreDocument("shops/"+uid+"/products/"+product[0],{
         name:product[1],category:product[2],price:product[3],unit:product[4],stock:product[5],image:product[6],
         active:true,createdAt:{__timestamp:now},updatedAt:{__timestamp:now}
-      },accessToken);
+      },demoWrites);
     }
   }
   for (let i=0;i<2;i++) {
     const uid=ids["delivery"+(i+1)];
-    await putDemoFirestoreDocument(env,"users/"+uid,{
+    await putDemoFirestoreDocument("users/"+uid,{
       uid,role:"delivery",deliveryActive:true,displayName:"Demo "+(i+1)+" Delivery",
       email:definitions[i+2].email,phoneNumber:"+91999000000"+(i+1),
       address:"GharTak Demo Delivery Hub "+(i+1)+", Jaipur, Rajasthan",vehicleType:"bike",vehicleDetails:"Demo Bike",
       registrationCompleted:true,isOnline:true,createdAt:{__timestamp:now}
-    },accessToken);
+    },demoWrites);
   }
   for (let i=0;i<2;i++) {
     const uid=ids["customer"+(i+1)];
-    await putDemoFirestoreDocument(env,"users/"+uid,{
+    await putDemoFirestoreDocument("users/"+uid,{
       uid,role:"customer",displayName:"Demo "+(i+1)+" Customer",email:definitions[i+4].email,
       phoneNumber:"999000001"+(i+1),address:"GharTak Demo Customer Address "+(i+1)+", Jaipur, Rajasthan",
       deliveryLatitude:26.9124+(i*0.002),deliveryLongitude:75.7870+(i*0.002),createdAt:{__timestamp:now}
-    },accessToken);
+    },demoWrites);
   }
-  await putDemoFirestoreDocument(env,"systemConfig/demoSetup",{completed:true,createdAt:{__timestamp:now},shopCount:2,deliveryCount:2,customerCount:2,productsPerShop:DEMO_PRODUCTS.length},accessToken);
+  putDemoFirestoreDocument("systemConfig/demoSetup",{completed:true,createdAt:{__timestamp:now},shopCount:2,deliveryCount:2,customerCount:2,productsPerShop:DEMO_PRODUCTS.length},demoWrites);
+  await commitDemoFirestoreDocuments(env,demoWrites,accessToken);
   return {created:true,counts:{shops:2,delivery:2,customers:2,productsPerShop:DEMO_PRODUCTS.length},accounts:credentials};
 }
 
