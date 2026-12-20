@@ -254,7 +254,7 @@ function toFirestoreValue(value) {
 }
 async function getFirestoreDocument(env, collection, id) {
   try { return await firestoreAdminRequest(env, "/" + collection + "/" + encodeURIComponent(id)); }
-  catch (error) { if (String(error.message).includes("404")) return null; throw error; }
+  catch (error) { const message=String(error.message||error).toLowerCase(); if (message.includes("404") || message.includes("not found")) return null; throw error; }
 }
 async function patchFirestoreDocument(env, collection, id, fields) {
   const mask = Object.keys(fields).map(k=>"updateMask.fieldPaths="+encodeURIComponent(k)).join("&");
