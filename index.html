@@ -16,12 +16,11 @@
 body{margin:0;background:#f5f6f5;color:var(--ink);font-family:Arial,sans-serif;padding-bottom:82px}
 button{cursor:pointer;font-family:inherit}
 header{background:#fff;padding:14px 18px 12px;position:sticky;top:0;z-index:5;box-shadow:0 2px 12px #12351b12}
-.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;gap:8px 12px}
-.top .location{grid-column:1;grid-row:2;justify-self:start}
-.top .delivery{grid-column:2;grid-row:2;justify-self:stretch}
-.top .searchrow{grid-column:2;grid-row:1;margin:0;min-width:0;gap:4px}
-.top .search{min-width:0;padding:9px 11px;font-size:13px;border-radius:20px}
-.top .carttop{font-size:22px;padding:5px 7px}
+.top{display:grid;grid-template-columns:minmax(145px,1.2fr) minmax(120px,1fr) auto;align-items:center;gap:12px}
+.searchrow{display:flex;gap:12px;margin:15px auto 0;align-items:center;width:min(82%,620px);min-width:0}
+.search{width:100%;min-width:0;padding:10px 12px;border:1px solid #dedede;border-radius:22px;background:#f4f4f4;font-size:14px;outline:none}
+.carttop{position:relative;border:0;background:transparent;color:#27352c;padding:7px 12px;font-size:27px}
+@media(max-width:520px){.searchrow{width:88%;gap:7px}.search{padding:8px 9px;font-size:12px}.carttop{font-size:22px;padding:5px 7px}}
 .brandlock{display:flex;align-items:center;gap:9px;min-width:0}
 .brandhouse{width:42px;height:42px;flex:0 0 42px}
 .logo{font-size:27px;font-weight:900;color:var(--green);letter-spacing:-1px;line-height:1}
@@ -203,15 +202,14 @@ header{background:linear-gradient(110deg,#064db8,#0878ed);color:#fff;box-shadow:
 <div class="brandlock">
 <div class="gt-brand"><img class="role-head-photo" src="./login-assets/customer.webp" alt="कस्टमर पैनल फोटो"><span class="gt-brand-copy"><span class="gt-word"><span>Ghar</span><span>Tak</span></span><span class="gt-tag">कस्टमर पैनल</span></span></div>
 </div>
+
+<div class="location" onclick="openMapPicker()"><span class="pin">📍</span><span>आपका लोकेशन<small>डिलीवरी पता चुनें⌄</small></span></div>
+<div class="delivery">🛵 10–30 मिनट<br>में डिलीवरी</div>
+</div>
 <div class="searchrow">
 <input class="search" id="search" placeholder="🔍 सामान खोजें..." oninput="renderProducts()">
 <button class="carttop" onclick="openCart()" aria-label="कार्ट खोलें">🛒 <span id="count">0</span></button>
 </div>
-<div class="location" onclick="openMapPicker()"><span class="pin">📍</span><span>आपका लोकेशन<small>डिलीवरी पता चुनें⌄</small></span></div>
-<div class="delivery">🛵 10–30 मिनट<br>में डिलीवरी</div>
-</div>
-
-
 </header>
 <main>
 
