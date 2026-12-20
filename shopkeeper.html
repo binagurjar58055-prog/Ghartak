@@ -531,6 +531,7 @@ function renderOrders(){
    });
    const hint=document.createElement('small');hint.textContent='टिक लगा = उपलब्ध · टिक हटाया = उपलब्ध नहीं';hint.style.cssText='color:#657168;font-size:11px';item.append(itemList,hint);
   }
+  if(accepted){const acceptDone=document.createElement('button');acceptDone.type='button';acceptDone.textContent='Complete';acceptDone.disabled=true;acceptDone.style.cssText='border:0;border-radius:9px;background:#e5e7eb;color:#59616b;padding:9px 11px;font-weight:800;white-space:nowrap;margin-top:9px;opacity:1';item.append(acceptDone);}
   if(!accepted&&order.status==='placed'){
    const accept=document.createElement('button');accept.type='button';accept.textContent='Accept Order';
    accept.style.cssText='border:0;border-radius:9px;background:#087f3d;color:white;padding:9px 11px;font-weight:800;white-space:nowrap;margin-top:9px';
@@ -553,19 +554,35 @@ function renderOrders(){
     }
    });item.append(accept,acceptError);
   }
-  if(order.status==='accepted'||order.status==='preparing'){
-   const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
-   if(order.status==='accepted'){
-    const processing=document.createElement('button');processing.type='button';processing.textContent='Processing';processing.style.cssText='border:0;border-radius:9px;background:#d97706;color:white;padding:10px 14px;font-weight:800';
-    processing.onclick=async()=>{processing.disabled=true;try{await updateDoc(doc(db,'orders',order.id),{status:'preparing',processingAt:serverTimestamp(),updatedAt:serverTimestamp()});showMessage('ऑर्डर Processing में चला गया।');}catch(e){processing.disabled=false;showMessage('Processing शुरू नहीं हुआ: '+(e.code||e.message));}};actions.append(processing);
+  if(accepted&&['accepted','preparing'].includes(order.status)){
+   const prepared=Array.isArray(order.preparedItemIndexes)?order.preparedItemIndexes:[];
+   const itemList=document.createElement('div');itemList.style.cssText='width:100%;display:grid;gap:8px;margin-top:10px';
+   (order.items||[]).forEach((line,index)=>{
+    const row=document.createElement('label');row.style.cssText='display:flex;align-items:center;gap:9px;font-size:13px;padding:9px;border-radius:8px;background:'+(prepared.includes(index)?'#e7f7ec':'#f4f6f4');
+    const check=document.createElement('input');check.type='checkbox';check.checked=prepared.includes(index);check.style.cssText='width:20px;height:20px;accent-color:#159447';
+    const text=document.createElement('span');text.textContent=(line.productName||'सामान')+' · '+(line.displayQuantity||line.quantity||1)+(check.checked?' · ✓ तैयार':'');
+    check.addEventListener('change',async()=>{
+     check.disabled=true;const next=new Set(prepared);if(check.checked)next.add(index);else next.delete(index);
+     const patch={preparedItemIndexes:[...next].sort((a,b)=>a-b),updatedAt:serverTimestamp()};
+     if(check.checked&&order.status==='accepted'){patch.status='preparing';patch.processingAt=serverTimestamp();}
+     try{await updateDoc(doc(db,'orders',order.id),patch);}
+     catch(error){check.checked=!check.checked;showMessage('सामान की तैयारी अपडेट नहीं हुई: '+(error.code||error.message));}
+     finally{check.disabled=false;}
+    });
+    row.append(check,text);itemList.append(row);
+   });
+   const progress=document.createElement('small');progress.textContent='तैयार सामान: '+prepared.length+'/'+(order.items||[]).length+' · हर सामान पर हरा टिक लगाएँ।';progress.style.cssText='display:block;margin-top:8px;color:#526052;font-weight:700';
+   item.append(itemList,progress);
+   if(order.status==='preparing'&&!order.packingComplete){
+    const packing=document.createElement('button');packing.type='button';packing.textContent='Packing';packing.disabled=!order.items?.length||prepared.length!==order.items.length;packing.style.cssText='border:0;border-radius:9px;background:'+(packing.disabled?'#e5e7eb':'#087f3d')+';color:'+(packing.disabled?'#69736a':'white')+';padding:10px 14px;font-weight:800;margin-top:10px';
+    packing.onclick=async()=>{packing.disabled=true;try{await updateDoc(doc(db,'orders',order.id),{packingComplete:true,packedAt:serverTimestamp(),updatedAt:serverTimestamp()});showMessage('सामान Bag में रखकर Packing पूरी हुई।');}catch(e){packing.disabled=false;showMessage('Packing सेव नहीं हुई: '+(e.code||e.message));}};item.append(packing);
    }
-   if(order.status==='preparing'){
-    const dispatch=document.createElement('button');dispatch.type='button';dispatch.textContent='Dispatch';dispatch.style.cssText='border:0;border-radius:9px;background:#087f3d;color:white;padding:10px 14px;font-weight:800';
-    dispatch.onclick=async()=>{dispatch.disabled=true;try{await updateDoc(doc(db,'orders',order.id),{status:'dispatched',dispatchedAt:serverTimestamp(),updatedAt:serverTimestamp()});showMessage('ऑर्डर Dispatch हो गया। Admin Panel में Complete दिखेगा।');}catch(e){dispatch.disabled=false;showMessage('Dispatch नहीं हुआ: '+(e.code||e.message));}};actions.append(dispatch);
+   if(order.status==='preparing'&&order.packingComplete){
+    const complete=document.createElement('button');complete.type='button';complete.textContent='Complete';complete.style.cssText='border:0;border-radius:9px;background:#159447;color:white;padding:10px 16px;font-weight:800;margin-top:10px';
+    complete.onclick=async()=>{complete.disabled=true;try{await updateDoc(doc(db,'orders',order.id),{status:'dispatched',dispatchedAt:serverTimestamp(),completedAt:serverTimestamp(),updatedAt:serverTimestamp()});showMessage('ऑर्डर Complete हो गया।');}catch(e){complete.disabled=false;showMessage('Complete नहीं हुआ: '+(e.code||e.message));}};item.append(complete);
    }
-   item.append(actions);
   }
-  if(order.status==='dispatched'){const done=document.createElement('small');done.textContent='Dispatched · Admin में Complete';done.style.cssText='display:block;color:#087f3d;font-weight:800;margin-top:8px';item.append(done);}
+  if(order.status==='dispatched'){const done=document.createElement('small');done.textContent='Complete';done.style.cssText='display:block;color:#087f3d;font-weight:800;margin-top:8px';item.append(done);}
   orderList.append(item);
  });
  document.getElementById('orderCount').textContent=orders.length;
