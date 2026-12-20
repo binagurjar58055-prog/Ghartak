@@ -346,7 +346,7 @@ return `<div class="product">
 <div class="muted">${escapeHtml(x[3])}</div>
 <div class="productbottom">
 <div class="price">₹${x[2]}</div>
-${n?`<span class="qty"><button onclick="change(${i},-1)">−</button>${cartQuantityLabel(x[3],n)}<button onclick="change(${i},1)">+</button></span>`:`<button class="add" onclick="change(${i},1)">ADD +</button>`}
+${n?`<span class="qty"><button onclick="change(${i},-1)">−</button>${escapeHtml(cartQuantityLabel(x[3],n))}<button onclick="change(${i},1)">+</button></span>`:`<button class="add" onclick="change(${i},1)">ADD +</button>`}
 </div>
 </div>`}).join(''):'<div class="empty">इस कैटेगरी में सामान नहीं मिला।</div>';
 }
