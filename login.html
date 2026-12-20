@@ -242,53 +242,22 @@ body{background:linear-gradient(145deg,#e8f3ff 0%,#fff 52%,#eaf5ff 100%);color:#
 </style>
 
 
-<style id="ghartak-login-layout-fix-20261221">
-/* Stable vertical role cards: form always flows below the selected role, never overlaps. */
-.roles{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:16px!important;width:100%;min-width:0}
-.role-option,.role-option.active,.roles.has-selection .role-option.active{
- display:flex!important;flex-direction:column!important;align-items:stretch!important;
- width:100%!important;min-width:0!important;max-width:100%!important;
- grid-template-columns:none!important;grid-template-rows:none!important;
- overflow:hidden!important;position:relative!important;
-}
-.role-option .role-photo,.role-option.active .role-photo{
- display:block!important;position:static!important;flex:none!important;
- width:100%!important;height:auto!important;min-height:0!important;max-height:230px!important;
- aspect-ratio:16/9;object-fit:contain!important;object-position:center!important;
- background:#f3f7fb;grid-column:auto!important;grid-row:auto!important;
-}
-.role-option .role-photo-empty{background:linear-gradient(135deg,#f7f1ff,#e9ddff)}
-.role-option .role,.role-option.active .role{
- display:flex!important;position:static!important;flex:none!important;
- width:100%!important;min-width:0!important;min-height:76px!important;
- grid-column:auto!important;grid-row:auto!important;
-}
-.role-option.active .login-form,.role-option .login-form{
- display:block!important;position:static!important;flex:none!important;
- width:100%!important;min-width:0!important;max-width:100%!important;
- margin:0!important;padding:14px 16px 18px!important;
- grid-column:auto!important;grid-row:auto!important;
- overflow:visible!important;box-sizing:border-box!important;
-}
+<style id="ghartak-preserve-original-login-layout">
+/* Restore the previous login-card appearance while keeping the opened form in its own grid row. */
+.role-option.active,.roles.has-selection .role-option.active{display:grid!important}
+.role-option.active .role-photo{grid-column:1!important;grid-row:1 / span 2!important}
+.role-option.active .role{grid-column:2!important;grid-row:1!important}
+.role-option.active .login-form{display:block!important;position:relative!important;grid-column:2!important;grid-row:2!important;min-width:0!important;max-width:100%!important;align-self:stretch!important;z-index:1}
 .login-form[hidden]{display:none!important}
-.roles.has-selection .role-option:not(.active){display:none!important}
-.roles.has-selection .role-option.active{display:flex!important}
-.brand-logo{display:block;width:min(100%,430px)!important;height:auto!important;max-width:100%!important;object-fit:contain!important;object-position:left center!important;image-rendering:auto}
-.role-photo{image-rendering:auto}
 @media(max-width:620px){
- body{display:block!important;width:100%!important;min-width:0!important;overflow-x:hidden!important;padding:12px 10px 0!important}
- .wrap{width:100%!important;max-width:480px!important;min-width:0!important;margin:0 auto!important}
- .brand{width:100%!important;min-height:0!important;padding:0!important;margin:0 0 12px!important}
- .brand-logo{width:min(68%,280px)!important;max-width:100%!important;height:auto!important}
- .roles{gap:12px!important}
- .role-option .role-photo,.role-option.active .role-photo{height:auto!important;max-height:190px!important;aspect-ratio:16/9!important;object-fit:contain!important}
- .role-option .role,.role-option.active .role{min-height:70px!important;padding:10px 12px!important}
- .role-option.active .login-form{padding:12px 12px 16px!important}
- .login-form .field{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
- .login-form [style*="display:flex"]{width:100%!important;min-width:0!important}
- .foot{width:calc(100% + 20px)!important;margin-left:-10px!important;margin-right:-10px!important}
+ .role-option.active,.roles.has-selection .role-option.active{grid-template-columns:34% minmax(0,1fr)!important;grid-template-rows:112px auto!important}
+ .role-option.active .role-photo{grid-column:1!important;grid-row:1 / span 2!important}
+ .role-option.active .role{grid-column:2!important;grid-row:1!important}
+ .role-option.active .login-form{grid-column:2!important;grid-row:2!important;padding:9px 9px 13px!important}
 }
 </style>
+
+
 
 </head>
 <body>
