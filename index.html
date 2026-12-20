@@ -235,9 +235,9 @@ header .role-head-photo{width:90px;height:90px;min-width:90px}
 </style>
 
 <style id="customer-header-refine-20261221">
-/* Customer header: shorter search, clearer cart spacing, slimmer delivery badge. */
-header .searchrow{gap:12px;justify-content:space-between}
-header .search{width:68%;flex:0 1 68%}
+/* Center the search field in the header row while keeping the cart at the right edge. */
+header .searchrow{position:relative;gap:12px;justify-content:flex-end}
+header .search{position:absolute;left:50%;transform:translateX(-50%);width:68%;flex:0 0 68%}
 header .carttop{font-size:29px;padding:5px 8px;margin-left:auto}
 header .delivery{font-size:10px;font-weight:700;padding:6px 10px;line-height:1.2;border-radius:13px}
 @media(max-width:520px){
