@@ -180,7 +180,9 @@ service cloud.firestore {
       allow read: if isAdmin()
         || (signedIn() && resource.data.customerUid == request.auth.uid)
         || (signedIn() && parentOrder().deliveryUid == request.auth.uid && activeDelivery(request.auth.uid))
-      || (signedIn() && parentOrder().shopkeeperUid == request.auth.uid && parentOrder().acceptedAt != null);
+      || (signedIn() && parentOrder().shopkeeperUid == request.auth.uid
+          && parentOrder().acceptedBy == request.auth.uid
+          && parentOrder().status == 'accepted');
       allow create: if isAdmin() || (signedIn()
         && request.resource.data.customerUid == request.auth.uid
         && request.resource.data.keys().hasOnly(['customerUid','customerName','customerPhone','deliveryAddress','deliveryLatitude','deliveryLongitude'])
