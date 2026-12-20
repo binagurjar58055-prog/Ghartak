@@ -400,16 +400,29 @@ document.getElementById(x).classList.toggle('active',x===id));
 }
 
 function change(i,d){
- const unit=String(p[i]?.[3]||''),category=p[i]?.[1],gramMatch=unit.match(/^(50|100)\s*ग्राम$/i);
+ const item=p[i];if(!item)return;
+ const unit=String(item[3]||''),category=item[1],gramMatch=unit.match(/^(50|100)\s*ग्राम$/i);
+ const current=Number(cart[i]||0),maxStock=Number(item[6]||0);
+ let next=current;
  if((category==='fruit'||category==='veg')&&gramMatch){
-  const baseGram=Number(gramMatch[1]),name=p[i]?.[0],isGrapes=name==='अंगूर';
-  const steps=[];
+  const baseGram=Number(gramMatch[1]),name=item[0],isGrapes=name==='अंगूर',steps=[];
   if(isGrapes){for(let grams=200;grams<=30000;grams+=50)steps.push(grams);}
   else{for(let grams=200;grams<=1000;grams+=100)steps.push(grams);for(let grams=1250;grams<=2000;grams+=250)steps.push(grams);for(let grams=2500;grams<=30000;grams+=500)steps.push(grams);}
-  const current=cart[i]||0,currentGrams=current*baseGram;
-  if(!current){cart[i]=steps[0]/baseGram;}
-  else{let position=steps.findIndex(value=>value>=currentGrams);if(position<0)position=steps.length-1;if(d>0&&steps[position]<=currentGrams)position=Math.min(position+1,steps.length-1);else if(d<0&&steps[position]>=currentGrams)position=Math.max(0,position-1);if(d<0&&position===0)delete cart[i];else cart[i]=steps[position]/baseGram;}
- }else{cart[i]=(cart[i]||0)+d;if(cart[i]<=0)delete cart[i];}
+  const currentGrams=current*baseGram;
+  if(!current)next=steps[0]/baseGram;
+  else{
+   let position=steps.findIndex(value=>value>=currentGrams);if(position<0)position=steps.length-1;
+   if(d>0&&steps[position]<=currentGrams)position=Math.min(position+1,steps.length-1);
+   else if(d<0&&steps[position]>=currentGrams)position=Math.max(0,position-1);
+   next=d<0&&position===0?0:steps[position]/baseGram;
+  }
+ }else next=current+d;
+ if(next>0&&maxStock>0&&next>maxStock){
+  const holder=document.querySelector('.product[data-product-index="'+i+'"] .product-quantity');
+  if(holder){let note=holder.querySelector('.stock-limit-note');if(!note){note=document.createElement('small');note.className='stock-limit-note';note.style.cssText='display:block;color:#b42318;font-size:10px;margin-top:5px';holder.append(note);}note.textContent='उपलब्ध स्टॉक: '+maxStock+' '+unit;}
+  return;
+ }
+ if(next<=0)delete cart[i];else cart[i]=next;
  updateProductCard(i);
  updateCount();
  saveCustomerCart();
@@ -587,7 +600,7 @@ async function selectCustomerShop(shop,manual=false){
   const savedCart=readSavedCustomerCart();
   if(savedCart?.shopUid===shop.uid){(savedCart.items||[]).forEach(item=>{if(item.productId&&Number(item.quantity)>0)cartByProductId.set(item.productId,Number(item.quantity));});}
   const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>Number(x.stock)>0);
-  p=rows.map(x=>[x.name||'सामान',x.category||'all',Number(x.price)||0,x.unit||'दुकान का सामान',x.image||itemPhotoUrl(x.name||'')||'',x.id]);
+  p=rows.map(x=>[x.name||'सामान',x.category||'all',Number(x.price)||0,x.unit||'दुकान का सामान',x.image||itemPhotoUrl(x.name||'')||'',x.id,Math.max(0,Number(x.stock)||0)]);
   cart={};p.forEach((item,index)=>{const quantity=cartByProductId.get(item[5]);if(quantity>0)cart[index]=quantity;});
   render();saveCustomerCart();
   if(savedCart?.shopUid===shop.uid&&savedCart.cartOpen)openCart();
@@ -809,7 +822,7 @@ window.placeOrder=async()=>{
    setTimeout(()=>{closeCart();window.openCustomerProfile();},900);
    return;
   }
-  const items=keys.map(k=>({productName:p[Number(k)][0],unit:p[Number(k)][3],unitPrice:p[Number(k)][2],quantity:cart[k],displayQuantity:cartQuantityLabel(p[Number(k)][3],cart[k]),lineTotal:p[Number(k)][2]*cart[k],image:p[Number(k)][4]||''}));
+  const items=keys.filter(k=>p[Number(k)]&&Number(cart[k])>0).map(k=>({productId:p[Number(k)][5]||'',productName:p[Number(k)][0],unit:p[Number(k)][3],unitPrice:p[Number(k)][2],quantity:cart[k],displayQuantity:cartQuantityLabel(p[Number(k)][3],cart[k]),lineTotal:p[Number(k)][2]*cart[k],image:p[Number(k)][4]||''}));
   const total=items.reduce((sum,item)=>sum+item.lineTotal,0);
   const now=new Date();
   const orderNumber='GH-'+now.getFullYear().toString().slice(-2)+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+String(now.getSeconds()).padStart(2,'0')+'-'+String(Math.floor(Math.random()*90)+10);
