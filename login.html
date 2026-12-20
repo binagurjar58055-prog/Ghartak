@@ -14,10 +14,10 @@ body{margin:0;min-height:100vh;padding:24px 16px;display:flex;align-items:center
 .logo{width:72px;height:72px;margin:0 auto 9px;border-radius:23px;background:var(--pale);display:grid;place-items:center;font-size:35px;box-shadow:0 8px 22px #075f3014}
 .brand h1{margin:0;color:var(--dark);font-size:32px}
 .brand p{margin:5px 0 0;color:var(--muted);font-size:13px}
-.panel{background:#fff;border:1px solid #e4eee0;border-radius:25px;padding:23px 20px;box-shadow:0 16px 42px #234d2512}
+.panel{background:#fff;border:1px solid #e4eee0;border-radius:25px;padding:23px 20px;box-shadow:0 16px 42px #234d2512}.language-row{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:15px;font-size:12px;font-weight:bold}.language-row select{border:1px solid #d7e2d7;border-radius:9px;padding:7px 10px;background:#fff;color:#075f30;font-weight:700}
 h2{font-size:23px;text-align:center;margin:0 0 6px}
 .sub{text-align:center;color:var(--muted);font-size:13px;margin:0 0 19px}
-.roles{display:grid;gap:9px}
+.roles{display:grid;gap:10px}.role-option{border:1.5px solid #dce8d8;border-radius:16px;background:#fff;overflow:hidden}.role-option.active{border-color:var(--green);background:#f7fbf4;box-shadow:0 0 0 2px #087f3d12}.role-option .role{border:0;border-radius:0}.login-form{padding:0 12px 14px}.login-form[hidden]{display:none}
 .role{width:100%;display:flex;align-items:center;gap:11px;padding:11px;border:1.5px solid #dce8d8;border-radius:14px;background:#fff;text-align:left;color:var(--ink);cursor:pointer}
 .role.selected{border-color:var(--green);background:#f2f9ee;box-shadow:0 0 0 2px #087f3d12}
 .role-icon{width:40px;height:40px;flex:0 0 40px;border-radius:12px;background:#edf6e8;display:grid;place-items:center;font-size:21px}
@@ -45,14 +45,24 @@ label{display:block;font-size:13px;font-weight:bold;margin:16px 0 7px}
   <p>आपकी खरीदारी, आपके घर तक</p>
  </header>
  <section class="panel">
+  <div class="language-row"><label for="appLanguage">App Language</label><select id="appLanguage" aria-label="App Language"><option value="hi">हिंदी</option><option value="en">English</option></select></div>
   <h2 id="formTitle">Login करें</h2>
   <p class="sub" id="formSub">अपना अकाउंट चुनें और आगे बढ़ें</p>
   <div class="roles" role="group" aria-label="अकाउंट का प्रकार">
-   <button class="role selected" type="button" data-role="customer" aria-pressed="true"><span class="role-icon">🛍️</span><span class="role-copy"><strong>Customer · ग्राहक</strong><small>सामान खरीदें और ऑर्डर ट्रैक करें</small></span><span class="tick">✓</span></button>
-   <button class="role" type="button" data-role="shopkeeper" aria-pressed="false"><span class="role-icon">🏪</span><span class="role-copy"><strong>Shopkeeper · दुकानदार</strong><small>अपनी दुकान और ऑर्डर संभालें</small></span><span class="tick"></span></button>
-   <button class="role" type="button" data-role="delivery" aria-pressed="false"><span class="role-icon">🛵</span><span class="role-copy"><strong>Delivery Partner · डिलीवरी वाला</strong><small>ऑर्डर पहुँचाएँ और लाइव लोकेशन साझा करें</small></span><span class="tick"></span></button>
-   <button class="role" type="button" data-role="admin" aria-pressed="false"><span class="role-icon">🔐</span><span class="role-copy"><strong>Admin · एडमिन</strong><small>केवल अधिकृत एडमिन</small></span><span class="tick"></span></button>
+   <div class="role-option active" data-role-panel="customer">
+    <button class="role selected" type="button" data-role="customer" aria-pressed="true"><span class="role-icon">🛍️</span><span class="role-copy"><strong>Customer · ग्राहक</strong><small>सामान खरीदें और ऑर्डर ट्रैक करें</small></span><span class="tick">✓</span></button>
+   </div>
+   <div class="role-option" data-role-panel="shopkeeper">
+    <button class="role" type="button" data-role="shopkeeper" aria-pressed="false"><span class="role-icon">🏪</span><span class="role-copy"><strong>Shopkeeper · दुकानदार</strong><small>अपनी दुकान और ऑर्डर संभालें</small></span><span class="tick"></span></button>
+   </div>
+   <div class="role-option" data-role-panel="delivery">
+    <button class="role" type="button" data-role="delivery" aria-pressed="false"><span class="role-icon">🛵</span><span class="role-copy"><strong>Delivery Partner · डिलीवरी वाला</strong><small>ऑर्डर पहुँचाएँ और लाइव लोकेशन साझा करें</small></span><span class="tick"></span></button>
+   </div>
+   <div class="role-option" data-role-panel="admin">
+    <button class="role" type="button" data-role="admin" aria-pressed="false"><span class="role-icon">🔐</span><span class="role-copy"><strong>Admin · एडमिन</strong><small>केवल अधिकृत एडमिन</small></span><span class="tick"></span></button>
+   </div>
   </div>
+  <div id="loginForm" class="login-form" data-login-form>
   <div id="shopField" hidden><label for="shopName">दुकान का नाम</label><input class="field" id="shopName" maxlength="80" placeholder="अपनी दुकान का नाम लिखें"></div>
    <div id="deliveryFields" hidden>
     <label for="partnerName">पूरा नाम</label><input class="field" id="partnerName" maxlength="100" autocomplete="name" placeholder="अपना पूरा नाम">
@@ -70,6 +80,8 @@ label{display:block;font-size:13px;font-weight:bold;margin:16px 0 7px}
   <div class="notice" id="notice" role="status" aria-live="polite"></div>
   <p class="mode" id="modeText">नया अकाउंट है? <button id="toggleMode" type="button">अकाउंट बनाएँ</button></p>
   <p class="hint">सुरक्षित लॉगिन · आपका अकाउंट Firebase से सुरक्षित है।</p>
+
+  </div>
  </section>
  <footer class="foot">GharTak · हर जरूरत, घर तक!</footer>
 </main>
@@ -81,6 +93,8 @@ import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 const notice=document.getElementById('notice');
 const continueBtn=document.getElementById('continue');
 const roleButtons=[...document.querySelectorAll('.role')];
+const loginForm=document.getElementById('loginForm');
+function placeLoginForm(){const panel=document.querySelector('[data-role-panel="'+selectedRole+'"]');if(panel&&loginForm.parentElement!==panel)panel.appendChild(loginForm);document.querySelectorAll('.role-option').forEach(p=>{const active=p.dataset.rolePanel===selectedRole;p.classList.toggle('active',active);});}
 let selectedRole='customer',createMode=false,auth=null,db=null;
 function message(text){notice.textContent=text;notice.style.display='block';}
 function clearMessage(){notice.textContent='';notice.style.display='none';}
@@ -99,7 +113,7 @@ roleButtons.forEach(button=>button.addEventListener('click',()=>{
  selectedRole=button.dataset.role;
  roleButtons.forEach(item=>{const active=item===button;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active));item.querySelector('.tick').textContent=active?'✓':'';});
  if(selectedRole==='admin')createMode=false;
- updateMode();clearMessage();
+ placeLoginForm();updateMode();clearMessage();
 }));
 if(!firebaseConfigured){message('Firebase की Web App config अभी उपलब्ध नहीं है। firebase-config.js जाँचें。');continueBtn.disabled=true;}
 else{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);}
@@ -163,7 +177,9 @@ continueBtn.addEventListener('click',async()=>{
   message(messages[error.code]||('लॉगिन नहीं हुआ: '+(error.code||error.message)));
  }finally{continueBtn.disabled=false;}
 });
-updateMode();
+placeLoginForm();updateMode();
+const languagePicker=document.getElementById('appLanguage');
+if(languagePicker){const key='ghartakAppLanguage';languagePicker.value=localStorage.getItem(key)||'hi';document.documentElement.lang=languagePicker.value;languagePicker.addEventListener('change',()=>{localStorage.setItem(key,languagePicker.value);document.documentElement.lang=languagePicker.value;window.dispatchEvent(new CustomEvent('ghartak-language-change',{detail:{language:languagePicker.value}}));});}
 </script>
 <script>
 if("serviceWorker"in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(error=>console.error("GharTak offline setup failed:",error)));}
