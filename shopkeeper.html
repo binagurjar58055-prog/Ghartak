@@ -510,6 +510,8 @@ async function unlockOrderSiren(){
 document.addEventListener('pointerdown',unlockOrderSiren,{once:true});
 document.addEventListener('keydown',unlockOrderSiren,{once:true});
 function renderOrders(){
+ const orderScrollY=window.scrollY;
+ if(orderList.contains(document.activeElement))document.activeElement.blur();
  orderList.replaceChildren();
  if(!orders.length){orderList.innerHTML='<p style="padding:14px 0;color:#687568;font-size:12px">अभी कोई नया ऑर्डर नहीं है।</p>';syncOrderSiren();return;}
  orders.forEach(order=>{
@@ -572,6 +574,7 @@ function renderOrders(){
  document.getElementById('salesReportValue').textContent='₹'+deliveredValue.toLocaleString('en-IN');
  document.getElementById('salesReportLabel').textContent=deliveredOrders.length+' डिलीवर ऑर्डर · COD';
  syncOrderSiren();
+ if(Math.abs(window.scrollY-orderScrollY)>1)window.scrollTo(window.scrollX,orderScrollY);
 }
 async function loadRazorpayCheckout(){
  if(window.Razorpay)return;
