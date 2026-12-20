@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Serialize production deployments so Cloudflare Worker secret updates and
+# Worker version deployments cannot race each other.
+concurrency:
+  group: ghartak-production-deploy
+  cancel-in-progress: false
 
 jobs:
   deploy:
