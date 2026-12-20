@@ -225,10 +225,17 @@ function renderAdminUsers(users){
  if(!users.length){list.innerHTML='<div class="empty">अभी कोई ग्राहक प्रोफ़ाइल उपलब्ध नहीं है।</div>';return;}
  users.forEach(user=>{
   const row=document.createElement('div');row.className='record';
-  const avatar=document.createElement('div');avatar.className='person';avatar.textContent=(user.displayName||'ग्राहक').trim().slice(0,1)||'ग्र';
+  const displayName=user.displayName||user.name||'नाम उपलब्ध नहीं';
+  const phone=user.phoneNumber||user.mobileNumber||user.phone||'मोबाइल उपलब्ध नहीं';
+  const address=user.address||user.deliveryAddress||user.locationAddress||'पता उपलब्ध नहीं';
+  const latitude=Number(user.deliveryLatitude??user.latitude),longitude=Number(user.deliveryLongitude??user.longitude);
+  const hasLocation=Number.isFinite(latitude)&&Number.isFinite(longitude)&&Math.abs(latitude)<=90&&Math.abs(longitude)<=180;
+  const avatar=document.createElement('div');avatar.className='person';avatar.textContent=displayName.trim().slice(0,1)||'ग्र';
   const main=document.createElement('div');main.className='recordmain';
-  const name=document.createElement('strong');name.textContent=user.displayName||'नाम उपलब्ध नहीं';
-  const detail=document.createElement('small');detail.textContent=(user.phoneNumber||'मोबाइल उपलब्ध नहीं')+' · ग्राहक';
+  const name=document.createElement('strong');name.textContent=displayName;
+  const detail=document.createElement('small');
+  detail.style.whiteSpace='normal';detail.style.overflowWrap='anywhere';
+  detail.textContent=[phone,address,hasLocation?'डिलीवरी लोकेशन सेव है':'डिलीवरी लोकेशन सेव नहीं है',user.email||'',user.uid?'ID: '+user.uid:''].filter(Boolean).join(' · ');
   main.append(name,detail);row.append(avatar,main);list.append(row);
  });
 }
