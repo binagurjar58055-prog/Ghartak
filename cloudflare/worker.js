@@ -415,7 +415,7 @@ async function seedGharTakDemo(env, identity) {
   for (const item of definitions) {
     const password = randomDemoPassword();
     ids[item.key] = await createOrFindDemoAuthUser(item.email,password,item.name,accessToken);
-    credentials.push({role:item.role,name:item.name,email:item.email,password},accessToken);
+    credentials.push({role:item.role,name:item.name,email:item.email,password});
   }
   const shopPoints = [{latitude:26.9127,longitude:75.7873},{latitude:26.9182,longitude:75.7931}];
   for (let i=0;i<2;i++) {
