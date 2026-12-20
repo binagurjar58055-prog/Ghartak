@@ -655,10 +655,16 @@ export class OrderCoordinator {
     return json({ok:false,error:"Coordinator endpoint not configured"},404);
   }
   async alarm() {
-    const rows=this.ctx.storage.sql.exec("SELECT order_id,candidates,current_index,state FROM order_dispatch WHERE state='waiting'").toArray();
+    const rows=this.ctx.storage.sql.exec("SELECT order_id,candidates,current_index,stage,state FROM order_dispatch WHERE state='waiting'").toArray();
     if(!rows.length) return;
     const row=rows[0], candidates=JSON.parse(row.candidates);
-    // Each shop gets one 20-second window. Move directly to the next shop.
+    // Give the currently assigned shop two 20-second windows before moving on.
+    if(row.stage==="first") {
+      this.ctx.storage.sql.exec("UPDATE order_dispatch SET stage='second',updated_at=? WHERE order_id=?",Date.now(),row.order_id);
+      await patchFirestoreDocument(this.env,"orders",row.order_id,{dispatchStatus:"pending",dispatchUpdatedAt:new Date().toISOString()});
+      await this.ctx.storage.setAlarm(Date.now()+20000);
+      return;
+    }
     const nextIndex=row.current_index+1;
     if(nextIndex>=candidates.length) {
       this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='exhausted',stage='done',updated_at=? WHERE order_id=?",Date.now(),row.order_id);
