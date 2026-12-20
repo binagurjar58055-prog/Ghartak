@@ -35,6 +35,49 @@ label{display:block;font-size:13px;font-weight:bold;margin:16px 0 7px}
 .hint{text-align:center;color:#788578;font-size:11px;line-height:1.5;margin:13px 0 0}
 .foot{text-align:center;color:#829080;font-size:11px;margin-top:17px}
 @media(max-height:760px){body{align-items:flex-start}.brand{margin-bottom:13px}.logo{width:60px;height:60px;font-size:29px}.panel{padding:18px}}
+
+/* Mobile layout refinement */
+@media(max-width:620px){
+ html,body{width:100%;min-width:0;overflow-x:hidden}
+ body{padding:12px 12px 0}
+ .wrap{width:100%;max-width:100%;margin:0 auto}
+ .brand{width:100%;min-height:0;margin:0 0 14px;padding:0 0 54px;justify-content:center}
+ .brand-logo{width:min(72vw,260px);max-width:100%;height:auto;object-position:center}
+ .language-row{top:12px;right:12px;max-width:calc(100vw - 24px);padding:6px 9px;gap:5px}
+ #formTitle{font-size:25px;line-height:1.2;margin:0 0 5px}
+ .sub{font-size:14px;line-height:1.35;margin:0 0 16px}
+ .roles{width:100%;gap:10px}
+ .role-option{width:100%;grid-template-columns:34% minmax(0,1fr);grid-template-rows:112px;border-radius:16px}
+ .role-photo{width:100%;height:112px;min-width:0;object-fit:cover}
+ .role-option .role{width:100%;min-width:0;gap:7px;padding:8px 10px;justify-content:flex-start}
+ .role-icon{width:30px;height:34px;flex:0 0 30px;font-size:23px}
+ .role-copy{flex:1;min-width:0}
+ .role-copy strong{font-size:clamp(15px,4.2vw,19px);line-height:1.2;overflow-wrap:anywhere}
+ .tick{flex:0 0 auto;margin-left:0;font-size:21px}
+ .role-option.active{width:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:150px auto auto}
+ .role-option.active .role-photo{grid-column:1;grid-row:1;width:100%;height:150px;min-height:150px;object-position:center 32%}
+ .role-option.active .role{grid-column:1;grid-row:2;min-height:72px;padding:10px 14px}
+ .role-option.active .role-copy strong{font-size:19px}
+ .role-option.active .login-form{grid-column:1;grid-row:3;width:100%;min-width:0;padding:12px 14px 16px}
+ .login-form label{font-size:14px;margin:10px 0 5px}
+ .field{display:block;width:100%;min-width:0;max-width:100%;padding:12px 13px;font-size:16px}
+ .login-form textarea.field{resize:vertical}
+ .primary{width:100%;padding:13px;font-size:17px}
+ .back-panels{width:100%;text-align:left}
+ .mode{font-size:14px;line-height:1.5}
+ .hint{font-size:12px;line-height:1.4}
+ .foot{width:calc(100% + 24px);margin:18px -12px 0;min-height:0;padding:16px 12px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+ .foot-tag{padding:7px 0;border:0;border-top:1px solid #ffffff80;border-bottom:1px solid #ffffff80;width:100%}
+}
+@media(max-width:360px){
+ body{padding-left:9px;padding-right:9px}
+ .language-row{right:9px}
+ .role-option{grid-template-columns:32% minmax(0,1fr)}
+ .role-option .role{padding:7px}
+ .role-copy strong{font-size:15px}
+ .role-icon{width:26px;flex-basis:26px;font-size:21px}
+ .foot{width:calc(100% + 18px);margin-left:-9px;margin-right:-9px}
+}
 </style>
 <style>.gt-brand{display:flex;align-items:center;gap:8px;min-width:0}.gt-mark{width:46px;height:46px;flex:0 0 46px;display:block}.gt-brand-copy{display:flex;flex-direction:column;min-width:0}.gt-word{font-weight:900;letter-spacing:-1.2px;line-height:1;white-space:nowrap;font-size:26px;color:#123f78}.gt-word span:last-child{color:#f28a00}.gt-tag{font-size:10px;line-height:1.2;margin-top:4px;color:inherit;opacity:.88;white-space:nowrap}.gt-brand--compact .gt-mark{width:40px;height:40px;flex-basis:40px}.gt-brand--compact .gt-word{font-size:22px}.gt-brand--compact .gt-tag{font-size:9px}@media(max-width:380px){.gt-mark{width:39px;height:39px;flex-basis:39px}.gt-word{font-size:22px}.gt-tag{font-size:9px}}</style>
 
