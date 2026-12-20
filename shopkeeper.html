@@ -651,7 +651,7 @@ document.getElementById('navOrders').onclick=()=>jump('ordersTitle');
 document.getElementById('navProducts').onclick=()=>jump('products');
 function openStoreProfile(){document.getElementById('mainMenu').style.display='none';document.getElementById('storeProfileView').style.display='block';document.getElementById('storeProfileView').scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('menuToggle').onclick=()=>{const menu=document.getElementById('mainMenu');menu.style.display=menu.style.display==='none'?'block':'none';};
-document.getElementById('shopkeeperLogout').onclick=async()=>{const button=document.getElementById('shopkeeperLogout');if(!confirm('क्या आप दुकानदार पैनल से लॉगआउट करना चाहते हैं?'))return;button.disabled=true;button.textContent='लॉगआउट हो रहा है…';try{await signOut(auth);window.location.replace('login.html');}catch(error){button.disabled=false;button.textContent='↪ Logout — लॉगआउट';showMessage('लॉगआउट नहीं हुआ: '+(error.code||error.message));}};
+
 document.getElementById('openStoreProfile').onclick=openStoreProfile;
 document.getElementById('closeStoreProfile').onclick=()=>document.getElementById('storeProfileView').style.display='none';
 document.getElementById('editStoreProfile').onclick=()=>{document.getElementById('storeProfileView').style.display='none';document.getElementById('shopProfileSection').style.display='block';document.getElementById('shopProfileSection').scrollIntoView({behavior:'smooth',block:'start'});};
@@ -659,7 +659,7 @@ document.getElementById('navProfile').onclick=openStoreProfile;
 
 if(!firebaseConfigured){showMessage('Firebase Web App कॉन्फ़िगरेशन उपलब्ध नहीं है।');document.body.classList.remove('app-loading');}
 else{
- const app=initializeApp(firebaseConfig);const auth=getAuth(app);db=getFirestore(app);
+ const app=initializeApp(firebaseConfig);const auth=getAuth(app);db=getFirestore(app);document.getElementById('shopkeeperLogout').onclick=async()=>{const button=document.getElementById('shopkeeperLogout');if(!confirm('Do you want to log out of the shopkeeper panel?'))return;button.disabled=true;button.textContent='Logging out…';try{await signOut(auth);window.location.replace('login.html');}catch(error){button.disabled=false;button.textContent='↪ Logout';showMessage('Logout failed: '+(error.code||error.message));}};
  onAuthStateChanged(auth,async user=>{
   document.body.classList.remove('app-loading');
   if(!user){window.location.replace('login.html');return;}
