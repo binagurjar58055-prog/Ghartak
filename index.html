@@ -438,6 +438,8 @@ function renderCartOrderButton(){
  else if(cartOrderIsActive(cartActiveOrder)){button.textContent='Order Confirmed';button.disabled=true;button.onclick=window.placeOrder;}
  else{button.textContent='ऑर्डर करें';button.disabled=false;button.onclick=window.placeOrder;}
 }
+window.renderCartOrderButton=renderCartOrderButton;
+window.setCartActiveOrder=order=>{cartActiveOrder=order;renderCartOrderButton();};
 function watchCartOrderState(){
  // Firebase Auth/Firestore live in the module script; call its bridge if ready.
  if(typeof window.watchCartOrderState==='function')window.watchCartOrderState();
