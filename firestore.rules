@@ -137,6 +137,12 @@ service cloud.firestore {
           && request.resource.data.unavailableItemIndexes.size() <= resource.data.items.size())
 
         || (signedIn()
+          && resource.data.shopkeeperUid == request.auth.uid
+          && resource.data.acceptedBy == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','processingAt','dispatchedAt','updatedAt'])
+          && ((resource.data.status == 'accepted' && request.resource.data.status == 'preparing' && request.resource.data.processingAt is timestamp)
+            || (resource.data.status == 'preparing' && request.resource.data.status == 'dispatched' && request.resource.data.dispatchedAt is timestamp)))
+        || (signedIn()
           && resource.data.deliveryUid == request.auth.uid
           && activeDelivery(request.auth.uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
