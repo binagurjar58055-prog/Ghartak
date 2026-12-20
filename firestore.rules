@@ -135,21 +135,14 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unavailableItemIndexes','updatedAt'])
           && request.resource.data.unavailableItemIndexes is list
           && request.resource.data.unavailableItemIndexes.size() <= resource.data.items.size())
-        || (signedIn()
-          && resource.data.shopkeeperUid == request.auth.uid
-          && resource.data.status == 'placed'
-          && !('dispatchStatus' in resource.data)
-          && !('acceptedAt' in resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','acceptedBy','acceptedAt','updatedAt'])
-          && request.resource.data.status == 'accepted'
-          && request.resource.data.acceptedBy == request.auth.uid
-          && request.resource.data.acceptedAt == request.time)
 
         || (signedIn()
           && resource.data.deliveryUid == request.auth.uid
           && activeDelivery(request.auth.uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
-          && request.resource.data.status in ['preparing','out_for_delivery','delivered']);
+          && ((request.resource.data.status == 'preparing' && resource.data.status == 'accepted')
+            || (request.resource.data.status == 'out_for_delivery' && resource.data.status == 'preparing')
+            || (request.resource.data.status == 'delivered' && resource.data.status == 'out_for_delivery')));
       allow delete: if isAdmin();
       match /tracking/{trackingId} {
         function parentOrder() {

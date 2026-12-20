@@ -407,10 +407,14 @@ function updateCount(){
 document.getElementById('count').textContent=Object.values(cart).reduce((a,b)=>a+b,0);
 }
 
+function cartOrderIsActive(order){
+ const state=String(order?.status||'').toLowerCase();
+ return !!order&&!['cancelled','delivered'].includes(state)&&(state==='placed'||['accepted','confirmed','preparing','out_for_delivery'].includes(state)||!!order.acceptedAt);
+}
 function renderCartOrderButton(){
  const button=document.getElementById('placeOrderButton');if(!button)return;
- if(cartActiveOrder?.status==='placed'&&!cartActiveOrder.acceptedAt){button.textContent='Cancel Order';button.disabled=false;button.onclick=window.cancelCartOrder;}
- else if(cartActiveOrder?.status==='accepted'||cartActiveOrder?.acceptedAt){button.textContent='Order Confirmed';button.disabled=true;button.onclick=window.placeOrder;}
+ if(cartOrderIsActive(cartActiveOrder)&&cartActiveOrder.status==='placed'&&!cartActiveOrder.acceptedAt){button.textContent='Cancel Order';button.disabled=false;button.onclick=window.cancelCartOrder;}
+ else if(cartOrderIsActive(cartActiveOrder)){button.textContent='Order Confirmed';button.disabled=true;button.onclick=window.placeOrder;}
  else{button.textContent='ऑर्डर करें';button.disabled=false;button.onclick=window.placeOrder;}
 }
 function watchCartOrderState(){
@@ -421,7 +425,7 @@ function watchCartOrderState(){
   if(cartOrderUnsubscribe)cartOrderUnsubscribe();
   cartOrderUnsubscribe=onSnapshot(query(collection(profileDb,'orders'),where('customerUid','==',user.uid)),snap=>{
    const orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
-   cartActiveOrder=orders.find(o=>o.status==='placed'||o.status==='accepted'||!!o.acceptedAt)||null;renderCartOrderButton();
+   cartActiveOrder=orders.find(cartOrderIsActive)||null;renderCartOrderButton();
   },error=>console.error('Cart order status listener failed:',error));
  }).catch(error=>console.error('Cart auth state failed:',error));
 }
@@ -705,8 +709,8 @@ window.cancelCartOrder=async()=>{
 window.placeOrder=async()=>{
  const status=document.getElementById('orderStatus');
  const button=document.getElementById('placeOrderButton');
- if(cartActiveOrder?.status==='placed'&&!cartActiveOrder.acceptedAt){window.cancelCartOrder();return;}
- if(cartActiveOrder?.status==='accepted'||cartActiveOrder?.acceptedAt){renderCartOrderButton();return;}
+ if(cartOrderIsActive(cartActiveOrder)&&cartActiveOrder.status==='placed'&&!cartActiveOrder.acceptedAt){window.cancelCartOrder();return;}
+ if(cartOrderIsActive(cartActiveOrder)){renderCartOrderButton();return;}
  const keys=Object.keys(cart);
  if(!keys.length){status.textContent='आपका कार्ट खाली है। पहले सामान जोड़ें।';return;}
  if(!profileAuth||!profileDb){status.textContent='सर्वर कनेक्ट नहीं है। कृपया बाद में कोशिश करें।';return;}
@@ -729,8 +733,8 @@ window.placeOrder=async()=>{
    setTimeout(()=>{closeCart();window.openCustomerProfile();},900);
    return;
   }
-  if(!selectedShopManually&&!hasDeliveryLocation){
-   status.textContent='बिना दुकान चुने ऑर्डर के लिए पहले प्रोफ़ाइल में डिलीवरी लोकेशन मैप पर चुनकर सेव करें।';
+  if(!hasDeliveryLocation){
+   status.textContent='ऑर्डर भेजने और अगली नज़दीकी दुकान तय करने के लिए प्रोफ़ाइल में डिलीवरी लोकेशन मैप पर चुनकर सेव करें।';
    button.disabled=false;
    setTimeout(()=>{closeCart();window.openCustomerProfile();},900);
    return;
@@ -740,7 +744,7 @@ window.placeOrder=async()=>{
   const now=new Date();
   const orderNumber='GH-'+now.getFullYear().toString().slice(-2)+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+String(now.getSeconds()).padStart(2,'0')+'-'+String(Math.floor(Math.random()*90)+10);
   const orderRef=doc(collection(profileDb,'orders'));
-  const orderData={orderNumber,customerUid:user.uid,privateReady:true,items,total,paymentMethod:'cash_on_delivery',status:'placed',createdAt:serverTimestamp(),...(selectedShop?{shopkeeperUid:selectedShop.uid,shopName:selectedShop.shopName||'GharTak दुकान'}:{}),shopSelectionMode:selectedShopManually?'manual':'auto'};
+  const orderData={orderNumber,customerUid:user.uid,privateReady:true,items,total,paymentMethod:'cash_on_delivery',status:'placed',createdAt:serverTimestamp(),...(selectedShop?{preferredShopUid:selectedShop.uid}:{}),shopSelectionMode:selectedShopManually?'manual':'auto'};
   const privateData={customerUid:user.uid,customerName:name,customerPhone:phone,deliveryAddress:address,...(hasDeliveryLocation?{deliveryLatitude,deliveryLongitude}:{})};
   const batch=writeBatch(profileDb);
   batch.set(orderRef,orderData);

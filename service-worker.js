@@ -1,4 +1,4 @@
-const CACHE_NAME = "ghartak-v115";
+const CACHE_NAME = "ghartak-v116";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -13,7 +13,8 @@ const APP_SHELL = [
   "./icon.svg",
   "./icon-192.png",
   "./icon-512.png",
-  "./firebase-config.js"
+  "./firebase-config.js",
+  "./ghartak_order_siren_sample_2.mp3"
 ];
 
 self.addEventListener("install", event => {

@@ -75,7 +75,8 @@ body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:9
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#16803d">
 </head>
-<body class="app-loading"><div id="appLoadingScreen" role="status" aria-live="polite"><span class="spinner"></span><span>GharTak खुल रहा है…</span></div>
+<body class="app-loading">
+<audio id="orderSirenAudio" src="./ghartak_order_siren_sample_2.mp3" preload="auto" loop></audio><div id="appLoadingScreen" role="status" aria-live="polite"><span class="spinner"></span><span>GharTak खुल रहा है…</span></div>
 <main class="app">
 
 <section class="storefront" aria-label="GharTak home design">
@@ -471,41 +472,30 @@ function syncOrderSiren(){
  if(!pending||!sirenEnabled) stopOrderSiren(); else startOrderSiren();
 }
 let sirenEnabled=true;
-let sirenContext=null,sirenOscillators=[],sirenGain=null,sirenPulseTimer=null,sirenHigh=true;
+const sirenAudio=document.getElementById('orderSirenAudio');
 function startOrderSiren(){
- if(sirenOscillators.length)return;
- try{
-  const AudioCtx=window.AudioContext||window.webkitAudioContext;
-  if(!AudioCtx)return;
-  sirenContext=sirenContext||new AudioCtx();
-  if(sirenContext.state==='suspended')sirenContext.resume().catch(()=>{});
-  sirenGain=sirenContext.createGain();sirenGain.gain.value=0.001;sirenGain.connect(sirenContext.destination);
-  [1,2,3].forEach((multiple,index)=>{
-   const oscillator=sirenContext.createOscillator(),partialGain=sirenContext.createGain();
-   oscillator.type='sine';oscillator.frequency.value=880*multiple;
-   partialGain.gain.value=[1,0.28,0.08][index];
-   oscillator.connect(partialGain);partialGain.connect(sirenGain);oscillator.start();
-   sirenOscillators.push(oscillator);
-  });
-  const pulse=()=>{if(!sirenOscillators.length||!sirenContext)return;const now=sirenContext.currentTime;sirenHigh=!sirenHigh;const base=sirenHigh?880:660;sirenOscillators.forEach((oscillator,index)=>oscillator.frequency.setTargetAtTime(base*(index+1),now,0.025));sirenGain.gain.cancelScheduledValues(now);sirenGain.gain.setValueAtTime(0.001,now);sirenGain.gain.linearRampToValueAtTime(0.19,now+0.04);sirenGain.gain.setValueAtTime(0.19,now+0.27);sirenGain.gain.linearRampToValueAtTime(0.001,now+0.35);};
-  pulse();sirenPulseTimer=setInterval(pulse,360);
- }catch(error){console.warn('Order siren could not start:',error);}
+ if(!sirenEnabled||!sirenAudio)return;
+ if(sirenAudio.paused){
+  const play=sirenAudio.play();
+  if(play&&typeof play.catch==='function')play.catch(error=>console.warn('Order siren playback is waiting for a screen tap:',error));
+ }
 }
 function stopOrderSiren(){
- if(sirenPulseTimer){clearInterval(sirenPulseTimer);sirenPulseTimer=null;}
- sirenOscillators.forEach(oscillator=>{try{oscillator.stop();}catch(error){}try{oscillator.disconnect();}catch(error){}});
- sirenOscillators=[];
- if(sirenGain){try{sirenGain.disconnect();}catch(error){}sirenGain=null;}
+ if(!sirenAudio)return;
+ sirenAudio.pause();
+ try{sirenAudio.currentTime=0;}catch(error){}
 }
-// ऑडियो को पहले वास्तविक यूज़र टच पर अनलॉक करें; कोई चालू/बंद बटन नहीं।
+// Mobile browsers require one real user interaction before background alert audio can play.
 async function unlockOrderSiren(){
- const AudioCtx=window.AudioContext||window.webkitAudioContext;
- if(!AudioCtx)return;
- try{
-  sirenContext=sirenContext||new AudioCtx();
-  if(sirenContext.state==='suspended')await sirenContext.resume();
-  syncOrderSiren();
- }catch(error){console.warn('Order siren audio unlock failed:',error);}
+ if(!sirenAudio)return;
+ const pending=orders.some(order=>order.status==='placed'&&!orderIsAccepted(order)&&order.dispatchSirenActive===true);
+ if(!pending){
+  const muted=sirenAudio.muted;
+  sirenAudio.muted=true;
+  try{await sirenAudio.play();sirenAudio.pause();sirenAudio.currentTime=0;}catch(error){}
+  sirenAudio.muted=muted;
+ }
+ syncOrderSiren();
 }
 document.addEventListener('pointerdown',unlockOrderSiren,{once:true});
 document.addEventListener('keydown',unlockOrderSiren,{once:true});
@@ -547,14 +537,11 @@ function renderOrders(){
    accept.addEventListener('click',async()=>{
     accept.disabled=true;accept.textContent='स्वीकार हो रहा है…';acceptError.textContent='';
     try{
-     if(order.dispatchStatus){
-      const token=await currentUser.getIdToken();
-      const response=await fetch('https://ghartak.dkgurjar4880.workers.dev/v1/orders/accept',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({orderId:order.id})});
-      const raw=await response.text();let result={};try{result=JSON.parse(raw)}catch{}
-      if(!response.ok||!result.ok)throw new Error(result.error||('Server error '+response.status+(raw?' · '+raw.slice(0,180):'')));
-     }else{
-      await updateDoc(doc(db,'orders',order.id),{status:'accepted',acceptedBy:currentUser.uid,acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()});
-     }
+     if(!order.dispatchStatus)throw new Error('Order is not assigned by GharTak yet. Please wait.');
+     const token=await currentUser.getIdToken();
+     const response=await fetch('https://ghartak.dkgurjar4880.workers.dev/v1/orders/accept',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({orderId:order.id})});
+     const raw=await response.text();let result={};try{result=JSON.parse(raw)}catch{}
+     if(!response.ok||!result.ok)throw new Error(result.error||('Server error '+response.status+(raw?' · '+raw.slice(0,180):'')));
      showMessage('ऑर्डर स्वीकार हो गया।');
     }catch(error){
      accept.disabled=false;accept.textContent='Accept Order';

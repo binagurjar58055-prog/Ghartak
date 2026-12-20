@@ -301,8 +301,9 @@ async function beginOrderDispatch(env, uid, orderId) {
   if(!candidates.length) throw new Error("No active subscribed shops are available");
   // Send the order to the shop whose products the customer selected first.
   // If that shop is not eligible, keep the nearest-first fallback order.
-  if(typeof order.shopkeeperUid==="string" && order.shopkeeperUid) {
-    const preferredIndex=candidates.findIndex(shop=>shop.uid===order.shopkeeperUid);
+  const preferredShopUid=order.shopkeeperUid||order.preferredShopUid;
+  if(typeof preferredShopUid==="string" && preferredShopUid) {
+    const preferredIndex=candidates.findIndex(shop=>shop.uid===preferredShopUid);
     if(preferredIndex>0) candidates.unshift(candidates.splice(preferredIndex,1)[0]);
   }
   const id=env.ORDER_COORDINATOR.idFromName("order-"+orderId);
