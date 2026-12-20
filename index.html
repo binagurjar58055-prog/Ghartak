@@ -605,6 +605,7 @@ window.openCustomerProfile=async()=>{
   logoutButton.disabled=false;
   const snap=await getDoc(doc(profileDb,'users',user.uid));
   const data=snap.exists()?snap.data():{};
+  window.selectedDeliveryCoordinates=typeof data.deliveryLatitude==='number'&&typeof data.deliveryLongitude==='number'?{latitude:data.deliveryLatitude,longitude:data.deliveryLongitude}:null;
   document.getElementById('profileName').value=data.displayName||user.displayName||'';
   document.getElementById('saveProfile').textContent=snap.exists()?'अपडेट करें':'सेव करें';
   document.getElementById('profilePhone').value=data.phoneNumber||'';
@@ -635,7 +636,8 @@ window.openMapPicker=()=>{
  const overlay=document.getElementById('mapPicker'),status=document.getElementById('mapStatus');
  overlay.style.display='flex';status.textContent='मैप लोड हो रहा है…';
  if(!window.L){status.textContent='मैप सेवा लोड नहीं हुई। इंटरनेट चालू करके पेज रीफ्रेश करें।';return;}
- const fallback=[26.9124,75.7873];
+ const savedPoint=window.selectedDeliveryCoordinates;
+ const fallback=savedPoint?[savedPoint.latitude,savedPoint.longitude]:[26.9124,75.7873];
  if(!deliveryMap){
   deliveryMap=L.map('deliveryMap').setView(fallback,15);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(deliveryMap);
@@ -643,7 +645,7 @@ window.openMapPicker=()=>{
   deliveryMap.on('click',e=>{deliveryMarker.setLatLng(e.latlng);selectedDeliveryPoint=e.latlng;status.textContent='जगह चुन ली गई। “यह जगह चुनें” दबाएँ।';});
   deliveryMarker.on('dragend',e=>{selectedDeliveryPoint=e.target.getLatLng();status.textContent='पिन की जगह चुन ली गई। “यह जगह चुनें” दबाएँ।';});
  }
- deliveryMap.setView(fallback,15);deliveryMarker.setLatLng(fallback);selectedDeliveryPoint=L.latLng(fallback[0],fallback[1]);
+ deliveryMap.setView(fallback,15);deliveryMarker.setLatLng(fallback);selectedDeliveryPoint=savedPoint?L.latLng(savedPoint.latitude,savedPoint.longitude):null;
  setTimeout(()=>deliveryMap.invalidateSize(),250);
  status.textContent='मैप तैयार है। अपनी जगह खोजने के लिए “मेरी वर्तमान लोकेशन” दबाएँ या मैप पर टैप करें।';
  if(navigator.geolocation){
