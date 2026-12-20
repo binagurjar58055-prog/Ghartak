@@ -278,7 +278,7 @@ async function loadDispatchCandidates(env, order, privateOrder) {
   else remaining.sort((a,b)=>(a.shopName||"").localeCompare(b.shopName||""));
   const ordered=[...(selected?[selected]:[]),...remaining];
   if(!ordered.length) throw new Error("No active subscribed shops are available");
-  if(!selected && !hasCustomerLocation) throw new Error("Customer delivery location is required to find nearby shops");
+  if(!selected && !hasCustomerLocation && !order.shopkeeperUid) throw new Error("Customer delivery location is required to find nearby shops");
   return ordered.map(shop=>({uid:shop.uid,name:shop.shopName||"GharTak दुकान"}));
 }
 async function beginOrderDispatch(env, uid, orderId) {
