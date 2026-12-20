@@ -606,11 +606,17 @@ window.openCustomerProfile=async()=>{
   logoutButton.disabled=false;
   const snap=await getDoc(doc(profileDb,'users',user.uid));
   const data=snap.exists()?snap.data():{};
-  window.selectedDeliveryCoordinates=typeof data.deliveryLatitude==='number'&&typeof data.deliveryLongitude==='number'?{latitude:data.deliveryLatitude,longitude:data.deliveryLongitude}:null;
-  document.getElementById('profileName').value=data.displayName||user.displayName||'';
+  const latitude=Number(data.deliveryLatitude??data.latitude);
+  const longitude=Number(data.deliveryLongitude??data.longitude);
+  window.selectedDeliveryCoordinates=Number.isFinite(latitude)&&Number.isFinite(longitude)?{latitude,longitude}:null;
+  document.getElementById('profileName').value=data.displayName||data.name||user.displayName||'';
   document.getElementById('saveProfile').textContent=snap.exists()?'अपडेट करें':'सेव करें';
-  document.getElementById('profilePhone').value=data.phoneNumber||'';
-  document.getElementById('profileAddress').value=data.address||'';
+  document.getElementById('profilePhone').value=data.phoneNumber||data.mobileNumber||data.phone||'';
+  document.getElementById('profileAddress').value=data.address||data.deliveryAddress||data.locationAddress||'';
+  const locationStatus=document.getElementById('locationStatus');
+  locationStatus.textContent=window.selectedDeliveryCoordinates
+    ?'सेव की हुई डिलीवरी लोकेशन उपलब्ध है। मैप पर देखकर बदल सकते हैं।'
+    :'डिलीवरी लोकेशन अभी सेव नहीं है। मैप पर जगह चुनकर प्रोफ़ाइल सेव करें।';
   status.textContent='';
  }catch(error){
   status.textContent='प्रोफ़ाइल नहीं खुली: '+(error.code||error.message);
