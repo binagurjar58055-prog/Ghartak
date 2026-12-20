@@ -390,9 +390,9 @@ function renderAdminOrders(){
   const avatar=document.createElement('div');avatar.className='person';avatar.textContent='📦';
   const main=document.createElement('div');main.className='recordmain';
   const title=document.createElement('strong');title.textContent='ऑर्डर '+(order.orderNumber||order.id);
-  const unavailable=Array.isArray(order.unavailableItemIndexes)?order.unavailableItemIndexes:[];const finalTotal=Array.isArray(order.items)?order.items.reduce((sum,line,index)=>sum+(unavailable.includes(index)?0:Number(line.lineTotal||0)),0):Number(order.total||0);
+  const unavailable=Array.isArray(order.unavailableItemIndexes)?order.unavailableItemIndexes:[];const adjusted=Array.isArray(order.shopkeeperQuantities)?order.shopkeeperQuantities:(order.items||[]).map((line,index)=>unavailable.includes(index)?0:(Number(line.quantity)||0));const finalTotal=Array.isArray(order.items)?order.items.reduce((sum,line,index)=>sum+(Number(line.unitPrice)||0)*Math.max(0,Number(adjusted[index]??line.quantity)||0),0):Number(order.total||0);
   const queue=queuePosition.get(order.id);
-  const displayStatus=order.status==='dispatched'?'Complete':order.status==='preparing'?'Packing':order.status==='accepted'?(queue?.isHead?'Processing':'Using'):(order.status||'placed');
+  const displayStatus=order.status==='dispatched'?'Complete':order.status==='preparing'?(order.packingStartedAt?'Packing':(order.packingComplete?'Packing Complete':'Processing')):order.status==='accepted'?(queue?.isHead?'Processing':'Using'):(order.status||'placed');
   const detail=document.createElement('small');detail.textContent='₹'+finalTotal.toLocaleString('en-IN')+' · '+displayStatus+(queue?' · Using Orders '+queue.position+'/'+queue.total:'');
   const shopSelect=document.createElement('select');shopSelect.className='search';shopSelect.style.marginTop='8px';shopSelect.style.padding='9px';shopSelect.style.maxWidth='100%';
   const shopFirst=document.createElement('option');shopFirst.value='';shopFirst.textContent='दुकानदार चुनें';shopSelect.append(shopFirst);
@@ -415,7 +415,7 @@ function renderAdminOrders(){
    stop.onclick=async()=>{stop.disabled=true;try{await updateDoc(doc(db,'orders',order.id),{dispatchOvertimeStoppedAt:serverTimestamp(),dispatchOvertimeStoppedBy:adminUser.uid,updatedAt:serverTimestamp()});toast('Overtime Timer रोक दिया गया।');}catch(e){stop.disabled=false;toast('Timer नहीं रुका: '+(e.code||e.message));}};main.append(stop);
   }
   const history=document.createElement('small');history.style.cssText='display:block;margin-top:8px;line-height:1.7;color:#536153';
-  const historyRows=[['Order Placed',order.createdAt],['Accepted',order.acceptedAt],['Processing',order.processingAt],['Packing',order.packedAt],['Complete',order.completedAt||order.dispatchedAt]];
+  const historyRows=[['Order Placed',order.createdAt],['Accepted',order.acceptedAt],['Processing',order.processingAt],['Packing Started',order.packingStartedAt],['Packing Complete',order.packedAt],['Complete',order.completedAt||order.dispatchedAt]];
   const historyText=historyRows.filter(([,v])=>v).map(([label,v])=>{const d=adminTimeMillis(v);return label+': '+(d?new Date(d).toLocaleString('hi-IN'):'');});
   history.textContent='Order History: '+(historyText.join(' | ')||'अभी कोई History उपलब्ध नहीं');main.append(history);
   main.append(title,detail,shopSelect,deliverySelect);row.append(avatar,main);list.append(row);
