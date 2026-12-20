@@ -540,24 +540,6 @@ function renderOrders(){
    });
    const hint=document.createElement('small');hint.textContent='टिक लगा = उपलब्ध · टिक हटाया = उपलब्ध नहीं';hint.style.cssText='color:#657168;font-size:11px';item.append(itemList,hint);
   }
-  if(accepted){
-   const customerBox=document.createElement('div');
-   customerBox.style.cssText='width:100%;margin-top:10px;padding:10px;border:1px solid #dcebdc;border-radius:10px;background:#f7fbf6;font-size:12px;display:grid;gap:7px';
-   customerBox.textContent='Loading customer details…';
-   item.append(customerBox);
-   getDoc(doc(db,'privateOrders',order.id)).then(privateSnap=>{
-    if(!privateSnap.exists()){customerBox.textContent='Customer details are not available.';return;}
-    const customer=privateSnap.data();
-    customerBox.replaceChildren();
-    const heading=document.createElement('b');heading.textContent='Customer Details';customerBox.append(heading);
-    const name=document.createElement('div');name.textContent='Name: '+(customer.customerName||'Not available');customerBox.append(name);
-    const phone=document.createElement('a');phone.href=customer.customerPhone?'tel:'+customer.customerPhone:'#';phone.textContent='Mobile: '+(customer.customerPhone||'Not available');phone.style.cssText='color:#075f30;font-weight:700';customerBox.append(phone);
-    const address=document.createElement('div');address.textContent='Delivery Address: '+(customer.deliveryAddress||'Not available');customerBox.append(address);
-    if(typeof customer.deliveryLatitude==='number'&&typeof customer.deliveryLongitude==='number'){
-     const map=document.createElement('a');map.href='https://www.google.com/maps?q='+customer.deliveryLatitude+','+customer.deliveryLongitude;map.target='_blank';map.rel='noopener';map.textContent='Open Customer Location';map.style.cssText='color:#075f30;font-weight:800';customerBox.append(map);
-    }
-   }).catch(error=>{customerBox.textContent='Customer details could not be loaded: '+(error.code||error.message);});
-  }
   if(!accepted&&order.status==='placed'){
    const accept=document.createElement('button');accept.type='button';accept.textContent='Accept Order';
    accept.style.cssText='border:0;border-radius:9px;background:#087f3d;color:white;padding:9px 11px;font-weight:800;white-space:nowrap;margin-top:9px';
