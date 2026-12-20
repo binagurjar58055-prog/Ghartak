@@ -16,7 +16,12 @@
 body{margin:0;background:#f5f6f5;color:var(--ink);font-family:Arial,sans-serif;padding-bottom:82px}
 button{cursor:pointer;font-family:inherit}
 header{background:#fff;padding:14px 18px 12px;position:sticky;top:0;z-index:5;box-shadow:0 2px 12px #12351b12}
-.top{display:grid;grid-template-columns:minmax(145px,1.2fr) minmax(120px,1fr) auto;align-items:center;gap:12px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;gap:8px 12px}
+.top .location{grid-column:1;grid-row:2;justify-self:start}
+.top .delivery{grid-column:2;grid-row:2;justify-self:stretch}
+.top .searchrow{grid-column:2;grid-row:1;margin:0;min-width:0;gap:4px}
+.top .search{min-width:0;padding:9px 11px;font-size:13px;border-radius:20px}
+.top .carttop{font-size:22px;padding:5px 7px}
 .brandlock{display:flex;align-items:center;gap:9px;min-width:0}
 .brandhouse{width:42px;height:42px;flex:0 0 42px}
 .logo{font-size:27px;font-weight:900;color:var(--green);letter-spacing:-1px;line-height:1}
@@ -25,8 +30,8 @@ header{background:#fff;padding:14px 18px 12px;position:sticky;top:0;z-index:5;bo
 .location .pin{font-size:24px;color:var(--green)}
 .location small{display:block;font-size:11px;color:var(--muted);font-weight:500}
 .delivery{background:var(--yellow);padding:10px 15px;border-radius:18px;font-size:13px;font-weight:900;line-height:1.35;color:#171717;white-space:nowrap}
-.searchrow{display:flex;gap:12px;margin-top:15px;align-items:center}
-.search{width:100%;padding:15px 18px;border:1px solid #dedede;border-radius:28px;background:#f4f4f4;font-size:17px;outline:none}
+.searchrow{display:flex;gap:5px;align-items:center;min-width:0}
+.search{width:100%;min-width:0;padding:10px 12px;border:1px solid #dedede;border-radius:22px;background:#f4f4f4;font-size:14px;outline:none}
 .search:focus{border-color:var(--green);background:#fff;box-shadow:0 0 0 3px #087f3d12}
 .carttop{position:relative;border:0;background:transparent;color:#27352c;padding:7px 12px;font-size:27px}
 .carttop span{position:absolute;right:0;top:0;background:#ed2939;color:white;border-radius:50%;min-width:22px;height:22px;font-size:12px;display:grid;place-items:center}
@@ -78,7 +83,7 @@ footer{text-align:center;color:#888;font-size:11px;padding:25px 0}
 }
 @media(max-width:520px){
 header{padding:12px 14px}
-.top{grid-template-columns:minmax(0,1.1fr) minmax(92px,.9fr) minmax(82px,.72fr);gap:6px}
+.top{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:7px}
 .brandlock{gap:5px}
 .brandhouse{width:30px;height:30px;flex-basis:30px}
 .logo{font-size:22px;letter-spacing:-1px}
@@ -87,8 +92,8 @@ header{padding:12px 14px}
 .location .pin{font-size:17px}
 .location small{font-size:9px}
 .delivery{grid-column:auto;grid-row:auto;font-size:10px;padding:9px 5px;border-radius:14px;white-space:normal;text-align:center;line-height:1.2}
-.searchrow{margin-top:11px;gap:5px}
-.search{padding:12px 14px;font-size:15px}
+.top .search{padding:8px 9px;font-size:12px}
+.top .carttop{font-size:20px;padding:4px 5px}
 .carttop{font-size:24px;padding:6px 9px}
 main{padding:10px 12px}
 .banner{height:124px;padding:9px 10px;border-radius:14px;margin-bottom:7px}
@@ -184,12 +189,12 @@ header{background:linear-gradient(110deg,#064db8,#0878ed);color:#fff;box-shadow:
 @media(min-width:850px){header{margin-left:205px}.role-dashboard-welcome,main{margin-left:205px;max-width:none}.bottomnav{left:0;right:auto;top:0;bottom:0;width:190px;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;padding:105px 12px 20px;border-top:0;border-right:1px solid #e2e9f3;box-shadow:3px 0 15px #00000008}.navbtn{flex-direction:row;justify-content:flex-start;gap:12px;padding:13px 12px;border-radius:10px;font-size:14px}.navbtn b{font-size:20px}.navbtn.active{background:#176be0;color:#fff}}
 </style>
 <style id="dashboard-header-role-photo-style">
-.role-head-photo{width:54px;height:54px;min-width:54px;object-fit:contain;border-radius:13px;background:#ffffff;padding:3px;box-shadow:0 2px 8px #001b4530;display:block}
-.role-head-photo-empty{width:54px;height:54px;min-width:54px;border-radius:13px;background:#ffffff18;border:1px dashed #ffffff88;display:block}
+.role-head-photo{width:70px;height:70px;min-width:70px;object-fit:contain;border-radius:13px;background:#ffffff;padding:3px;box-shadow:0 2px 8px #001b4530;display:block}
+.role-head-photo-empty{width:70px;height:70px;min-width:70px;border-radius:13px;background:#ffffff18;border:1px dashed #ffffff88;display:block}
 .gt-brand{align-items:center;gap:9px}
 .gt-brand-copy{display:flex;flex-direction:column;justify-content:center}
 .gt-brand .gt-tag{display:block;font-size:11px;line-height:1.25;margin-top:3px;letter-spacing:.1px}
-@media(max-width:480px){.role-head-photo,.role-head-photo-empty{width:48px;height:48px;min-width:48px}.gt-brand{gap:7px}.gt-brand .gt-tag{font-size:10px}}
+@media(max-width:480px){.role-head-photo,.role-head-photo-empty{width:62px;height:62px;min-width:62px}.gt-brand{gap:7px}.gt-brand .gt-tag{font-size:10px}}
 </style></head>
 
 <body class="app-loading"><div id="appLoadingScreen" role="status" aria-live="polite"><span class="spinner"></span><span>GharTak खुल रहा है…</span></div>
@@ -198,20 +203,16 @@ header{background:linear-gradient(110deg,#064db8,#0878ed);color:#fff;box-shadow:
 <div class="brandlock">
 <div class="gt-brand"><img class="role-head-photo" src="./login-assets/customer.webp" alt="कस्टमर पैनल फोटो"><span class="gt-brand-copy"><span class="gt-word"><span>Ghar</span><span>Tak</span></span><span class="gt-tag">कस्टमर पैनल</span></span></div>
 </div>
-<div class="location" onclick="openMapPicker()"><span class="pin">📍</span><span>आपका लोकेशन<small>डिलीवरी पता चुनें⌄</small></span></div>
-<div class="delivery">🛵 10–30 मिनट<br>में डिलीवरी</div>
-</div>
-
 <div class="searchrow">
 <input class="search" id="search" placeholder="🔍 सामान खोजें..." oninput="renderProducts()">
 <button class="carttop" onclick="openCart()" aria-label="कार्ट खोलें">🛒 <span id="count">0</span></button>
 </div>
-</header>
-<section class="role-dashboard-welcome" style="--role-bg:#e4f2ff;--role-border:#9dcfff" aria-label="ग्राहक पैनल">
- <img class="role-dashboard-photo" src="./login-assets/customer.webp" alt="ग्राहक पैनल">
- <div class="role-dashboard-copy"><h2>ग्राहक पैनल</h2><p>आपकी खरीदारी और घर तक डिलीवरी</p></div>
-</section>
+<div class="location" onclick="openMapPicker()"><span class="pin">📍</span><span>आपका लोकेशन<small>डिलीवरी पता चुनें⌄</small></span></div>
+<div class="delivery">🛵 10–30 मिनट<br>में डिलीवरी</div>
+</div>
 
+
+</header>
 <main>
 
 <section class="banner">
