@@ -689,16 +689,19 @@ window.placeOrder=async()=>{
  try{
   const profileSnap=await getDoc(doc(profileDb,'users',user.uid));
   const customer=profileSnap.exists()?profileSnap.data():{};
-  const name=(customer.displayName||user.displayName||'').trim();
-  const phone=(customer.phoneNumber||'').trim();
-  const address=(customer.address||'').trim();
+  const name=String(customer.displayName||customer.name||customer.fullName||user.displayName||'').trim();
+  const phone=String(customer.phoneNumber||customer.mobileNumber||customer.phone||'').replace(/^\+91\s*/,'').trim();
+  const address=String(customer.address||customer.deliveryAddress||customer.locationAddress||'').trim();
+  const deliveryLatitude=Number(customer.deliveryLatitude??customer.latitude);
+  const deliveryLongitude=Number(customer.deliveryLongitude??customer.longitude);
+  const hasDeliveryLocation=Number.isFinite(deliveryLatitude)&&Number.isFinite(deliveryLongitude)&&Math.abs(deliveryLatitude)<=90&&Math.abs(deliveryLongitude)<=180;
   if(!name||!phone||!address){
    status.textContent='ऑर्डर से पहले प्रोफ़ाइल में नाम, मोबाइल नंबर और डिलीवरी पता भरकर सेव करें।';
    button.disabled=false;
    setTimeout(()=>{closeCart();window.openCustomerProfile();},900);
    return;
   }
-  if(!selectedShopManually&&(typeof customer.deliveryLatitude!=='number'||typeof customer.deliveryLongitude!=='number')){
+  if(!selectedShopManually&&!hasDeliveryLocation){
    status.textContent='बिना दुकान चुने ऑर्डर के लिए पहले प्रोफ़ाइल में डिलीवरी लोकेशन मैप पर चुनकर सेव करें।';
    button.disabled=false;
    setTimeout(()=>{closeCart();window.openCustomerProfile();},900);
@@ -710,7 +713,7 @@ window.placeOrder=async()=>{
   const orderNumber='GH-'+now.getFullYear().toString().slice(-2)+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+String(now.getSeconds()).padStart(2,'0')+'-'+String(Math.floor(Math.random()*90)+10);
   const orderRef=doc(collection(profileDb,'orders'));
   const orderData={orderNumber,customerUid:user.uid,privateReady:true,items,total,paymentMethod:'cash_on_delivery',status:'placed',createdAt:serverTimestamp(),...(selectedShop?{shopkeeperUid:selectedShop.uid,shopName:selectedShop.shopName||'GharTak दुकान'}:{}),shopSelectionMode:selectedShopManually?'manual':'auto'};
-  const privateData={customerUid:user.uid,customerName:name,customerPhone:phone,deliveryAddress:address,...(typeof customer.deliveryLatitude==='number'&&typeof customer.deliveryLongitude==='number'?{deliveryLatitude:customer.deliveryLatitude,deliveryLongitude:customer.deliveryLongitude}:{})};
+  const privateData={customerUid:user.uid,customerName:name,customerPhone:phone,deliveryAddress:address,...(hasDeliveryLocation?{deliveryLatitude,deliveryLongitude}:{})};
   const batch=writeBatch(profileDb);
   batch.set(orderRef,orderData);
   batch.set(doc(profileDb,'privateOrders',orderRef.id),privateData);
