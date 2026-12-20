@@ -266,9 +266,16 @@ async function loadDispatchCandidates(env, order, privateOrder) {
   const hasCustomerLocation=typeof lat==="number" && Number.isFinite(lat) && Math.abs(lat)<=90
     && typeof lon==="number" && Number.isFinite(lon) && Math.abs(lon)<=180;
   if(!hasCustomerLocation) throw new Error("Customer delivery location is required to find the nearest shops");
-  const query={structuredQuery:{from:[{collectionId:"shops"}],limit:500}};
-  const results=await firestoreAdminRequest(env,":runQuery",{method:"POST",body:JSON.stringify(query)});
-  const shops=results.map(row=>row.document).filter(Boolean)
+  const shopDocuments=[];
+  let pageToken=null, pageCount=0;
+  do {
+    const page=await firestoreAdminRequest(env,"/shops?pageSize=1000"+(pageToken?"&pageToken="+encodeURIComponent(pageToken):""));
+    shopDocuments.push(...(page.documents||[]));
+    pageToken=page.nextPageToken||null;
+    pageCount++;
+    if(pageToken&&pageCount>=100) throw new Error("Shop list is too large to safely calculate nearest-first dispatch");
+  } while(pageToken);
+  const shops=shopDocuments
     .map(doc=>({uid:doc.name.split("/").pop(),...firestoreFields(doc.fields)}))
     .filter(shop=>shop.status==="active" && shop.subscriptionActive===true && shop.shopOpen!==false
       && typeof shop.latitude==="number" && Number.isFinite(shop.latitude) && Math.abs(shop.latitude)<=90
