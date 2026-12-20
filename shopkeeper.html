@@ -515,7 +515,7 @@ function renderOrders(){
   const availableTotal=(order.items||[]).reduce((sum,line,index)=>sum+(unavailable.includes(index)?0:Number(line.lineTotal||0)),0);
   detail.textContent=(order.items?.length||0)+' आइटम · उपलब्ध सामान ₹'+availableTotal.toLocaleString('en-IN');
   const accepted=orderIsAccepted(order);
-  tag.className='tag'+(accepted?' ready':'');tag.textContent=accepted?'Accepted':'नया ऑर्डर';
+  tag.className='tag'+(accepted?' ready':'');tag.textContent=order.status==='preparing'?'Processing':(order.status==='dispatched'?'Complete':(accepted?'Accepted':'नया ऑर्डर'));
   info.append(title,detail);item.append(info,tag);
   if(accepted&&['accepted','preparing'].includes(order.status)&&order.acceptedAt){
    const acceptedMs=order.acceptedAt?.toMillis?order.acceptedAt.toMillis():(order.acceptedAt?.toDate?order.acceptedAt.toDate().getTime():new Date(order.acceptedAt).getTime());
