@@ -1027,7 +1027,7 @@ window.saveCustomerProfile=async()=>{
   const profileRef=doc(profileDb,'users',user.uid);
   await setDoc(profileRef,{uid:user.uid,role:'customer',displayName,phoneNumber,address,...locationData,updatedAt:serverTimestamp()},{merge:true});
   const savedProfile=await getDoc(profileRef);
-  if(!savedProfile.exists()||savedProfile.data().phoneNumber!==phoneNumber||savedProfile.data().address!==address)throw new Error('सेव की पुष्टि नहीं हो सकी। कृपया दोबारा कोशिश करें।');
+  if(!savedProfile.exists()||savedProfile.data().uid!==user.uid||savedProfile.data().displayName!==displayName||savedProfile.data().phoneNumber!==phoneNumber||savedProfile.data().address!==address||(locationData.deliveryLatitude!==undefined&&(savedProfile.data().deliveryLatitude!==locationData.deliveryLatitude||savedProfile.data().deliveryLongitude!==locationData.deliveryLongitude)))throw new Error('सेव की पुष्टि नहीं हो सकी। कृपया दोबारा कोशिश करें।');
   status.textContent='आपकी जानकारी आपके अकाउंट में स्थायी रूप से सेव हो गई। अगली बार लॉगिन पर यही जानकारी मिलेगी।';
  }catch(error){status.textContent='सेव नहीं हुआ: '+(error.code||error.message);}
  finally{button.disabled=false;}
