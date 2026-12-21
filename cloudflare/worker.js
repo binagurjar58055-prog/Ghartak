@@ -815,13 +815,19 @@ export class OrderCoordinator {
     }
     if(request.method==="POST" && url.pathname==="/pick-delivery") {
       const body=await request.json(),rows=this.ctx.storage.sql.exec("SELECT state FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
-      if(!rows.length||rows[0].state!=="accepted")return json({ok:false,error:"पहले ऑर्डर स्वीकार करें"},409);
       const orderDoc=await getFirestoreDocument(this.env,"orders",body.orderId);if(!orderDoc)return json({ok:false,error:"Order not found"},404);
       const order=firestoreFields(orderDoc.fields);
-      if(order.deliveryUid!==body.deliveryUid||order.deliveryDispatchStatus!=="accepted")return json({ok:false,error:"यह ऑर्डर आपके नाम पर स्वीकार नहीं है"},403);
+      // Legacy dispatched orders may have a deliveryUid but lack the accepted
+      // dispatch flag/coordinator row. The authenticated assigned partner can
+      // safely continue that already-routed order to Picking.
+      if(order.deliveryUid!==body.deliveryUid)return json({ok:false,error:"यह ऑर्डर आपके नाम पर नहीं है"},403);
       if(order.status!=="dispatched")return json({ok:false,error:"दुकान के Complete करने के बाद ही Picking कर सकते हैं"},409);
+      if(rows.length && !["accepted","waiting"].includes(rows[0].state))return json({ok:false,error:"यह डिलीवरी ऑफर अब उपलब्ध नहीं है"},409);
       if(order.deliveryStage==="picked")return json({ok:true,picked:true,alreadyPicked:true});
-      await patchFirestoreDocument(this.env,"orders",body.orderId,{deliveryStage:"picked",deliveryPickedAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
+      const pickedAt=new Date().toISOString();
+      await patchFirestoreDocument(this.env,"orders",body.orderId,{deliveryDispatchStatus:"accepted",deliveryDispatchAcceptedAt:order.deliveryDispatchAcceptedAt||pickedAt,deliveryStage:"picked",deliveryPickedAt:pickedAt,updatedAt:pickedAt});
+      if(rows.length)this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='accepted',stage='done',updated_at=? WHERE order_id=?",Date.now(),body.orderId);
+      await this.ctx.storage.deleteAlarm();
       await appendOrderDispatchEvent(this.env,body.orderId,{type:"delivery_picked",label:"डिलीवरी पार्टनर ने दुकान से सामान प्राप्त किया",recipientUid:body.deliveryUid});
       return json({ok:true,picked:true});
     }
