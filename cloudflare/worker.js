@@ -521,7 +521,7 @@ export default {
     const cors = corsHeaders(origin);
 
     if (request.method === "OPTIONS" &&
-        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper", "/v1/membership/create-order", "/v1/membership/verify-payment", "/v1/orders/dispatch", "/v1/orders/accept", "/v1/orders/reject", "/v1/orders/accept-delivery", "/v1/orders/reject-delivery", "/v1/orders/cancel", "/v1/admin/demo-setup"].includes(url.pathname)) {
+        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper", "/v1/membership/create-order", "/v1/membership/verify-payment", "/v1/orders/dispatch", "/v1/orders/accept", "/v1/orders/reject", "/v1/orders/accept-delivery", "/v1/orders/reject-delivery", "/v1/orders/pick-delivery", "/v1/orders/cancel", "/v1/admin/demo-setup"].includes(url.pathname)) {
       if (!ALLOWED_ORIGINS.has(origin)) return json({ ok: false }, 403);
       return new Response(null, { status: 204, headers: cors });
     }
@@ -583,7 +583,7 @@ export default {
     }
 
 
-    if (request.method === "POST" && ["/v1/orders/dispatch","/v1/orders/accept","/v1/orders/reject","/v1/orders/accept-delivery","/v1/orders/reject-delivery","/v1/orders/cancel"].includes(url.pathname)) {
+    if (request.method === "POST" && ["/v1/orders/dispatch","/v1/orders/accept","/v1/orders/reject","/v1/orders/accept-delivery","/v1/orders/reject-delivery","/v1/orders/pick-delivery","/v1/orders/cancel"].includes(url.pathname)) {
       if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ok:false,error:"Origin not allowed"},403);
       const authorization=request.headers.get("authorization")||"";
       const match=authorization.match(/^Bearer\s+(.+)$/i);
@@ -609,6 +609,10 @@ export default {
           result=cancelResult;
         } else if(url.pathname==="/v1/orders/reject") {
           result=await rejectDispatchedOrder(env,identity.uid,payload.orderId);
+        } else if(url.pathname==="/v1/orders/pick-delivery") {
+          const coordinatorId=env.ORDER_COORDINATOR.idFromName("order-"+payload.orderId),coordinator=env.ORDER_COORDINATOR.get(coordinatorId);
+          const response=await coordinator.fetch("https://coordinator/pick-delivery",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId:payload.orderId,deliveryUid:identity.uid})});
+          result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"Picking confirmation failed");
         } else if(url.pathname==="/v1/orders/accept-delivery"||url.pathname==="/v1/orders/reject-delivery") {
           const coordinatorId=env.ORDER_COORDINATOR.idFromName("order-"+payload.orderId),coordinator=env.ORDER_COORDINATOR.get(coordinatorId);
           const action=url.pathname.endsWith("accept-delivery")?"accept-delivery":"reject-delivery";
@@ -795,6 +799,18 @@ export class OrderCoordinator {
       await patchFirestoreDocument(this.env,"orders",body.orderId,{deliveryDispatchStatus:"accepted",deliveryAcceptedAt:new Date().toISOString(),deliverySirenActive:false,updatedAt:new Date().toISOString()});
       await appendOrderDispatchEvent(this.env,body.orderId,{type:"delivery_accepted",label:"डिलीवरी पार्टनर ने ऑर्डर स्वीकार किया",recipient:current.name,recipientUid:current.uid,attempt:rows[0].current_index+1});
       return json({ok:true,accepted:true});
+    }
+    if(request.method==="POST" && url.pathname==="/pick-delivery") {
+      const body=await request.json(),rows=this.ctx.storage.sql.exec("SELECT state FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
+      if(!rows.length||rows[0].state!=="accepted")return json({ok:false,error:"पहले ऑर्डर स्वीकार करें"},409);
+      const orderDoc=await getFirestoreDocument(this.env,"orders",body.orderId);if(!orderDoc)return json({ok:false,error:"Order not found"},404);
+      const order=firestoreFields(orderDoc.fields);
+      if(order.deliveryUid!==body.deliveryUid||order.deliveryDispatchStatus!=="accepted")return json({ok:false,error:"यह ऑर्डर आपके नाम पर स्वीकार नहीं है"},403);
+      if(order.status!=="dispatched")return json({ok:false,error:"दुकान के Complete करने के बाद ही Picking कर सकते हैं"},409);
+      if(order.deliveryStage==="picked")return json({ok:true,picked:true,alreadyPicked:true});
+      await patchFirestoreDocument(this.env,"orders",body.orderId,{deliveryStage:"picked",deliveryPickedAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
+      await appendOrderDispatchEvent(this.env,body.orderId,{type:"delivery_picked",label:"डिलीवरी पार्टनर ने दुकान से सामान प्राप्त किया",recipientUid:body.deliveryUid});
+      return json({ok:true,picked:true});
     }
     if(request.method==="POST" && url.pathname==="/accept") {
       const body=await request.json();
