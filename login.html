@@ -432,21 +432,21 @@ continueBtn.addEventListener('click',async()=>{
   const accountData=accountProfile.exists()?accountProfile.data():{};
   // Customer Panel में किसी भी दुकानदार अकाउंट को प्रवेश न दें, भले ही users/{uid} में पुराना customer role हो।
   const shopAccountsSnap=await getDocs(collection(db,'shops'));
+  const shopApplicationsSnap=await getDocs(collection(db,'shopkeeperApplications'));
   const signedInEmail=(user.email||'').trim().toLowerCase();
   const emailBelongsToShop=shopAccountsSnap.docs.some(item=>{const data=item.data();return [data.email,data.ownerEmail].some(value=>String(value||'').trim().toLowerCase()===signedInEmail);});
+  const emailBelongsToShopApplication=shopApplicationsSnap.docs.some(item=>{const data=item.data();return [data.email,data.ownerEmail].some(value=>String(value||'').trim().toLowerCase()===signedInEmail);});
   const accountShopSnap=await getDoc(doc(db,'shops',user.uid));
-  if(emailBelongsToShop){message('यह दुकानदार अकाउंट है। कृपया Shopkeeper Login चुनें; Customer Panel में प्रवेश नहीं मिलेगा।');return;}
+  const shopApplication=await getDoc(doc(db,'shopkeeperApplications',user.uid));
+  if(emailBelongsToShop||emailBelongsToShopApplication||shopApplication.exists()){
+   if(accountShopSnap.exists()&&accountShopSnap.data().ownerUid===user.uid&&accountShopSnap.data().status==='active'){window.location.href='shopkeeper.html';return;}
+   const applicationStatus=shopApplication.exists()?shopApplication.data().status:'';
+   message(applicationStatus==='pending'?'यह दुकानदार अकाउंट है। आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'यह दुकानदार अकाउंट है। कृपया Shopkeeper Login चुनें; Customer Panel में प्रवेश नहीं मिलेगा।');return;
+  }
   if(accountShopSnap.exists()){
    const shopData=accountShopSnap.data();
    if(shopData.ownerUid===user.uid&&shopData.status==='active'){window.location.href='shopkeeper.html';return;}
    message('यह दुकानदार अकाउंट है, लेकिन दुकान अभी सक्रिय नहीं है। Admin से दुकान की मंज़ूरी जाँचें।');return;
-  }
-  // केवल वही अकाउंट दुकानदार आवेदन के आधार पर रोका जाए जिसकी सेव्ड भूमिका ग्राहक नहीं है।
-  if(accountData.role!=='customer'&&accountData.role!=='user'){
-   const shopApplication=await getDoc(doc(db,'shopkeeperApplications',user.uid));
-   if(shopApplication.exists()){
-    message(shopApplication.data().status==='pending'?'यह दुकानदार अकाउंट है। आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'यह दुकानदार अकाउंट है। आवेदन की स्थिति Admin से जाँचें।');return;
-   }
   }
   if(accountData.role==='delivery'){window.location.href='delivery.html';return;}
   if(accountData.role==='admin'||isGharTakOwner||token.claims.admin===true){message('यह Admin अकाउंट है। कृपया Admin पैनल चुनें।');return;}
