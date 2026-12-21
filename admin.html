@@ -258,7 +258,8 @@ function renderAdminActivity(){
  const rows=[];
  const toDate=value=>value?.toDate?value.toDate():(typeof value==='string'||typeof value==='number'?new Date(value):null);
  const show=value=>value===undefined||value===null||String(value).trim()===''?'जानकारी उपलब्ध नहीं':String(value);
- const statusLabel=order=>order.status==='delivered'?'Complete':order.status==='out_for_delivery'?'Delivery':order.status==='dispatched'?'Picking':order.packingStartedAt?'Picking':order.status==='preparing'?'Processing':(['placed','accepted','confirmed'].includes(order.status)?'Pending':(order.status==='cancelled'?'रद्द':show(order.status)));
+ const isCompleted=order=>['dispatched','delivered','completed'].includes(String(order.status||'').toLowerCase());
+ const statusLabel=order=>isCompleted(order)?'Completed':order.status==='out_for_delivery'?'Delivery':order.packingStartedAt?'Picking':order.status==='preparing'?'Processing':(['placed','accepted','confirmed'].includes(order.status)?'Pending':(order.status==='cancelled'?'रद्द':show(order.status)));
  adminOrders.forEach(order=>{
   const shop=approvedShopkeepers.find(x=>x.uid===(order.shopkeeperUid||order.preferredShopUid))||{};
   const delivery=approvedDeliveryPeople.find(x=>x.uid===order.deliveryUid)||{};
@@ -283,28 +284,20 @@ function renderAdminActivity(){
  rows.slice(0,6).forEach(item=>{
   const row=document.createElement('button');row.type='button';row.className='activity';row.style.cssText='width:100%;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left;font:inherit;cursor:pointer;color:inherit;align-items:flex-start';
   const icon=document.createElement('div');icon.className='dot';icon.textContent=item.icon;
-  const main=document.createElement('div');main.style.minWidth='0';
-  const title=document.createElement('strong');title.textContent=item.title;
-  const when=toDate(item.date);const date=document.createElement('small');date.textContent=when&&!Number.isNaN(when.getTime())?when.toLocaleString('hi-IN'):'समय उपलब्ध नहीं';
-  main.append(title,date);
-  if(item.order){
-   const addDetail=(label,value)=>{const line=document.createElement('small');line.style.cssText='display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.45;margin-top:4px';line.textContent=label+': '+show(value);main.append(line);};
-   addDetail('Customer',item.customerName);
-   addDetail('मोबाइल',item.customerPhone);
-   addDetail('पता',item.customerAddress);
-   addDetail('Store',item.storeName);
-   addDetail('Shopkeeper',item.shopkeeperName);
-   addDetail('दुकानदार मोबाइल',item.shopPhone);
-   addDetail('दुकान का पता',item.shopAddress);
-   addDetail('Delivery',item.deliveryName);
-   addDetail('डिलीवरी मोबाइल',item.deliveryPhone);
-   addDetail('सामान',item.itemLines);
-   addDetail('कुल राशि','₹'+item.amount.toLocaleString('en-IN'));
-   const live=document.createElement('small');live.style.cssText='display:block;margin-top:7px;font-weight:900;color:#087f3d;white-space:normal';live.textContent='LIVE STATUS: '+statusLabel(item.order);main.append(live);
+  const main=document.createElement('div');main.style.minWidth='0';main.style.flex='1';
+  const title=document.createElement('strong');title.textContent=item.title;main.append(title);
+  if(item.order&&isCompleted(item.order)){
+   const done=document.createElement('span');done.textContent='Completed';done.style.cssText='margin-left:auto;flex-shrink:0;display:inline-block;padding:5px 9px;border-radius:18px;background:#e7f7e9;color:#087f3d;font-size:11px;font-weight:900';
+   row.style.alignItems='center';row.append(icon,main,done);
   }else{
-   const detail=document.createElement('small');detail.textContent=item.detail;main.append(detail);
+   const when=toDate(item.date);const date=document.createElement('small');date.textContent=when&&!Number.isNaN(when.getTime())?when.toLocaleString('hi-IN'):'समय उपलब्ध नहीं';main.append(date);
+   if(item.order){
+    const addDetail=(label,value)=>{const line=document.createElement('small');line.style.cssText='display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.45;margin-top:4px';line.textContent=label+': '+show(value);main.append(line);};
+    addDetail('Customer',item.customerName);addDetail('मोबाइल',item.customerPhone);addDetail('पता',item.customerAddress);addDetail('Store',item.storeName);addDetail('Shopkeeper',item.shopkeeperName);addDetail('दुकानदार मोबाइल',item.shopPhone);addDetail('दुकान का पता',item.shopAddress);addDetail('Delivery',item.deliveryName);addDetail('डिलीवरी मोबाइल',item.deliveryPhone);addDetail('सामान',item.itemLines);addDetail('कुल राशि','₹'+item.amount.toLocaleString('en-IN'));
+    const live=document.createElement('small');live.style.cssText='display:block;margin-top:7px;font-weight:900;color:#087f3d;white-space:normal';live.textContent='LIVE STATUS: '+statusLabel(item.order);main.append(live);
+   }else{const detail=document.createElement('small');detail.textContent=item.detail;main.append(detail);}
+   row.append(icon,main);
   }
-  row.append(icon,main);
   row.addEventListener('click',()=>{
    show(item.screen);
    window.setTimeout(()=>{
