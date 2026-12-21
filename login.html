@@ -418,11 +418,11 @@ continueBtn.addEventListener('click',async()=>{
    if(application.exists()){const status=application.data().status;message(status==='pending'?'आपका डिलीवरी आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'आपके आवेदन का स्टेटस: '+status);return;}
    message('इस ID का डिलीवरी आवेदन नहीं मिला। नया अकाउंट बनाने के लिए Signup चुनें और पूरी जानकारी भरें।');return;
   }
-  if(selectedRole==='customer'&&/^demo\\d+\\.shop@ghartak\\.test$/i.test((user.email||'').trim())){
+  if(selectedRole==='customer'&&/^demo\d+\.shop@ghartak\.test$/i.test((user.email||'').trim())){
     await signOut(auth);message('यह Demo दुकान का अकाउंट है। ग्राहक पैनल खोलने के लिए Customer अकाउंट से Login करें।');return;
    }
    if(selectedRole==='shopkeeper'){
-   const isDemoShopAccount=/^demo\\d+\\.shop@ghartak\\.test$/.test((user.email||'').trim().toLowerCase());
+   const isDemoShopAccount=/^demo\d+\.shop@ghartak\.test$/.test((user.email||'').trim().toLowerCase());
    if(isGharTakOwner||isDemoShopAccount){window.location.href='shopkeeper.html';return;}
    const shopSnap=await getDoc(doc(db,'shops',user.uid));
    if(shopSnap.exists()&&shopSnap.data().ownerUid===user.uid&&shopSnap.data().status==='active'){window.location.href='shopkeeper.html';return;}
