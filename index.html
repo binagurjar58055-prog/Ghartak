@@ -662,7 +662,7 @@ async function loadCustomerShops(){
    window.ghartakShops=shops;
    if(selectedShop){const latest=shops.find(s=>s.uid===selectedShop.uid);if(latest){selectedShop=latest;}else{selectedShop=null;selectedShopManually=false;cart={};p=[];if(shopProductsUnsubscribe){shopProductsUnsubscribe();shopProductsUnsubscribe=null;}}}
    renderShopChoices(shops);if(window.shopListMode)renderShopChoices(shops,'shopListChoices','shopListStatus');
-   if(!selectedShop&&shops.length){const savedCart=readSavedCustomerCart();const savedShop=shops.find(x=>x.uid===savedCart?.shopUid);selectCustomerShop(savedShop||shops[0],!!savedShop&&savedCart?.manualSelection===true,true);}
+   if(!selectedShop&&shops.length){const savedCart=readSavedCustomerCart();const savedShop=shops.find(x=>x.uid===savedCart?.shopUid);if(savedShop&&savedCart?.manualSelection===true)selectCustomerShop(savedShop,true,true);else{document.getElementById('shopStatus').textContent='दुकान चुनें — किसी दुकान को चुने बिना उसका सामान नहीं खुलेगा।';renderProducts();}}
    else if(!shops.length){document.getElementById('shopStatus').textContent='अभी सदस्यता वाली कोई सक्रिय दुकान उपलब्ध नहीं है।';renderProducts();}
   },e=>{status.textContent='दुकानें लोड नहीं हुईं: '+(e.code||e.message);});
  }catch(e){status.textContent='दुकानें लोड नहीं हुईं: '+(e.code||e.message);}
