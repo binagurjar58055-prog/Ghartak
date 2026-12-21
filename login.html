@@ -441,9 +441,12 @@ continueBtn.addEventListener('click',async()=>{
    if(shopData.ownerUid===user.uid&&shopData.status==='active'){window.location.href='shopkeeper.html';return;}
    message('यह दुकानदार अकाउंट है, लेकिन दुकान अभी सक्रिय नहीं है। Admin से दुकान की मंज़ूरी जाँचें।');return;
   }
-  const shopApplication=await getDoc(doc(db,'shopkeeperApplications',user.uid));
-  if(shopApplication.exists()){
-   message(shopApplication.data().status==='pending'?'यह दुकानदार अकाउंट है। आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'यह दुकानदार अकाउंट है। आवेदन की स्थिति Admin से जाँचें।');return;
+  // केवल वही अकाउंट दुकानदार आवेदन के आधार पर रोका जाए जिसकी सेव्ड भूमिका ग्राहक नहीं है।
+  if(accountData.role!=='customer'&&accountData.role!=='user'){
+   const shopApplication=await getDoc(doc(db,'shopkeeperApplications',user.uid));
+   if(shopApplication.exists()){
+    message(shopApplication.data().status==='pending'?'यह दुकानदार अकाउंट है। आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'यह दुकानदार अकाउंट है। आवेदन की स्थिति Admin से जाँचें।');return;
+   }
   }
   if(accountData.role==='delivery'){window.location.href='delivery.html';return;}
   if(accountData.role==='admin'||isGharTakOwner||token.claims.admin===true){message('यह Admin अकाउंट है। कृपया Admin पैनल चुनें।');return;}
