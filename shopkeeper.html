@@ -29,6 +29,7 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
 .sf-loc b{display:block;font-size:14px}
 .sf-delivery{margin-top:10px;background:#ffdf00;border-radius:13px;padding:9px;text-align:center;font-size:12px;font-weight:900;color:#171717}
 .sf-search{width:100%;margin-top:8px;border:1px solid #dedede;background:#f4f4f4;border-radius:18px;padding:8px 12px;font:inherit;font-size:12px}
+.sf-search-wrap{position:relative}.sf-search-results{position:absolute;z-index:1000;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid #dce6d9;border-radius:10px;box-shadow:0 8px 22px #0002;max-height:260px;overflow:auto}.sf-search-results[hidden],.admin-search-results[hidden]{display:none!important}.sf-search-results button,.admin-search-results button{display:block;width:100%;border:0;border-bottom:1px solid #eef2ec;background:#fff;text-align:left;padding:10px 12px;font:inherit;color:#203126}.sf-search-results button:last-child,.admin-search-results button:last-child{border-bottom:0}.sf-search-results small,.admin-search-results small{display:block;color:#687568;font-size:11px;margin-top:3px}.admin-search-wrap{position:relative}.admin-search-results{position:absolute;z-index:1000;top:calc(100% + 3px);left:0;right:0;background:#fff;border:1px solid #dce6d9;border-radius:10px;box-shadow:0 8px 22px #0002;max-height:240px;overflow:auto}
 .sf-banner{margin-top:12px;border-radius:18px;overflow:hidden;min-height:155px;display:grid;grid-template-columns:1fr 42%;background:linear-gradient(105deg,#07833c 0 49%,#ffdf00 49%);color:white}
 .sf-banner-copy{padding:16px 12px}
 .sf-banner h2{font-size:22px;line-height:1.05;margin:0 0 10px;color:white}
@@ -138,7 +139,7 @@ header.top .brand strong,header.top .brand small{color:#fff}
    <button type="button" class="sf-loc" id="topShopLocationButton" aria-label="दुकान की लोकेशन चुनें">📍 दुकान की लोकेशन<b>लोकेशन चुनें ⌄</b></button>
   </div>
   <div class="sf-delivery">🛵 10–30 मिनट में डिलीवरी</div>
-  <input class="sf-search" type="search" placeholder="🔍 सामान खोजें..." aria-label="सामान खोजें">
+  <div class="sf-search-wrap"><input class="sf-search" type="search" placeholder="🔍 सामान खोजें..." aria-label="सामान खोजें"><div class="sf-search-results" id="storefrontSearchResults" hidden></div></div>
  </div>
  <div class="sf-banner">
   <div class="sf-banner-copy"><h2>आपकी दुकान</h2><p>आपकी दुकान अब GharTak पर</p></div>
@@ -484,6 +485,23 @@ function renderShopCatalog(category){
 document.getElementById('shopMoreButton').addEventListener('click',()=>{const holder=document.getElementById('shopCatalogItems'),button=document.getElementById('shopMoreButton'),visibleCount=Number(button.dataset.visibleCount||10)+5;Array.from(holder.children).forEach((row,index)=>{row.hidden=index>=visibleCount;});button.dataset.visibleCount=String(visibleCount);if(visibleCount>=holder.children.length)button.style.display='none';});
 document.querySelectorAll('[data-shop-cat]').forEach(button=>button.addEventListener('click',()=>renderShopCatalog(button.dataset.shopCat)));
 document.getElementById('closeShopCatalog').onclick=()=>document.getElementById('shopCategoryCatalog').style.display='none';
+const storefrontSearch=document.querySelector('.sf-search'),storefrontResults=document.getElementById('storefrontSearchResults');
+storefrontSearch?.addEventListener('input',()=>{
+ const q=storefrontSearch.value.trim().toLocaleLowerCase('hi');storefrontResults.replaceChildren();
+ if(!q){storefrontResults.hidden=true;return;}
+ const matches=[];
+ Object.entries(shopCategoryItems).forEach(([category,items])=>items.forEach(([name,unit])=>{if(name.toLocaleLowerCase('hi').includes(q))matches.push({category,name,unit});}));
+ matches.slice(0,8).forEach(match=>{
+  const button=document.createElement('button');button.type='button';const name=document.createElement('strong');name.textContent=match.name;
+  const detail=document.createElement('small');detail.textContent=shopCategoryNames[match.category]+' · '+match.unit;button.append(name,detail);
+  button.addEventListener('click',()=>{storefrontSearch.value=match.name;storefrontResults.hidden=true;renderShopCatalog(match.category);requestAnimationFrame(()=>{const row=[...document.querySelectorAll('#shopCatalogItems .shop-catalog-row')].find(el=>el.textContent.includes(match.name));row?.scrollIntoView({behavior:'smooth',block:'center'});});});
+  storefrontResults.append(button);
+ });
+ if(!matches.length){const empty=document.createElement('div');empty.textContent='कोई सामान नहीं मिला';empty.style.cssText='padding:11px;color:#687568;font-size:12px';storefrontResults.append(empty);}
+ storefrontResults.hidden=false;
+});
+document.addEventListener('click',event=>{if(!event.target.closest('.sf-search-wrap'))storefrontResults.hidden=true;});
+
 
 function renderProducts(){
  productList.replaceChildren();
