@@ -39,7 +39,7 @@ service cloud.firestore {
     }
 
     match /deliveryApplications/{uid} {
-      allow create: if isOwner(uid) && request.auth.token.email_verified == true
+      allow create: if isOwner(uid)
         && request.resource.data.keys().hasOnly(['uid','email','name','phoneNumber','address','vehicleDetails','status','createdAt'])
         && request.resource.data.uid == uid
         && request.resource.data.status == 'pending'
