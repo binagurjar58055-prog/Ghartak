@@ -732,7 +732,11 @@ function renderOrders(){
       const response=await fetch('https://ghartak.dkgurjar4880.workers.dev/v1/orders/'+endpoint,{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({orderId:order.id})});
       const raw=await response.text();let result={};try{result=JSON.parse(raw)}catch{}
       if(!response.ok||!result.ok)throw new Error(result.error||('Server error '+response.status));
-      if(kind==='accept'){caption.textContent='✓ Order Accepted';showMessage('ऑर्डर स्वीकार हो गया। ग्राहक को Order Confirm दिखेगा।');}
+      if(kind==='accept'){
+       if(result.accepted!==true)throw new Error('दुकान की स्वीकृति की पुष्टि नहीं हुई।');
+       order.status='accepted';order.acceptedBy=currentUser.uid;order.acceptedAt=new Date().toISOString();order.dispatchStatus='accepted';order.dispatchSirenActive=false;
+       renderOrders();caption.textContent='✓ Order Accepted';showMessage('ऑर्डर स्वीकार हो गया। अब यह Pending में नहीं, Processing में दिखेगा।');
+      }
       else{caption.textContent='ऑर्डर अगली दुकान पर भेज दिया';showMessage('ऑर्डर अगली दुकान पर भेज दिया गया।');}
      }catch(error){done=false;knob.style.opacity='1';caption.textContent=label;reset();err.textContent=error.message||'ऑर्डर पर कार्रवाई नहीं हुई।';}
     });
