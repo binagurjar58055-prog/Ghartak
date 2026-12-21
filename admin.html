@@ -278,6 +278,7 @@ function renderAdminActivity(){
   const itemLines=(order.items||[]).map(line=>(line.productName||line.name||'सामान')+' × '+(line.displayQuantity||line.quantity||1)).join(' · ');
   const amount=Number(order.total||0);
   rows.push({date:order.createdAt,icon:'🛒',title:'ऑर्डर '+(order.orderNumber||String(order.id||'').slice(-6).toUpperCase()),screen:'orders',recordId:'order-'+order.id,order,customerName,customerPhone,customerAddress,storeName,shopkeeperName,shopPhone,shopAddress,deliveryName,deliveryPhone,itemLines,amount});
+  (Array.isArray(order.dispatchLog)?order.dispatchLog:[]).forEach(event=>rows.push({date:event.at,icon:'🔄',title:'ऑर्डर '+(order.orderNumber||String(order.id||'').slice(-6).toUpperCase())+' · '+(event.label||'वितरण अपडेट'),detail:[event.recipient,Number.isFinite(Number(event.distanceMeters))?Math.round(Number(event.distanceMeters))+' मीटर':null].filter(Boolean).join(' · '),screen:'orders',recordId:'order-'+order.id,order,dispatchEvent:true}));
  });
  pendingShopApplications.forEach(app=>rows.push({date:app.createdAt,icon:'🏪',title:'दुकानदार आवेदन Pending',detail:app.shopName||app.ownerName||app.email||app.uid,screen:'shops',recordId:'shop-'+app.uid}));
  pendingDeliveryApplications.forEach(app=>rows.push({date:app.createdAt,icon:'🛵',title:'डिलीवरी आवेदन Pending',detail:app.name||app.email||app.uid,screen:'delivery',recordId:'delivery-'+app.uid}));
@@ -295,7 +296,8 @@ function renderAdminActivity(){
   }else{
    const when=toDate(item.date);const date=document.createElement('small');date.textContent=when&&!Number.isNaN(when.getTime())?when.toLocaleString('hi-IN'):'समय उपलब्ध नहीं';main.append(date);
    if(item.order){
-    const summary=document.createElement('small');summary.style.cssText='display:block;margin-top:5px;font-weight:900;color:#087f3d';summary.textContent='₹'+item.amount.toLocaleString('en-IN')+' · '+statusLabel(item.order)+' · पूरी जानकारी देखने के लिए दबाएँ';main.append(summary);
+    const summary=document.createElement('small');summary.style.cssText='display:block;margin-top:5px;font-weight:900;color:#087f3d';
+    summary.textContent=item.dispatchEvent?((item.detail||'')+' · ऑर्डर की पूरी गतिविधि देखने के लिए दबाएँ'):'₹'+item.amount.toLocaleString('en-IN')+' · '+statusLabel(item.order)+' · पूरी जानकारी देखने के लिए दबाएँ';main.append(summary);
    }else{const detail=document.createElement('small');detail.textContent=(item.detail||'')+' · खोलने के लिए दबाएँ';main.append(detail);}
    row.append(icon,main);
   }
