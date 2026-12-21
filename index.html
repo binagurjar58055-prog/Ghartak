@@ -861,30 +861,34 @@ window.openCustomerProfile=async()=>{
    let longitudeValue=data.deliveryLongitude??data.longitude;
    let recoveryMessage='';
     if(!phoneValue||!addressValue){
+     // ग्राहक के अपने ऑर्डर (दुकानदार/एडमिन ऑर्डर सूची का मूल रिकॉर्ड)
+     // और निजी ऑर्डर रिकॉर्ड, दोनों से संपर्क जानकारी वापस लें।
+     const recoveryRecords=[];
+     const recoveryErrors=[];
      try{
-      // पुराने ऑर्डर की निजी जानकारी सीधे ग्राहक UID से खोजें।
-      // इससे पुराने ऑर्डर की सूची पर निर्भरता नहीं रहेगी।
+      const orderSnap=await getDocs(query(collection(profileDb,'orders'),where('customerUid','==',user.uid)));
+      orderSnap.docs.forEach(orderDoc=>recoveryRecords.push(orderDoc.data()));
+     }catch(orderError){recoveryErrors.push(orderError);console.warn('Customer order recovery failed:',orderError);}
+     try{
       const privateSnap=await getDocs(query(collection(profileDb,'privateOrders'),where('customerUid','==',user.uid)));
-      const privateRecords=privateSnap.docs.slice().reverse();
-      for(const privateDoc of privateRecords){
-       const privateData=privateDoc.data();
-       const recoveredPhone=String(privateData.customerPhone||'').replace(/^\\+91\\s*/,'').trim();
-       const recoveredAddress=String(privateData.deliveryAddress||'').trim();
-       if(!phoneValue&&recoveredPhone)phoneValue=recoveredPhone;
-       if(!addressValue&&recoveredAddress)addressValue=recoveredAddress;
-       if(latitudeValue==null&&privateData.deliveryLatitude!=null)latitudeValue=privateData.deliveryLatitude;
-       if(longitudeValue==null&&privateData.deliveryLongitude!=null)longitudeValue=privateData.deliveryLongitude;
-       if(phoneValue&&addressValue)break;
-      }
-      if(phoneValue||addressValue){
-       await setDoc(profileRef,{uid:user.uid,role:'customer',...(phoneValue?{phoneNumber:phoneValue}:{}),...(addressValue?{address:addressValue}:{}),...(latitudeValue!=null&&longitudeValue!=null?{deliveryLatitude:latitudeValue,deliveryLongitude:longitudeValue}:{}),updatedAt:serverTimestamp()},{merge:true});
-       recoveryMessage='पुराने ऑर्डर से आपकी प्रोफ़ाइल की जानकारी वापस मिल गई है।';
-      }else{
-       recoveryMessage='इस अकाउंट में पुराना मोबाइल नंबर या पता उपलब्ध नहीं मिला।';
-      }
-     }catch(recoveryError){
-      console.warn('Customer profile recovery unavailable:',recoveryError);
-      recoveryMessage='पुरानी जानकारी वापस लाने में समस्या हुई। कृपया बाद में फिर कोशिश करें।';
+      privateSnap.docs.forEach(privateDoc=>recoveryRecords.push(privateDoc.data()));
+     }catch(privateError){recoveryErrors.push(privateError);console.warn('Private order recovery failed:',privateError);}
+     for(const orderData of recoveryRecords){
+      const recoveredPhone=String(orderData.customerPhone||orderData.phoneNumber||orderData.phone||orderData.mobileNumber||'').replace(/^\\+91\\s*/,'').trim();
+      const recoveredAddress=String(orderData.deliveryAddress||orderData.address||orderData.fullAddress||'').trim();
+      if(!phoneValue&&recoveredPhone)phoneValue=recoveredPhone;
+      if(!addressValue&&recoveredAddress)addressValue=recoveredAddress;
+      if(latitudeValue==null)latitudeValue=orderData.deliveryLatitude??orderData.latitude;
+      if(longitudeValue==null)longitudeValue=orderData.deliveryLongitude??orderData.longitude;
+      if(phoneValue&&addressValue)break;
+     }
+     if(phoneValue||addressValue){
+      await setDoc(profileRef,{uid:user.uid,role:'customer',...(phoneValue?{phoneNumber:phoneValue}:{}),...(addressValue?{address:addressValue}:{}),...(latitudeValue!=null&&longitudeValue!=null?{deliveryLatitude:latitudeValue,deliveryLongitude:longitudeValue}:{}),updatedAt:serverTimestamp()},{merge:true});
+      recoveryMessage='आपके पुराने ऑर्डर से प्रोफ़ाइल की जानकारी वापस मिल गई है।';
+     }else if(recoveryErrors.length){
+      recoveryMessage='ऑर्डर से जानकारी नहीं मिल पाई। कृपया दोबारा कोशिश करें।';
+     }else{
+      recoveryMessage='पुराने ऑर्डर में मोबाइल नंबर या पता उपलब्ध नहीं मिला।';
      }
     }
     const latitude=Number(latitudeValue);
@@ -898,7 +902,7 @@ window.openCustomerProfile=async()=>{
   locationStatus.textContent=window.selectedDeliveryCoordinates
     ?'सेव की हुई डिलीवरी लोकेशन उपलब्ध है। मैप पर देखकर बदल सकते हैं।'
     :'डिलीवरी लोकेशन अभी सेव नहीं है। मैप पर जगह चुनकर प्रोफ़ाइल सेव करें।';
-  status.textContent='';
+  status.textContent=recoveryMessage;
  }catch(error){
   status.textContent='प्रोफ़ाइल नहीं खुली: '+(error.code||error.message);
  }
