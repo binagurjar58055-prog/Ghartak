@@ -156,7 +156,7 @@ function show(id){screens.forEach(s=>s.classList.toggle('active',s.id===id));doc
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';window.setTimeout(()=>t.style.display='none',2600);}
 const profileButton=document.getElementById('adminProfileButton'),profileMenu=document.getElementById('adminProfileMenu');document.addEventListener('click',e=>{if(profileMenu&&!profileMenu.hidden&&!profileMenu.contains(e.target)&&e.target!==profileButton){profileMenu.hidden=true;profileButton?.setAttribute('aria-expanded','false');}});
 document.querySelectorAll('[data-search]').forEach(input=>input.addEventListener('input',()=>{const target=document.getElementById(input.dataset.search);const q=input.value.toLowerCase();target.querySelectorAll('.record').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'flex':'none');}));
-let approvedDeliveryPeople=[],approvedShopkeepers=[],adminOrders=[],adminUser=null,db=null,auth=null,legacyOrderMigrationRunning=false;
+let approvedDeliveryPeople=[],approvedShopkeepers=[],allShopAccounts=[],adminCustomerUsers=[],adminOrders=[],adminUser=null,db=null,auth=null,legacyOrderMigrationRunning=false;
 let adminCustomerCount=0,pendingShopApplicationCount=0,pendingDeliveryApplicationCount=0;
 let pendingShopApplications=[],pendingDeliveryApplications=[];
 function updateAdminDashboardStats(){
@@ -233,29 +233,36 @@ function renderDeliveryPeople(){
 }
 function renderAdminUsers(users){
  const list=document.getElementById('userList');list.replaceChildren();
- if(!users.length){list.innerHTML='<div class="empty">अभी कोई ग्राहक प्रोफ़ाइल उपलब्ध नहीं है।</div>';return;}
+ if(!users.length){list.innerHTML='<div class="empty">अभी कोई ग्राहक या दुकानदार अकाउंट उपलब्ध नहीं है।</div>';return;}
  users.forEach(user=>{
   const row=document.createElement('div');row.className='record';
-  const avatar=document.createElement('div');avatar.className='person';avatar.textContent=(user.displayName||user.fullName||user.name||'ग्राहक').trim().slice(0,1)||'ग्र';
+  const isShopAccount=user.accountType==='shopkeeper';
+  const avatar=document.createElement('div');avatar.className='person';avatar.textContent=(user.displayName||user.fullName||user.name||user.shopName||(isShopAccount?'दुकानदार':'ग्राहक')).trim().slice(0,1)||'ग्र';
   const main=document.createElement('div');main.className='recordmain';
-  const name=document.createElement('strong');name.textContent=user.displayName||user.fullName||user.name||'नाम उपलब्ध नहीं';
-  const phone=document.createElement('small');phone.textContent='मोबाइल: '+(user.phoneNumber||user.mobileNumber||user.phone||'उपलब्ध नहीं');
+  const name=document.createElement('strong');name.textContent=(user.displayName||user.fullName||user.name||user.shopName||'नाम उपलब्ध नहीं')+(isShopAccount?' · दुकानदार':'');
+  const email=document.createElement('small');email.textContent='ईमेल: '+(user.email||user.ownerEmail||'उपलब्ध नहीं');
+  const phone=document.createElement('small');phone.textContent='मोबाइल: '+(user.phoneNumber||user.mobileNumber||user.phone||user.ownerPhone||'उपलब्ध नहीं');
   const address=document.createElement('small');address.textContent='पता: '+(user.address||user.deliveryAddress||user.locationAddress||'उपलब्ध नहीं');
-  const edit=document.createElement('button');edit.type='button';edit.className='btn neutral';edit.textContent='जानकारी भरें / बदलें';
-  edit.onclick=async()=>{
-   const nextName=prompt('ग्राहक का पूरा नाम:',user.displayName||user.fullName||user.name||'');if(nextName===null)return;
-   const nextPhone=prompt('10 अंकों का मोबाइल नंबर:',String(user.phoneNumber||user.mobileNumber||user.phone||'').replace(/^\+91\s*/,''));if(nextPhone===null)return;
-   const nextAddress=prompt('ग्राहक का पूरा डिलीवरी पता:',user.address||user.deliveryAddress||user.locationAddress||'');if(nextAddress===null)return;
-   const cleanName=nextName.trim(),cleanPhone=nextPhone.replace(/^\+91\s*/,'').trim(),cleanAddress=nextAddress.trim();
-   if(!cleanName||!/^\d{10}$/.test(cleanPhone)||!cleanAddress){toast('नाम, सही 10 अंकों का मोबाइल नंबर और पूरा पता भरें।');return;}
-   edit.disabled=true;
-   try{await updateDoc(doc(db,'users',user.uid),{displayName:cleanName,phoneNumber:cleanPhone,address:cleanAddress,updatedAt:serverTimestamp()});toast('ग्राहक की जानकारी सेव हो गई। Customer Profile में भी यही जानकारी दिखेगी।');}
-   catch(e){toast('जानकारी सेव नहीं हुई: '+(e.code||e.message));}
-   finally{edit.disabled=false;}
-  };
-  main.append(name,phone,address,edit);row.append(avatar,main);list.append(row);
+  main.append(name,email,phone,address);
+  if(!isShopAccount){
+   const edit=document.createElement('button');edit.type='button';edit.className='btn neutral';edit.textContent='जानकारी भरें / बदलें';
+   edit.onclick=async()=>{
+    const nextName=prompt('ग्राहक का पूरा नाम:',user.displayName||user.fullName||user.name||'');if(nextName===null)return;
+    const nextPhone=prompt('10 अंकों का मोबाइल नंबर:',String(user.phoneNumber||user.mobileNumber||user.phone||'').replace(/^\\+91\\s*/,''));if(nextPhone===null)return;
+    const nextAddress=prompt('ग्राहक का पूरा डिलीवरी पता:',user.address||user.deliveryAddress||user.locationAddress||'');if(nextAddress===null)return;
+    const cleanName=nextName.trim(),cleanPhone=nextPhone.replace(/^\\+91\\s*/,'').trim(),cleanAddress=nextAddress.trim();
+    if(!cleanName||!/^\\d{10}$/.test(cleanPhone)||!cleanAddress){toast('नाम, सही 10 अंकों का मोबाइल नंबर और पूरा पता भरें।');return;}
+    edit.disabled=true;
+    try{await updateDoc(doc(db,'users',user.uid),{displayName:cleanName,phoneNumber:cleanPhone,address:cleanAddress,updatedAt:serverTimestamp()});toast('ग्राहक की जानकारी सेव हो गई। Customer Profile में भी यही जानकारी दिखेगी।');}
+    catch(e){toast('जानकारी सेव नहीं हुई: '+(e.code||e.message));}
+    finally{edit.disabled=false;}
+   };
+   main.append(edit);
+  }
+  row.append(avatar,main);list.append(row);
  });
 }
+function renderCombinedAdminUsers(){const shopUsers=allShopAccounts.map(shop=>({...shop,accountType:'shopkeeper'}));const merged=[...adminCustomerUsers,...shopUsers.filter(shop=>!adminCustomerUsers.some(user=>user.uid===shop.uid))];renderAdminUsers(merged);}
 function renderAdminProductShops(){
  const select=document.getElementById('adminProductShop');if(!select)return;
  const current=select.value;select.replaceChildren();
@@ -445,12 +452,14 @@ else{
    onSnapshot(query(collection(db,'users'),where('role','==','delivery')),snapshot=>{
     approvedDeliveryPeople=snapshot.docs.map(d=>({uid:d.id,...d.data()}));updateAdminDashboardStats();renderDeliveryPeople();renderAdminOrders();markAdminFeedReady();
    },error=>{toast('डिलीवरी पार्टनर लोड नहीं हुए: '+(error.code||error.message));markAdminFeedReady();});
-   onSnapshot(query(collection(db,'shops'),where('status','==','active')),snapshot=>{
-    approvedShopkeepers=snapshot.docs.map(d=>({uid:d.id,...d.data()}));updateAdminDashboardStats();renderApprovedShopStatuses();renderAdminOrders();renderAdminProductShops();markAdminFeedReady();
+   onSnapshot(collection(db,'shops'),snapshot=>{
+    allShopAccounts=snapshot.docs.map(d=>({uid:d.id,...d.data()}));
+    approvedShopkeepers=allShopAccounts.filter(shop=>shop.status==='active');
+    updateAdminDashboardStats();renderApprovedShopStatuses();renderAdminOrders();renderAdminProductShops();renderCombinedAdminUsers();markAdminFeedReady();
    },error=>{toast('दुकानदार सूची लोड नहीं हुई: '+(error.code||error.message));markAdminFeedReady();});
    onSnapshot(collection(db,'users'),snapshot=>{
     const allUsers=snapshot.docs.map(d=>({uid:d.id,...d.data()}));
-    const customerUsers=allUsers.filter(person=>!person.role||person.role==='customer'||person.role==='user');adminCustomerCount=customerUsers.length;updateAdminDashboardStats();renderAdminUsers(customerUsers);
+    adminCustomerUsers=allUsers.filter(person=>!person.role||person.role==='customer'||person.role==='user');adminCustomerCount=adminCustomerUsers.length;updateAdminDashboardStats();renderCombinedAdminUsers();
     markAdminFeedReady();
    },error=>{document.getElementById('userList').textContent='ग्राहक लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
    onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc')),async snapshot=>{
