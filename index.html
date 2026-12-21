@@ -954,6 +954,11 @@ window.placeOrder=async()=>{
  try{
   const profileSnap=await getDoc(doc(profileDb,'users',user.uid));
   const customer=profileSnap.exists()?profileSnap.data():{};
+  if(customer.customerBlocked===true){
+   status.textContent='आपका अकाउंट Admin द्वारा Block किया गया है। अभी आप नया ऑर्डर नहीं कर सकते। सहायता के लिए GharTak Admin से संपर्क करें।';
+   button.disabled=false;
+   return;
+  }
   const name=String(customer.displayName||customer.name||customer.fullName||user.displayName||'').trim();
   const phone=String(customer.phoneNumber||customer.mobileNumber||customer.phone||'').replace(/^\+91\s*/,'').trim();
   const address=String(customer.address||customer.deliveryAddress||customer.locationAddress||'').trim();
