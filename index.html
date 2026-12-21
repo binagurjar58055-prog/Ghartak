@@ -852,16 +852,42 @@ window.openCustomerProfile=async()=>{
   logoutButton.style.cssText='display:block!important;visibility:visible!important;opacity:1!important;width:100%;min-height:48px;margin:12px 0;padding:13px;border:0;border-radius:10px;background:#b42318;color:#fff;font-size:16px;font-weight:900;position:relative;z-index:2';
   logoutButton.textContent='लॉग आउट करें';
   logoutButton.disabled=false;
-  const snap=await getDoc(doc(profileDb,'users',user.uid));
-  const data=snap.exists()?snap.data():{};
-  const latitude=Number(data.deliveryLatitude??data.latitude);
-  const longitude=Number(data.deliveryLongitude??data.longitude);
-  window.selectedDeliveryCoordinates=Number.isFinite(latitude)&&Number.isFinite(longitude)?{latitude,longitude}:null;
-  document.getElementById('profileName').value=data.displayName||data.fullName||data.name||user.displayName||'';
-  document.getElementById('saveProfile').textContent=snap.exists()?'अपडेट करें':'सेव करें';
-  document.getElementById('profilePhone').value=String(data.phoneNumber||data.mobileNumber||data.phone||'').replace(/^\+91\s*/,'');
-  document.getElementById('profileAddress').value=data.address||data.deliveryAddress||data.locationAddress||'';
-  const locationStatus=document.getElementById('locationStatus');
+  const profileRef=doc(profileDb,'users',user.uid);
+   const snap=await getDoc(profileRef);
+   const data=snap.exists()?snap.data():{};
+   let phoneValue=String(data.phoneNumber||data.mobileNumber||data.phone||'').replace(/^\+91\s*/,'');
+   let addressValue=String(data.address||data.deliveryAddress||data.locationAddress||'');
+   let latitudeValue=data.deliveryLatitude??data.latitude;
+   let longitudeValue=data.deliveryLongitude??data.longitude;
+   if(!phoneValue||!addressValue){
+    try{
+     const orderSnap=await getDocs(query(collection(profileDb,'orders'),where('customerUid','==',user.uid)));
+     const orderedDocs=orderSnap.docs.slice().sort((a,b)=>(b.data().createdAt?.toMillis?.()||0)-(a.data().createdAt?.toMillis?.()||0));
+     for(const orderDoc of orderedDocs){
+      const privateSnap=await getDoc(doc(profileDb,'privateOrders',orderDoc.id));
+      if(!privateSnap.exists())continue;
+      const privateData=privateSnap.data();
+      const recoveredPhone=String(privateData.customerPhone||'').replace(/^\+91\s*/,'').trim();
+      const recoveredAddress=String(privateData.deliveryAddress||'').trim();
+      if(!phoneValue&&recoveredPhone)phoneValue=recoveredPhone;
+      if(!addressValue&&recoveredAddress)addressValue=recoveredAddress;
+      if(latitudeValue==null&&privateData.deliveryLatitude!=null)latitudeValue=privateData.deliveryLatitude;
+      if(longitudeValue==null&&privateData.deliveryLongitude!=null)longitudeValue=privateData.deliveryLongitude;
+      if(phoneValue&&addressValue)break;
+     }
+     if(phoneValue||addressValue){
+      await setDoc(profileRef,{uid:user.uid,role:'customer',...(phoneValue?{phoneNumber:phoneValue}:{}),...(addressValue?{address:addressValue}:{}),...(latitudeValue!=null&&longitudeValue!=null?{deliveryLatitude:latitudeValue,deliveryLongitude:longitudeValue}:{}),updatedAt:serverTimestamp()},{merge:true});
+     }
+    }catch(recoveryError){console.warn('Customer profile recovery unavailable:',recoveryError);}
+   }
+   const latitude=Number(latitudeValue);
+   const longitude=Number(longitudeValue);
+   window.selectedDeliveryCoordinates=latitudeValue!=null&&longitudeValue!=null&&Number.isFinite(latitude)&&Number.isFinite(longitude)?{latitude,longitude}:null;
+   document.getElementById('profileName').value=data.displayName||data.fullName||data.name||user.displayName||'';
+   document.getElementById('saveProfile').textContent=snap.exists()?'अपडेट करें':'सेव करें';
+   document.getElementById('profilePhone').value=phoneValue;
+   document.getElementById('profileAddress').value=addressValue;
+   const locationStatus=document.getElementById('locationStatus');
   locationStatus.textContent=window.selectedDeliveryCoordinates
     ?'सेव की हुई डिलीवरी लोकेशन उपलब्ध है। मैप पर देखकर बदल सकते हैं।'
     :'डिलीवरी लोकेशन अभी सेव नहीं है। मैप पर जगह चुनकर प्रोफ़ाइल सेव करें।';
