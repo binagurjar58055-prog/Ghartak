@@ -120,15 +120,29 @@ function startPartnerPresenceWatch(){
   catch(e){notice.textContent='डिलीवरी लोकेशन सेव नहीं हुई: '+(e.code||e.message);}
  },err=>{partnerPresenceWatchId=null;notice.textContent='GPS अनुमति/लोकेशन जरूरी है: '+err.message;},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
 }
-function startWatch(order){
- if(!navigator.geolocation){notice.textContent='इस मोबाइल में GPS उपलब्ध नहीं है।';return;}
- if(watchers.has(order.id)){notice.textContent='इस ऑर्डर की लोकेशन पहले से साझा हो रही है।';return;}
+function startWatch(order,waitForFirstFix=false){
+ if(!navigator.geolocation){const error=new Error('इस मोबाइल में GPS उपलब्ध नहीं है।');notice.textContent=error.message;return waitForFirstFix?Promise.reject(error):false;}
+ if(watchers.has(order.id)){notice.textContent='इस ऑर्डर की लोकेशन पहले से साझा हो रही है।';return waitForFirstFix?Promise.resolve(true):true;}
  notice.textContent='GPS अनुमति दें। अब आपकी लाइव लोकेशन ग्राहक को दिखेगी।';
+ let firstFixDone=false,resolveFirst,rejectFirst;
+ const firstFix=waitForFirstFix?new Promise((resolve,reject)=>{resolveFirst=resolve;rejectFirst=reject;}):null;
  const watchId=navigator.geolocation.watchPosition(async pos=>{
-  try{await setDoc(doc(db,'orders',order.id,'tracking','current'),{latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy:pos.coords.accuracy,updatedAt:serverTimestamp()},{merge:true});notice.textContent='ऑर्डर '+safe(order.orderNumber||order.id)+' की लाइव लोकेशन साझा हो रही है।';}
-  catch(e){notice.textContent='लोकेशन सेव नहीं हुई: '+(e.code||e.message);stopWatch(order.id);}
- },err=>{notice.textContent='GPS लोकेशन नहीं मिली: '+err.message;stopWatch(order.id);},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+  try{
+   await setDoc(doc(db,'orders',order.id,'tracking','current'),{latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy:pos.coords.accuracy,updatedAt:serverTimestamp()},{merge:true});
+   notice.textContent='ऑर्डर '+safe(order.orderNumber||order.id)+' की लाइव लोकेशन साझा हो रही है।';
+   if(!firstFixDone){firstFixDone=true;if(resolveFirst)resolveFirst(true);}
+  }catch(e){
+   notice.textContent='लोकेशन सेव नहीं हुई: '+(e.code||e.message);
+   if(!firstFixDone){firstFixDone=true;if(rejectFirst)rejectFirst(e);}
+   stopWatch(order.id);
+  }
+ },err=>{
+  notice.textContent='GPS लोकेशन नहीं मिली: '+err.message;
+  if(!firstFixDone){firstFixDone=true;if(rejectFirst)rejectFirst(new Error('GPS लोकेशन नहीं मिली: '+err.message));}
+  stopWatch(order.id);
+ },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
  watchers.set(order.id,watchId);
+ return waitForFirstFix?firstFix:true;
 }
 async function runDeliveryStage(orderId,action,control){
  if(control?.dataset.busy)return;
@@ -142,8 +156,10 @@ async function runDeliveryStage(orderId,action,control){
    const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'कार्रवाई पूरी नहीं हुई');
    notice.textContent=action==='accept'?'ऑर्डर Accepted हो गया।':action==='reject'?'ऑर्डर Rejected हो गया।':'ऑर्डर Picking में दर्ज हो गया।';
   }else if(action==='delivery'){
-   await updateDoc(doc(db,'orders',orderId),{status:'out_for_delivery',deliveryStartedAt:serverTimestamp(),updatedAt:serverTimestamp()});
-   startWatch(o);notice.textContent='डिलीवरी शुरू हो गई। ग्राहक को आपकी लाइव लोकेशन दिखेगी।';
+   await startWatch(o,true);
+   try{await updateDoc(doc(db,'orders',orderId),{status:'out_for_delivery',deliveryStartedAt:serverTimestamp(),updatedAt:serverTimestamp()});}
+   catch(error){stopWatch(orderId);throw error;}
+   notice.textContent='डिलीवरी शुरू हो गई। ग्राहक अब आपकी लाइव लोकेशन ट्रैक कर सकता है।';
   }else if(action==='delivered'){
    await updateDoc(doc(db,'orders',orderId),{status:'delivered',deliveredAt:serverTimestamp(),completedAt:serverTimestamp(),updatedAt:serverTimestamp()});
    stopWatch(orderId);notice.textContent='ऑर्डर Delivered हो गया।';
