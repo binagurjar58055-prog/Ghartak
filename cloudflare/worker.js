@@ -322,11 +322,15 @@ async function beginOrderDispatch(env, uid, orderId) {
   const privateOrder=firestoreFields(privateDoc.fields);
   const candidates=await loadDispatchCandidates(env,order,privateOrder);
   if(!candidates.length) throw new Error("No active subscribed shops are available");
-  // Send the order to the shop whose products the customer selected first.
-  // If that shop is not eligible, keep the nearest-first fallback order.
-  const preferredShopUid=order.shopkeeperUid||order.preferredShopUid;
-  if(typeof preferredShopUid==="string" && preferredShopUid) {
+  // The customer-selected shop must always receive the first offer.
+  // Other eligible shops remain in nearest-first order and are tried only
+  // after the selected shop rejects or its offer expires.
+  const preferredShopUid=typeof order.preferredShopUid==="string" ? order.preferredShopUid : "";
+  if(preferredShopUid) {
     const preferredIndex=candidates.findIndex(shop=>shop.uid===preferredShopUid);
+    if(preferredIndex<0) {
+      throw new Error("ग्राहक की चुनी हुई दुकान अभी ऑर्डर लेने के लिए उपलब्ध नहीं है। कृपया दूसरी दुकान चुनकर दोबारा ऑर्डर करें।");
+    }
     if(preferredIndex>0) candidates.unshift(candidates.splice(preferredIndex,1)[0]);
   }
   const id=env.ORDER_COORDINATOR.idFromName("order-"+orderId);
