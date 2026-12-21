@@ -212,6 +212,8 @@ header.top .brand strong,header.top .brand small{color:#fff}
 <section class="orders" id="products"><p style="padding:14px 0;color:#687568;font-size:12px">सामान लोड हो रहा है…</p></section>
 </main>
 <nav class="bottom"><div class="nav"><button class="active"><span>⌂</span>होम</button><button id="navProducts"><span>📦</span>सामान</button><button id="navOrders"><span>🛍️</span>ऑर्डर</button><button id="navProfile"><span>👤</span>Profile</button></div></nav>
+
+<div id="completedOrderModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="completedOrderTitle"><div class="sheet" style="max-height:85vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="completedOrderTitle">ऑर्डर की डिटेल</h2><button type="button" id="closeCompletedOrder" class="cancel" style="border:0;border-radius:9px;padding:9px 12px">बंद करें</button></div><div id="completedOrderContent"></div></div></div>
 <div class="modal" id="productModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
  <form class="sheet" id="productForm"><h2 id="modalTitle">नया सामान जोड़ें</h2>
   <div class="field"><label for="name">सामान का नाम</label><input id="name" required maxlength="60" placeholder="जैसे: आटा 5 किलो"></div>
@@ -575,6 +577,29 @@ document.addEventListener('keydown',unlockOrderSiren,{once:true});
 function refreshShopkeeperDispatchTimers(){document.querySelectorAll('[data-shopkeeper-dispatch-deadline]').forEach(el=>{const left=Number(el.dataset.shopkeeperDispatchDeadline)-Date.now();if(left<=0){el.style.display='none';return;}const sec=Math.ceil(left/1000);el.textContent='Dispatch Timer: '+Math.floor(sec/60)+' मिनट '+String(sec%60).padStart(2,'0')+' सेकंड';});}
 setInterval(refreshShopkeeperDispatchTimers,1000);
 function orderAcceptedMillis(order){const v=order.acceptedAt;return v?.toMillis?v.toMillis():(v?.toDate?v.toDate().getTime():(typeof v==='string'||typeof v==='number'?new Date(v).getTime():0));}
+
+function showCompletedOrderDetails(order){
+ const modal=document.getElementById('completedOrderModal'),content=document.getElementById('completedOrderContent');
+ if(!modal||!content)return;
+ content.replaceChildren();
+ const addLine=(label,value)=>{if(value===undefined||value===null||String(value).trim()==='')return;const row=document.createElement('p');row.style.cssText='margin:8px 0;padding:9px 10px;background:#f4f8f4;border-radius:9px;font-size:13px';const b=document.createElement('b');b.textContent=label+' ';row.append(b,document.createTextNode(String(value)));content.append(row);};
+ addLine('ऑर्डर नंबर:',order.orderNumber||order.id);
+ addLine('स्थिति:','Complete');
+ const itemsTitle=document.createElement('h3');itemsTitle.textContent='सामान की जानकारी';itemsTitle.style.cssText='font-size:14px;margin:16px 0 8px';content.append(itemsTitle);
+ const unavailable=Array.isArray(order.unavailableItemIndexes)?order.unavailableItemIndexes:[];
+ let total=0;
+ (order.items||[]).forEach((line,index)=>{const amount=Number(line.lineTotal||0);if(!unavailable.includes(index))total+=amount;const row=document.createElement('div');row.style.cssText='padding:10px 0;border-bottom:1px solid #edf1eb;font-size:13px';const name=document.createElement('b');name.textContent=line.productName||line.name||'सामान';const detail=document.createElement('small');detail.style.cssText='display:block;color:#687568;margin-top:4px';detail.textContent=(line.displayQuantity||line.quantity||1)+' · ₹'+amount.toLocaleString('en-IN')+(unavailable.includes(index)?' · उपलब्ध नहीं':'');row.append(name,detail);content.append(row);});
+ addLine('कुल राशि:','₹'+total.toLocaleString('en-IN'));
+ addLine('ग्राहक का नाम:',order.customerName||order.name||order.userName);
+ addLine('मोबाइल नंबर:',order.customerPhone||order.phoneNumber||order.phone||order.mobileNumber);
+ addLine('डिलीवरी का पता:',order.deliveryAddress||order.address||order.fullAddress);
+ addLine('भुगतान का तरीका:',order.paymentMethod||order.paymentMode||order.paymentType);
+ const created=order.createdAt?.toDate?order.createdAt.toDate():order.createdAt?new Date(order.createdAt):null;
+ if(created&&!Number.isNaN(created.getTime()))addLine('ऑर्डर की तारीख:',created.toLocaleString('hi-IN'));
+ modal.classList.add('show');
+}
+document.getElementById('closeCompletedOrder').onclick=()=>document.getElementById('completedOrderModal').classList.remove('show');
+document.getElementById('completedOrderModal').addEventListener('click',event=>{if(event.target.id==='completedOrderModal')event.currentTarget.classList.remove('show');});
 function renderOrderHistory(){
  const historyList=document.getElementById('shopOrderHistory');
  if(!historyList)return;
@@ -582,7 +607,7 @@ function renderOrderHistory(){
  const completedOrders=orders.filter(order=>order.status==='dispatched').sort((a,b)=>orderAcceptedMillis(b)-orderAcceptedMillis(a));
  if(!completedOrders.length){const empty=document.createElement('p');empty.textContent='अभी कोई Complete ऑर्डर नहीं है।';empty.style.cssText='padding:12px 0;color:#687568;font-size:12px';historyList.append(empty);return;}
  completedOrders.forEach(order=>{
-  const item=document.createElement('div');item.className='order';
+  const item=document.createElement('button');item.type='button';item.className='order';item.style.cssText='width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #edf1eb;cursor:pointer;color:inherit';item.setAttribute('aria-label','ऑर्डर की पूरी डिटेल देखें');item.addEventListener('click',()=>showCompletedOrderDetails(order));
   const info=document.createElement('div');info.style.flex='1';
   const title=document.createElement('b');title.textContent='ऑर्डर '+(order.orderNumber||String(order.id||'').slice(-6).toUpperCase());
   const detail=document.createElement('small');detail.style.cssText='display:block;margin-top:4px';
