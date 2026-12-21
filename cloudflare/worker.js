@@ -830,7 +830,13 @@ export class OrderCoordinator {
       }
       const shopDoc=await getFirestoreDocument(this.env,"shops",body.shopUid);
       const shop=shopDoc?firestoreFields(shopDoc.fields):{};
-      await patchFirestoreDocument(this.env,"orders",body.orderId,{status:"accepted",acceptedBy:body.shopUid,acceptedAt:new Date().toISOString(),dispatchStatus:"accepted",shopName:shop.shopName||order.shopName||"GharTak दुकान",shopAddress:shop.address||"",shopPhone:shop.alternatePhone||"",updatedAt:new Date().toISOString()});
+      const acceptedAt=new Date().toISOString();
+      await patchFirestoreDocument(this.env,"orders",body.orderId,{status:"accepted",acceptedBy:body.shopUid,acceptedAt,dispatchStatus:"accepted",shopName:shop.shopName||order.shopName||"GharTak दुकान",shopAddress:shop.address||"",shopPhone:shop.alternatePhone||"",updatedAt:acceptedAt});
+      const confirmedDoc=await getFirestoreDocument(this.env,"orders",body.orderId);
+      const confirmedOrder=confirmedDoc?firestoreFields(confirmedDoc.fields):{};
+      if(confirmedOrder.status!=="accepted" || confirmedOrder.acceptedBy!==body.shopUid) {
+        throw new Error("दुकान की स्वीकृति Firestore में सेव नहीं हुई। कृपया दोबारा कोशिश करें।");
+      }
       this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='accepted',stage='done',updated_at=? WHERE order_id=?",Date.now(),body.orderId);
       await this.ctx.storage.deleteAlarm();
       await appendOrderDispatchEvent(this.env,body.orderId,{type:"shop_accepted",label:"दुकान ने ऑर्डर स्वीकार किया",recipient:shop.shopName||"GharTak दुकान",recipientUid:body.shopUid});
