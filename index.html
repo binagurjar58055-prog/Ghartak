@@ -734,7 +734,7 @@ async function selectCustomerShop(shop,manual=false,restoring=false){
   p=rows.map(x=>[x.name||'सामान',x.category||'all',Number(x.price)||0,x.unit||'दुकान का सामान',x.image||itemPhotoUrl(x.name||'')||'',x.id,Math.max(0,Number(x.stock)||0)]);
   cart={};p.forEach((item,index)=>{const quantity=cartByProductId.get(item[5]);if(quantity>0)cart[index]=Math.min(quantity,item[6]||quantity);});
   render();saveCustomerCart();
-  if(savedCart?.shopUid===shop.uid&&savedCart.cartOpen)openCart();
+  // Never reopen the cart automatically when the customer panel loads; start on Home.
   document.getElementById('shopStatus').textContent=(shop.shopName||'दुकान')+' चुनी गई · '+rows.length+' सामान उपलब्ध';
   if(!rows.length)document.getElementById('products').innerHTML='<div class="empty">इस दुकान ने अभी सामान नहीं जोड़ा है। दूसरी दुकान चुनें।</div>';
  },e=>{document.getElementById('shopStatus').textContent='सामान नहीं खुला: '+(e.code||e.message);});
