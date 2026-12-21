@@ -613,26 +613,30 @@ if(firebaseConfigured){
  profileAuth=getAuth(app);profileDb=getFirestore(app);
 }
 if(profileAuth){
- // Resolve the persisted Firebase session before initializing customer data.
+ // Customer home is role-independent after a successful login. Do not redirect
+ // authenticated users away based on an old or mismatched profile role.
  profileAuth.authStateReady().then(async()=>{
   const user=profileAuth.currentUser;
-  if(!user){document.getElementById('shopStatus').textContent='दुकानें देखने के लिए लॉगिन करें।';return;}
-  const accountProfile=await getDoc(doc(profileDb,'users',user.uid));
-  const storedRole=accountProfile.exists()?String(accountProfile.data().role||'').trim().toLowerCase():'';
-  // Only explicit non-customer roles are redirected. A legacy/missing role or an old
-  // shopkeeper application is not enough to sign out a customer account.
-  // Shopkeeper accounts may also use the customer panel; do not redirect them away.
-  if(storedRole==='delivery'){window.location.replace('delivery.html');return;}
-  if(storedRole==='admin'){window.location.replace('admin.html');return;}
+  if(!user){
+   document.getElementById('shopStatus').textContent='दुकानें देखने के लिए लॉगिन करें।';
+   return;
+  }
   await loadCustomerShops();
  }).catch(e=>{
   const status=document.getElementById('shopStatus');
-  if(status)status.textContent='लॉगिन जाँच पूरी नहीं हुई: '+(e.code||e.message||'कनेक्शन की समस्या');
+  if(status)status.textContent='ग्राहक पैनल की जाँच पूरी नहीं हुई: '+(e.code||e.message||'कनेक्शन की समस्या');
  }).finally(()=>document.body.classList.remove('app-loading'));
- // Never leave the whole panel hidden behind a stuck spinner.
- setTimeout(()=>{if(document.body.classList.contains('app-loading')){const status=document.getElementById('shopStatus');if(status)status.textContent='पैनल लोड होने में समय लग रहा है। इंटरनेट जाँचकर रीफ्रेश करें।';document.body.classList.remove('app-loading');}},15000);
+ // Always reveal the panel even if Firebase auth initialization is slow.
+ setTimeout(()=>{
+  if(document.body.classList.contains('app-loading')){
+   const status=document.getElementById('shopStatus');
+   if(status)status.textContent='पैनल लोड होने में समय लग रहा है। इंटरनेट जाँचकर रीफ्रेश करें।';
+   document.body.classList.remove('app-loading');
+  }
+ },7000);
 }else{
- document.getElementById('shopStatus').textContent='Firebase कनेक्शन उपलब्ध नहीं है।';
+ const status=document.getElementById('shopStatus');
+ if(status)status.textContent='Firebase कनेक्शन उपलब्ध नहीं है।';
  document.body.classList.remove('app-loading');
 }
 let customerOrdersUnsubscribe=null,trackingUnsubscribe=null,customerOrderTimer=null;
