@@ -669,7 +669,8 @@ function renderOrders(){
  const activeIds=new Set(activeQueue.map(o=>o.id));
  const queueHead=activeQueue[0]||null;
  const placed=orders.filter(o=>o.status==='placed'&&!orderIsAccepted(o)).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
- const completedForRecent=orders.filter(o=>o.status==='dispatched').sort((a,b)=>(b.dispatchedAt?.seconds||b.updatedAt?.seconds||0)-(a.dispatchedAt?.seconds||a.updatedAt?.seconds||0));
+ const isShopkeeperCompleted=o=>o.packingComplete===true||['dispatched','out_for_delivery','delivered','completed'].includes(String(o.status||'').toLowerCase());
+ const completedForRecent=orders.filter(isShopkeeperCompleted).sort((a,b)=>(b.dispatchedAt?.seconds||b.packedAt?.seconds||b.updatedAt?.seconds||0)-(a.dispatchedAt?.seconds||a.packedAt?.seconds||a.updatedAt?.seconds||0));
  const ordered=[...activeQueue,...placed,...completedForRecent];
  if(!ordered.length){orderList.innerHTML='<p style="padding:14px 0;color:#687568;font-size:12px">अभी कोई नया ऑर्डर नहीं है।</p>';syncOrderSiren();}
  ordered.forEach((order,index)=>{
@@ -684,7 +685,7 @@ function renderOrders(){
   const tag=document.createElement('span');tag.className='tag'+(accepted?' ready':'');
   tag.textContent=order.status==='delivered'?'Complete':order.status==='out_for_delivery'?'Delivery':order.status==='dispatched'?'Picking':order.packingStartedAt?'Picking':order.status==='preparing'?'Processing':accepted?(isHead?'Processing':'Pending'):'Pending';
   info.append(title,detail);item.append(info,tag);
-  if(order.status==='dispatched'){
+  if(isShopkeeperCompleted(order)){
    detail.style.display='none';
    tag.className='tag ready';tag.textContent='Completed';
    item.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 8px;border-bottom:1px solid #edf1eb;cursor:pointer';
@@ -778,7 +779,7 @@ function renderOrders(){
     complete.onclick=async()=>{complete.disabled=true;try{await updateDoc(doc(db,'orders',order.id),{packingComplete:true,packedAt:order.packedAt||serverTimestamp(),status:'dispatched',dispatchedAt:serverTimestamp(),packingCompleteAt:serverTimestamp(),updatedAt:serverTimestamp()});showMessage('ऑर्डर Complete हो गया। अब अगला Using Order ऊपर आएगा।');}catch(e){complete.disabled=false;showMessage('Complete नहीं हुआ: '+(e.code||e.message));}};item.append(lines,packing,complete);
    }
   }
-  if(order.status==='dispatched'){const done=document.createElement('small');done.style.cssText='display:block;width:100%;color:#087f3d;font-weight:800;margin-top:8px';done.textContent='Picking Complete · डिलीवरी पार्टनर का इंतज़ार';item.append(done);}
+  if(isShopkeeperCompleted(order)){const done=document.createElement('small');done.style.cssText='display:block;width:100%;color:#087f3d;font-weight:800;margin-top:8px';done.textContent='Picking Complete · डिलीवरी पार्टनर का इंतज़ार';item.append(done);}
   orderList.append(item);
  });
  document.getElementById('orderCount').textContent=orders.length;
