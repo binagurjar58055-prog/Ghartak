@@ -340,6 +340,11 @@ function renderAdminUsers(users){
    main.append(mapLink);
   }
   if(user.email){const emailLine=document.createElement('small');emailLine.textContent='ईमेल: '+user.email;main.append(emailLine);}
+  const blocked=user.customerBlocked===true;
+  const state=document.createElement('small');state.textContent=blocked?'स्थिति: BLOCKED · ऑर्डर बंद':'स्थिति: ACTIVE · ऑर्डर चालू';state.style.cssText='display:block;margin-top:7px;font-weight:800;color:'+(blocked?'#b42318':'#16803c');
+  const toggle=document.createElement('button');toggle.type='button';toggle.textContent=blocked?'Unblock':'Block';toggle.className=blocked?'approve':'danger';toggle.style.cssText='margin-top:7px;padding:8px 14px;border:0;border-radius:8px;font-weight:800;cursor:pointer;background:'+(blocked?'#16803c':'#b42318')+';color:white';
+  toggle.onclick=async()=>{toggle.disabled=true;const nextBlocked=!blocked;try{await updateDoc(doc(db,'users',user.uid),{customerBlocked:nextBlocked,customerBlockedAt:nextBlocked?serverTimestamp():null,customerBlockedBy:nextBlocked?(adminUser?.uid||'admin'):null,updatedAt:serverTimestamp()});toast(nextBlocked?'ग्राहक Block हो गया।':'ग्राहक Unblock हो गया।');}catch(e){toast('बदलाव नहीं हुआ: '+(e.code||e.message));toggle.disabled=false;}};
+  main.append(state,toggle);
   row.append(avatar,main);list.append(row);
  });
 }
