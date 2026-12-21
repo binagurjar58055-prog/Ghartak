@@ -670,7 +670,8 @@ function renderOrders(){
  const activeIds=new Set(activeQueue.map(o=>o.id));
  const queueHead=activeQueue[0]||null;
  const placed=orders.filter(o=>!isShopkeeperCompleted(o)&&o.status==='placed'&&!orderIsAccepted(o)).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
- const ordered=[...activeQueue,...placed];
+ const completedForRecent=orders.filter(o=>isShopkeeperCompleted(o)).sort((a,b)=>(b.dispatchedAt?.seconds||b.packedAt?.seconds||b.updatedAt?.seconds||0)-(a.dispatchedAt?.seconds||a.packedAt?.seconds||a.updatedAt?.seconds||0));
+ const ordered=[...activeQueue,...placed,...completedForRecent];
  if(!ordered.length){orderList.innerHTML='<p style="padding:14px 0;color:#687568;font-size:12px">अभी कोई नया ऑर्डर नहीं है।</p>';syncOrderSiren();}
  ordered.forEach((order,index)=>{
   const item=document.createElement('div');item.className='order';item.style.cssText='display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px';
