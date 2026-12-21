@@ -619,23 +619,29 @@ if(profileAuth){
   if(user){
    // Customer panel is protected independently of the login-page redirect.
    // A shop document, shopkeeper application, or shopkeeper role means this is not a customer account.
-   const [shopAccount,shopApplication,accountProfile]=await Promise.all([
-    getDoc(doc(profileDb,'shops',user.uid)),
-    getDoc(doc(profileDb,'shopkeeperApplications',user.uid)),
-    getDoc(doc(profileDb,'users',user.uid))
-   ]);
+   const accountProfile=await getDoc(doc(profileDb,'users',user.uid));
    const storedRole=accountProfile.exists()?String(accountProfile.data().role||'').toLowerCase():'';
-   if(shopAccount.exists()||shopApplication.exists()||storedRole==='shopkeeper'){
-    await signOut(profileAuth);
-    window.location.replace('login.html?role=shopkeeper');
-    return;
+   // A saved customer role takes priority over any old/pending shopkeeper application.
+   // This prevents genuine customers from being signed out and bounced back to Login.
+   if(storedRole==='customer'||storedRole==='user'){
+    await loadCustomerShops();
+   }else{
+    const [shopAccount,shopApplication]=await Promise.all([
+     getDoc(doc(profileDb,'shops',user.uid)),
+     getDoc(doc(profileDb,'shopkeeperApplications',user.uid))
+    ]);
+    if(shopAccount.exists()||shopApplication.exists()||storedRole==='shopkeeper'){
+     await signOut(profileAuth);
+     window.location.replace('login.html?role=shopkeeper');
+     return;
+    }
+    if(storedRole){
+     await signOut(profileAuth);
+     window.location.replace('login.html');
+     return;
+    }
+    await loadCustomerShops();
    }
-   if(storedRole&&storedRole!=='customer'&&storedRole!=='user'){
-    await signOut(profileAuth);
-    window.location.replace('login.html');
-    return;
-   }
-   await loadCustomerShops();
   }else document.getElementById('shopStatus').textContent='दुकानें देखने के लिए लॉगिन करें।';
  }).catch(e=>{
   document.getElementById('shopStatus').textContent='लॉगिन जाँच पूरी नहीं हुई: '+(e.code||'कनेक्शन की समस्या');
