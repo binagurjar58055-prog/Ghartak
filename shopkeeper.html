@@ -674,7 +674,7 @@ async function startDemoMembershipPayment(){
 }
 document.getElementById("membershipPayButton").onclick=startDemoMembershipPayment;
 
-async function loadShopProfile(){
+function getDemoShopPhone(...values){const identity=values.filter(Boolean).join(' ').toLowerCase();if(/demo[\\s_-]*1\\b/.test(identity))return '0000000001';if(/demo[\\s_-]*2\\b/.test(identity))return '0000000002';return '';}\n async function loadShopProfile(){
  const status=document.getElementById('shopProfileStatus');
  try{
   const [shopSnap,appSnap,userSnap]=await Promise.all([getDoc(doc(db,'shops',currentUser.uid)),getDoc(doc(db,'shopkeeperApplications',currentUser.uid)),getDoc(doc(db,'users',currentUser.uid))]);
@@ -690,15 +690,15 @@ async function loadShopProfile(){
   document.getElementById('shopOwnerName').value=data.ownerName||data.ownerFullName||userData.displayName||userData.name||userData.fullName||currentUser.displayName||application.ownerName||application.name||'';
   document.getElementById('shopDisplayName').value=data.shopName||application.shopName||'';
   document.getElementById('shopDisplayAddress').value=data.address||'';
-  document.getElementById('shopAlternatePhone').value=data.ownerPhone||data.phoneNumber||data.mobileNumber||data.phone||data.mobile||data.alternatePhone||application.phoneNumber||application.mobileNumber||application.phone||application.mobile||'';
+  const existingShopPhone=data.ownerPhone||data.phoneNumber||data.mobileNumber||data.phone||data.mobile||data.alternatePhone||application.phoneNumber||application.mobileNumber||application.phone||application.mobile||'';const demoShopPhone=getDemoShopPhone(data.shopName,application.shopName,data.ownerName,application.ownerName,userData.email,currentUser.email);document.getElementById('shopAlternatePhone').value=existingShopPhone||demoShopPhone;
   if(typeof data.latitude==='number'&&typeof data.longitude==='number'){shopPoint={latitude:data.latitude,longitude:data.longitude};showShopLocation();}
   document.getElementById('profileShopName').textContent='दुकान: '+(data.shopName||'जानकारी उपलब्ध नहीं');
   document.getElementById('profileShopAddress').textContent='पता: '+(data.address||'जानकारी उपलब्ध नहीं');
   const loc=document.getElementById('profileShopLocation');loc.textContent='';if(complete){const a=document.createElement('a');a.href='https://www.google.com/maps?q='+data.latitude+','+data.longitude;a.target='_blank';a.rel='noopener';a.textContent='📍 नक्शे पर दुकान की लोकेशन देखें';loc.append(a);}else loc.textContent='लोकेशन उपलब्ध नहीं';
   document.getElementById('profileOwnerName').textContent='नाम: '+(data.ownerName||data.ownerFullName||userData.displayName||userData.name||userData.fullName||currentUser.displayName||application.ownerName||application.name||'नाम उपलब्ध नहीं — Edit Details में भरें');
-  const ownerPhone=[data.ownerPhone,data.phoneNumber,data.mobileNumber,data.phone,data.mobile,application.phoneNumber,application.mobileNumber,application.phone,application.mobile,application.ownerPhone,userData.phoneNumber,userData.mobileNumber,userData.phone,userData.mobile,userData.ownerPhone,currentUser.phoneNumber,data.alternatePhone].find(value=>value!==undefined&&value!==null&&String(value).trim()!=='');
+  const realOwnerPhone=[data.ownerPhone,data.phoneNumber,data.mobileNumber,data.phone,data.mobile,application.phoneNumber,application.mobileNumber,application.phone,application.mobile,application.ownerPhone,userData.phoneNumber,userData.mobileNumber,userData.phone,userData.mobile,userData.ownerPhone,currentUser.phoneNumber,data.alternatePhone].find(value=>value!==undefined&&value!==null&&String(value).trim()!=='');const ownerPhone=realOwnerPhone||demoShopPhone;
   const ownerPhoneText=ownerPhone?String(ownerPhone).trim().replace(/^\+91\s*/, ''):'';
-  document.getElementById('profileOwnerPhone').textContent='मोबाइल: '+(ownerPhoneText?' +91 '+ownerPhoneText:'जानकारी उपलब्ध नहीं');
+  document.getElementById('profileOwnerPhone').textContent='मोबाइल: '+(ownerPhoneText?' +91 '+ownerPhoneText+(realOwnerPhone?'':' (डेमो नंबर)'):'जानकारी उपलब्ध नहीं');
   const secondPhone=data.secondPhone||data.secondaryPhone||data.alternatePhone2||'';
   document.getElementById('profileAlternatePhone').textContent='दूसरा मोबाइल: '+(secondPhone?' +91 '+String(secondPhone).replace(/^\+91\s*/, ''):'नहीं दिया गया');
   document.getElementById('profileOwnerEmail').textContent='ईमेल: '+(userData.email||application.email||currentUser.email||'जानकारी उपलब्ध नहीं');
