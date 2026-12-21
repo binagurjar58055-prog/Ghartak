@@ -192,6 +192,23 @@ function show(id){screens.forEach(s=>s.classList.toggle('active',s.id===id));doc
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';window.setTimeout(()=>t.style.display='none',2600);}
 const profileButton=document.getElementById('adminProfileButton'),profileMenu=document.getElementById('adminProfileMenu');document.addEventListener('click',e=>{if(profileMenu&&!profileMenu.hidden&&!profileMenu.contains(e.target)&&e.target!==profileButton){profileMenu.hidden=true;profileButton?.setAttribute('aria-expanded','false');}});
 
+
+const storefrontSearch=document.querySelector('.sf-search'),storefrontResults=document.getElementById('storefrontSearchResults');
+storefrontSearch?.addEventListener('input',()=>{
+ const q=storefrontSearch.value.trim().toLocaleLowerCase('hi');storefrontResults.replaceChildren();
+ if(!q){storefrontResults.hidden=true;return;}
+ const matches=[];
+ Object.entries(shopCategoryItems).forEach(([category,items])=>items.forEach(([name,unit])=>{if(name.toLocaleLowerCase('hi').includes(q))matches.push({category,name,unit});}));
+ matches.slice(0,8).forEach(match=>{
+  const button=document.createElement('button');button.type='button';const name=document.createElement('strong');name.textContent=match.name;
+  const detail=document.createElement('small');detail.textContent=shopCategoryNames[match.category]+' · '+match.unit;button.append(name,detail);
+  button.addEventListener('click',()=>{storefrontSearch.value=match.name;storefrontResults.hidden=true;renderShopCatalog(match.category);requestAnimationFrame(()=>{const row=[...document.querySelectorAll('#shopCatalogItems .shop-catalog-row')].find(el=>el.textContent.includes(match.name));row?.scrollIntoView({behavior:'smooth',block:'center'});});});
+  storefrontResults.append(button);
+ });
+ if(!matches.length){const empty=document.createElement('div');empty.textContent='कोई सामान नहीं मिला';empty.style.cssText='padding:11px;color:#687568;font-size:12px';storefrontResults.append(empty);}
+ storefrontResults.hidden=false;
+});
+document.addEventListener('click',event=>{if(!event.target.closest('.sf-search-wrap'))storefrontResults.hidden=true;});
 document.querySelectorAll('[data-search]').forEach(input=>{
  const target=document.getElementById(input.dataset.search),wrap=document.createElement('div'),results=document.createElement('div');
  wrap.className='admin-search-wrap';input.parentNode.insertBefore(wrap,input);wrap.append(input);
