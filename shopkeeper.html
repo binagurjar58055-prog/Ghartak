@@ -879,7 +879,7 @@ document.getElementById('saveShopProfile').onclick=async()=>{
  if(!name||!address||!shopPoint){status.textContent='दुकान का नाम, पूरा पता और लोकेशन भरें।';return;}
  if(alternatePhone.length!==10){status.textContent='मोबाइल नंबर के 10 अंक भरना जरूरी है।';return;}
  button.disabled=true;
- try{await setDoc(doc(db,'shops',currentUser.uid),{ownerUid:currentUser.uid,status:'active',ownerName,ownerPhone:alternatePhone,phoneNumber:alternatePhone,shopName:name,address,alternatePhone,latitude:shopPoint.latitude,longitude:shopPoint.longitude,updatedAt:serverTimestamp()},{merge:true});await loadShopProfile();showMessage('दुकान की जानकारी अपडेट हो गई। Store Profile में दुकान और दुकानदार की पूरी जानकारी देख सकते हैं।');openStoreProfile();}
+ try{const profileRef=doc(db,'shops',currentUser.uid);await setDoc(profileRef,{ownerUid:currentUser.uid,status:'active',ownerName,ownerPhone:alternatePhone,phoneNumber:alternatePhone,shopName:name,address,alternatePhone,latitude:shopPoint.latitude,longitude:shopPoint.longitude,updatedAt:serverTimestamp()},{merge:true});const savedSnap=await getDoc(profileRef),saved=savedSnap.exists()?savedSnap.data():{};if(saved.ownerUid!==currentUser.uid||saved.ownerName!==ownerName||saved.shopName!==name||saved.address!==address||String(saved.alternatePhone||'').replace(/\\D/g,'')!==alternatePhone||saved.latitude!==shopPoint.latitude||saved.longitude!==shopPoint.longitude)throw new Error('सेव की पुष्टि नहीं हुई। कृपया दोबारा कोशिश करें।');await loadShopProfile();showMessage('इस अकाउंट की दुकान की बदली हुई जानकारी स्थायी रूप से सेव हो गई।');openStoreProfile();}
  catch(e){status.textContent='सेव नहीं हुआ: '+(e.code||e.message);}
  finally{button.disabled=false;}
 };
