@@ -620,7 +620,7 @@ function renderOrders(){
   }
   if(accepted&&['accepted','preparing'].includes(order.status)){
    
-   else if(order.status==='accepted'){
+   if(order.status==='accepted'){
     const open=document.createElement('button');open.type='button';open.textContent='Open Order';open.style.cssText='border:0;border-radius:9px;background:#087f3d;color:white;padding:10px 14px;font-weight:800;margin-top:8px';
     open.onclick=async()=>{open.disabled=true;open.textContent='Opening…';try{await updateDoc(doc(db,'orders',order.id),{status:'preparing',openedAt:serverTimestamp(),processingAt:serverTimestamp(),updatedAt:serverTimestamp()});showMessage('Order details opened.');renderOrders();}catch(e){open.disabled=false;open.textContent='Open Order';showMessage('Order could not be opened: '+(e.code||e.message));}};item.append(open);
    }else{
