@@ -195,7 +195,7 @@ function render(){
   const sub=document.createElement('small');sub.className='swipe-hint';sub.textContent=hint;
   const thumb=document.createElement('span');thumb.className='swipe-thumb';thumb.textContent=mode==='offer'?'⇆':mode==='delivery'?'➜':mode==='pick'?'✓':mode==='delivered'?'✓':'•';
   track.append(text,thumb);wrap.append(track,sub);article.append(wrap);
-  if(mode==='pick')track.addEventListener('click',()=>runDeliveryStage(o.id,'pick',track));
+  if(mode==='pick'||mode==='delivered')track.addEventListener('click',()=>runDeliveryStage(o.id,mode,track));
   if(mode==='offer'||mode==='delivery'){
    let startX=0,delta=0,dragging=false;
    const reset=()=>{thumb.style.transform='translateX(0)';track.classList.remove('is-dragging');};
