@@ -564,7 +564,7 @@ window.setCartActiveOrder=order=>{
  const status=document.getElementById('orderStatus');
  if(status){
   if(order)status.textContent='आपका ऑर्डर '+(order.orderNumber||order.id)+' · स्थिति: '+({placed:'Order Confirmed · दुकान खोज रहे हैं',accepted:'दुकान ने स्वीकार किया',confirmed:'ऑर्डर स्वीकार हुआ',preparing:'सामान तैयार हो रहा है',out_for_delivery:'डिलीवरी के लिए निकल गया',dispatched:'दुकान से भेज दिया गया'}[order.status]||order.status||'अपडेट हो रहा है');
-  else if(status.textContent==='ऑर्डर स्थिति लोड हो रही है…')status.textContent='';
+  else if(status.textContent==='ऑर्डर स्थिति लोड हो रही है…')status.textContent=recoveryMessage;
  }
  renderCartOrderButton();
 };
@@ -859,28 +859,39 @@ window.openCustomerProfile=async()=>{
    let addressValue=String(data.address||data.deliveryAddress||data.locationAddress||'');
    let latitudeValue=data.deliveryLatitude??data.latitude;
    let longitudeValue=data.deliveryLongitude??data.longitude;
-   if(!phoneValue||!addressValue){
-    try{
-     const orderSnap=await getDocs(query(collection(profileDb,'orders'),where('customerUid','==',user.uid)));
-     const orderedDocs=orderSnap.docs.slice().sort((a,b)=>(b.data().createdAt?.toMillis?.()||0)-(a.data().createdAt?.toMillis?.()||0));
-     for(const orderDoc of orderedDocs){
-      const privateSnap=await getDoc(doc(profileDb,'privateOrders',orderDoc.id));
-      if(!privateSnap.exists())continue;
-      const privateData=privateSnap.data();
-      const recoveredPhone=String(privateData.customerPhone||'').replace(/^\+91\s*/,'').trim();
-      const recoveredAddress=String(privateData.deliveryAddress||'').trim();
-      if(!phoneValue&&recoveredPhone)phoneValue=recoveredPhone;
-      if(!addressValue&&recoveredAddress)addressValue=recoveredAddress;
-      if(latitudeValue==null&&privateData.deliveryLatitude!=null)latitudeValue=privateData.deliveryLatitude;
-      if(longitudeValue==null&&privateData.deliveryLongitude!=null)longitudeValue=privateData.deliveryLongitude;
-      if(phoneValue&&addressValue)break;
+   let recoveryMessage='';
+    if(!phoneValue||!addressValue){
+     try{
+      const orderSnap=await getDocs(query(collection(profileDb,'orders'),where('customerUid','==',user.uid)));
+      const orderedDocs=orderSnap.docs.slice().sort((a,b)=>(b.data().createdAt?.toMillis?.()||0)-(a.data().createdAt?.toMillis?.()||0));
+      let privateRecordCount=0,phoneFoundInOrders=false,addressFoundInOrders=false;
+      for(const orderDoc of orderedDocs){
+       const privateSnap=await getDoc(doc(profileDb,'privateOrders',orderDoc.id));
+       if(!privateSnap.exists())continue;
+       privateRecordCount++;
+       const privateData=privateSnap.data();
+       const recoveredPhone=String(privateData.customerPhone||'').replace(/^\+91\s*/,'').trim();
+       const recoveredAddress=String(privateData.deliveryAddress||'').trim();
+       if(recoveredPhone)phoneFoundInOrders=true;
+       if(recoveredAddress)addressFoundInOrders=true;
+       if(!phoneValue&&recoveredPhone)phoneValue=recoveredPhone;
+       if(!addressValue&&recoveredAddress)addressValue=recoveredAddress;
+       if(latitudeValue==null&&privateData.deliveryLatitude!=null)latitudeValue=privateData.deliveryLatitude;
+       if(longitudeValue==null&&privateData.deliveryLongitude!=null)longitudeValue=privateData.deliveryLongitude;
+       if(phoneValue&&addressValue)break;
+      }
+      if(phoneValue||addressValue){
+       await setDoc(profileRef,{uid:user.uid,role:'customer',...(phoneValue?{phoneNumber:phoneValue}:{}),...(addressValue?{address:addressValue}:{}),...(latitudeValue!=null&&longitudeValue!=null?{deliveryLatitude:latitudeValue,deliveryLongitude:longitudeValue}:{}),updatedAt:serverTimestamp()},{merge:true});
+       recoveryMessage='पुराने ऑर्डर से प्रोफ़ाइल की जानकारी वापस मिल गई है।';
+      }else{
+       recoveryMessage='जाँच: आपके इस अकाउंट के '+orderSnap.size+' ऑर्डर मिले; निजी जानकारी वाले रिकॉर्ड '+privateRecordCount+' मिले। मोबाइल '+(phoneFoundInOrders?'मिला':'नहीं मिला')+' और पता '+(addressFoundInOrders?'मिला':'नहीं मिला')+'।';
+      }
+     }catch(recoveryError){
+      console.warn('Customer profile recovery unavailable:',recoveryError);
+      recoveryMessage='पुरानी जानकारी पढ़ने में समस्या: '+(recoveryError.code||recoveryError.message||'कनेक्शन त्रुटि');
      }
-     if(phoneValue||addressValue){
-      await setDoc(profileRef,{uid:user.uid,role:'customer',...(phoneValue?{phoneNumber:phoneValue}:{}),...(addressValue?{address:addressValue}:{}),...(latitudeValue!=null&&longitudeValue!=null?{deliveryLatitude:latitudeValue,deliveryLongitude:longitudeValue}:{}),updatedAt:serverTimestamp()},{merge:true});
-     }
-    }catch(recoveryError){console.warn('Customer profile recovery unavailable:',recoveryError);}
-   }
-   const latitude=Number(latitudeValue);
+    }
+    const latitude=Number(latitudeValue);
    const longitude=Number(longitudeValue);
    window.selectedDeliveryCoordinates=latitudeValue!=null&&longitudeValue!=null&&Number.isFinite(latitude)&&Number.isFinite(longitude)?{latitude,longitude}:null;
    document.getElementById('profileName').value=data.displayName||data.fullName||data.name||user.displayName||'';
