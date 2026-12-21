@@ -22,7 +22,7 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
 /* Shared GharTak storefront look */
 .storefront{margin:0 0 18px}
 .sf-head{background:#fff;border-radius:18px;padding:12px;box-shadow:0 2px 12px #12351b12}
-.sf-top{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px}
+.sf-top{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px}
 .sf-brand{display:flex;align-items:center;gap:8px;color:#087f3d;font-weight:900;font-size:25px;line-height:1}
 .sf-brand small{display:block;color:#263b2c;font-size:10px;margin-top:5px}
 .sf-loc{font-size:11px;font-weight:700;color:#183323;text-align:right}
@@ -44,11 +44,11 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
 /* Shared compact GharTak mobile home styling */
 .storefront{margin:0 0 12px;font-family:Arial,sans-serif}
 .sf-head{padding:9px 10px;border-radius:16px}
-.sf-top{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:6px}
+.sf-top{grid-template-columns:auto minmax(0,1fr);gap:2px}
 .sf-brand{gap:5px;font-size:22px}
 .sf-brand>span:first-child{font-size:25px!important}
 .sf-brand small{font-size:9px;margin-top:4px}
-.sf-loc{font-size:7px!important;line-height:1.05;white-space:nowrap}
+.sf-loc{font-size:7px!important;line-height:1.05;white-space:nowrap;justify-self:center;text-align:center}
 .sf-loc b{font-size:8px!important;line-height:1.1;white-space:nowrap}
 .sf-delivery{margin-top:8px;padding:8px 5px;font-size:10px;border-radius:12px}
 .sf-search{margin-top:8px;padding:11px 13px;font-size:14px}
@@ -61,7 +61,7 @@ body{margin:0;background:#f3f7f0;color:var(--ink);font-family:Arial,sans-serif;p
 .sf-cat{font-size:9px}
 .sf-cat img{max-width:54px}
 .sf-rolebar{margin:10px 0 12px;padding:9px 10px;font-size:12px}
-@media(min-width:560px){.sf-top{grid-template-columns:1.2fr 1fr}.sf-brand{font-size:25px}.sf-brand small{font-size:10px}.sf-loc{font-size:7px!important;white-space:nowrap}.sf-loc b{font-size:8px!important;white-space:nowrap}.sf-delivery{font-size:12px}.sf-cat{font-size:11px}.sf-cat img{max-width:76px}}
+@media(min-width:560px){.sf-top{grid-template-columns:auto minmax(0,1fr)}.sf-brand{font-size:25px}.sf-brand small{font-size:10px}.sf-loc{font-size:7px!important;white-space:nowrap}.sf-loc b{font-size:8px!important;white-space:nowrap}.sf-delivery{font-size:12px}.sf-cat{font-size:11px}.sf-cat img{max-width:76px}}
 
 
 /* Keep the whole panel covered until its first Firebase state/data load is complete. */
