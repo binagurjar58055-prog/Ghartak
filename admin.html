@@ -256,20 +256,30 @@ function renderAdminActivity(){
  const list=document.getElementById('adminActivityList');
  if(!list)return;
  const rows=[];
- adminOrders.forEach(order=>rows.push({date:order.createdAt,icon:'🛒',title:'ऑर्डर '+(order.orderNumber||String(order.id||'').slice(-6).toUpperCase()),detail:'स्थिति: '+(order.status||'जानकारी उपलब्ध नहीं')}));
- pendingShopApplications.forEach(app=>rows.push({date:app.createdAt,icon:'🏪',title:'दुकानदार आवेदन Pending',detail:app.shopName||app.ownerName||app.email||app.uid}));
- pendingDeliveryApplications.forEach(app=>rows.push({date:app.createdAt,icon:'🛵',title:'डिलीवरी आवेदन Pending',detail:app.name||app.email||app.uid}));
+ adminOrders.forEach(order=>rows.push({date:order.createdAt,icon:'🛒',title:'ऑर्डर '+(order.orderNumber||String(order.id||'').slice(-6).toUpperCase()),detail:'स्थिति: '+(order.status||'जानकारी उपलब्ध नहीं'),screen:'orders',recordId:'order-'+order.id}));
+ pendingShopApplications.forEach(app=>rows.push({date:app.createdAt,icon:'🏪',title:'दुकानदार आवेदन Pending',detail:app.shopName||app.ownerName||app.email||app.uid,screen:'shops',recordId:'shop-'+app.uid}));
+ pendingDeliveryApplications.forEach(app=>rows.push({date:app.createdAt,icon:'🛵',title:'डिलीवरी आवेदन Pending',detail:app.name||app.email||app.uid,screen:'delivery',recordId:'delivery-'+app.uid}));
  const toDate=value=>value?.toDate?value.toDate():(typeof value==='string'||typeof value==='number'?new Date(value):null);
  rows.sort((a,b)=>(toDate(b.date)?.getTime()||0)-(toDate(a.date)?.getTime()||0));
  list.replaceChildren();
  if(!rows.length){list.innerHTML='<div class="empty">अभी कोई ऑर्डर या Pending आवेदन नहीं है।</div>';return;}
  rows.slice(0,6).forEach(item=>{
-  const row=document.createElement('div');row.className='activity';
+  const row=document.createElement('button');row.type='button';row.className='activity';row.style.cssText='width:100%;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left;font:inherit;cursor:pointer;color:inherit';
   const icon=document.createElement('div');icon.className='dot';icon.textContent=item.icon;
   const main=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('small');
   title.textContent=item.title;detail.textContent=item.detail;
   const date=document.createElement('small');const when=toDate(item.date);date.textContent=when&&!Number.isNaN(when.getTime())?when.toLocaleString('hi-IN'):'समय उपलब्ध नहीं';
-  main.append(title,detail,date);row.append(icon,main);list.append(row);
+  const hint=document.createElement('small');hint.textContent='खोलने के लिए टैप करें';hint.style.cssText='display:block;color:#176be0;font-weight:700;margin-top:3px';
+  main.append(title,detail,date,hint);row.append(icon,main);
+  row.addEventListener('click',()=>{
+   show(item.screen);
+   window.setTimeout(()=>{
+    const target=document.querySelector('[data-admin-record-id="'+item.recordId+'"]');
+    if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.style.outline='3px solid #8bbcff';target.style.borderRadius='12px';window.setTimeout(()=>{target.style.outline='';},2200);}
+    else toast('यह रिकॉर्ड अभी सूची में उपलब्ध नहीं है।');
+   },100);
+  });
+  list.append(row);
  });
 }
 
@@ -277,7 +287,7 @@ function renderDeliveryApplications(applications){
  const list=document.getElementById('deliveryApplications');list.replaceChildren();
  if(!applications.length){list.innerHTML='<div class="empty">अभी कोई Pending डिलीवरी आवेदन नहीं है।</div>';return;}
  applications.forEach(application=>{
-  const row=document.createElement('div');row.className='record';
+  const row=document.createElement('div');row.className='record';row.dataset.adminRecordId='delivery-'+application.uid;
   const avatar=document.createElement('div');avatar.className='person';avatar.textContent='🛵';
   const main=document.createElement('div');main.className='recordmain';
   const name=document.createElement('strong');name.textContent=application.name||'डिलीवरी पार्टनर';
@@ -472,6 +482,7 @@ function renderAdminOrders(){
  queueByShop.forEach((listForShop,key)=>{listForShop.sort((x,y)=>adminTimeMillis(x.acceptedAt)-adminTimeMillis(y.acceptedAt));listForShop.forEach((o,index)=>queuePosition.set(o.id,{position:index+1,total:listForShop.length,isHead:index===0}));});
  adminOrders.forEach(order=>{
   const row=document.createElement('div');row.className='record';row.style.alignItems='flex-start';
+  row.dataset.adminRecordId='order-'+order.id;
   const avatar=document.createElement('div');avatar.className='person';avatar.textContent='📦';
   const main=document.createElement('div');main.className='recordmain';
   const title=document.createElement('strong');title.textContent='ऑर्डर '+(order.orderNumber||order.id);
@@ -516,7 +527,7 @@ function showApplications(applications){
  document.getElementById('pendingShopCount').textContent=applications.length+' Pending';
  if(!applications.length){list.innerHTML='<div class="empty">अभी कोई Pending दुकानदार आवेदन नहीं है।</div>';return;}
  applications.forEach(application=>{
-  const row=document.createElement('div');row.className='record';
+  const row=document.createElement('div');row.className='record';row.dataset.adminRecordId='shop-'+application.uid;
   const avatar=document.createElement('div');avatar.className='person';avatar.textContent=(application.shopName||'दुकान').slice(0,2);
   const main=document.createElement('div');main.className='recordmain';
   const name=document.createElement('strong');name.textContent=application.shopName||'दुकान का नाम नहीं';
