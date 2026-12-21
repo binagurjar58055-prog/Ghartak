@@ -231,6 +231,7 @@ document.querySelectorAll('[data-search]').forEach(input=>{
  document.addEventListener('click',event=>{if(!wrap.contains(event.target))results.hidden=true;});
 });
 let approvedDeliveryPeople=[],approvedShopkeepers=[],adminOrders=[],adminUser=null,db=null,auth=null,legacyOrderMigrationRunning=false;
+const adminTrackingWatchers=new Map();
 let adminCustomerCount=0,pendingShopApplicationCount=0,pendingDeliveryApplicationCount=0;
 let pendingShopApplications=[],pendingDeliveryApplications=[];
 function updateAdminDashboardStats(){
@@ -260,6 +261,8 @@ function renderAdminActivity(){
  const show=value=>value===undefined||value===null||String(value).trim()===''?'जानकारी उपलब्ध नहीं':String(value);
  const isCompleted=order=>['dispatched','delivered','completed'].includes(String(order.status||'').toLowerCase());
  const statusLabel=order=>isCompleted(order)?'Completed':order.status==='out_for_delivery'?'Delivery':order.packingStartedAt?'Picking':order.status==='preparing'?'Processing':(['placed','accepted','confirmed'].includes(order.status)?'Pending':(order.status==='cancelled'?'रद्द':show(order.status)));
+ const activeTrackingIds=new Set(adminOrders.filter(o=>o.deliveryUid&&['dispatched','out_for_delivery'].includes(o.status)).map(o=>o.id));
+ adminTrackingWatchers.forEach((watcher,id)=>{if(!activeTrackingIds.has(id)){watcher.unsub?.();adminTrackingWatchers.delete(id);}});
  adminOrders.forEach(order=>{
   const shop=approvedShopkeepers.find(x=>x.uid===(order.shopkeeperUid||order.preferredShopUid))||{};
   const delivery=approvedDeliveryPeople.find(x=>x.uid===order.deliveryUid)||{};
@@ -502,6 +505,20 @@ function refreshAdminOrderTimers(){
  });
 }
 setInterval(refreshAdminOrderTimers,1000);
+function attachAdminLiveTracking(order,box,map,status){
+ if(!order.deliveryUid||!['dispatched','out_for_delivery'].includes(order.status)){status.textContent='डिलीवरी शुरू होने पर लाइव लोकेशन यहाँ दिखेगी।';map.style.display='none';return;}
+ map.style.display='block';
+ let watcher=adminTrackingWatchers.get(order.id);
+ if(watcher){watcher.box=box;watcher.map=map;watcher.status=status;if(watcher.point){const p=watcher.point;map.src='https://www.google.com/maps?q='+p.latitude+','+p.longitude+'&z=16&output=embed';status.textContent='लाइव लोकेशन अपडेट: '+(p.updatedAt?.toDate?p.updatedAt.toDate().toLocaleTimeString('hi-IN'):'अभी');}return;}
+ watcher={box,map,status,point:null,unsub:null};adminTrackingWatchers.set(order.id,watcher);
+ watcher.unsub=onSnapshot(doc(db,'orders',order.id,'tracking','current'),snap=>{
+  if(!snap.exists()){watcher.status.textContent='डिलीवरी पार्टनर की GPS लोकेशन का इंतज़ार है…';watcher.map.style.display='none';return;}
+  const p=snap.data(),lat=Number(p.latitude),lng=Number(p.longitude);
+  if(!Number.isFinite(lat)||!Number.isFinite(lng)){watcher.status.textContent='लोकेशन डेटा सही नहीं है।';return;}
+  watcher.point=p;watcher.map.style.display='block';watcher.map.src='https://www.google.com/maps?q='+lat+','+lng+'&z=16&output=embed';
+  watcher.status.textContent='लाइव लोकेशन अपडेट: '+(p.updatedAt?.toDate?p.updatedAt.toDate().toLocaleTimeString('hi-IN'):'अभी');
+ },error=>{watcher.status.textContent='लाइव लोकेशन नहीं खुली: '+(error.code||error.message);});
+}
 function renderAdminOrders(){
  const list=document.getElementById('orderList');list.replaceChildren();
  if(!adminOrders.length){list.innerHTML='<div class="empty">अभी कोई असली ऑर्डर उपलब्ध नहीं है।</div>';return;}
@@ -546,12 +563,15 @@ function renderAdminOrders(){
   const historyRows=[['Order Placed',order.createdAt],['Accepted',order.acceptedAt],['Processing',order.processingAt],['Packing Started',order.packingStartedAt],['Packing Complete',order.packedAt],['Complete',order.completedAt||order.dispatchedAt]];
   const historyText=historyRows.filter(([,v])=>v).map(([label,v])=>{const d=adminTimeMillis(v);return label+': '+(d?new Date(d).toLocaleString('hi-IN'):'');});
   history.textContent='Order History: '+(historyText.join(' | ')||'अभी कोई History उपलब्ध नहीं');main.append(history);
+  const liveBox=document.createElement('div');liveBox.style.cssText='width:100%;margin-top:10px;padding:10px;border:1px solid #dce7f7;border-radius:10px;background:#fff';
+  const liveStatus=document.createElement('small');liveStatus.style.cssText='display:block;font-weight:800;margin-bottom:7px';liveStatus.textContent='लाइव लोकेशन जाँची जा रही है…';
+  const liveMap=document.createElement('iframe');liveMap.title='डिलीवरी की लाइव लोकेशन';liveMap.loading='lazy';liveMap.style.cssText='display:none;width:100%;height:220px;border:0;border-radius:8px';liveMap.referrerPolicy='no-referrer-when-downgrade';liveBox.append(liveStatus,liveMap);main.append(liveBox);
   const expanded=document.createElement('div');expanded.hidden=true;expanded.style.cssText='width:100%;flex-basis:100%;padding-top:8px';
   while(main.firstChild)expanded.append(main.firstChild);
   const summary=document.createElement('button');summary.type='button';summary.style.cssText='display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;padding:10px;border:0;border-radius:10px;background:#f3f7ff;text-align:left;font:inherit;color:inherit;cursor:pointer';
   summary.append(title,detail);summary.setAttribute('aria-expanded','false');
   summary.addEventListener('click',()=>{expanded.hidden=!expanded.hidden;summary.setAttribute('aria-expanded',String(!expanded.hidden));summary.style.background=expanded.hidden?'#f3f7ff':'#e8f1ff';});
-  main.replaceChildren(summary,expanded);expanded.append(shopSelect,deliverySelect);row.append(avatar,main);list.append(row);
+  main.replaceChildren(summary,expanded);expanded.append(shopSelect,deliverySelect,liveBox);attachAdminLiveTracking(order,liveBox,liveMap,liveStatus);row.append(avatar,main);list.append(row);
  });
 }
 async function setAdminShopOpen(shop,open){try{await updateDoc(doc(db,'shops',shop.uid),{shopOpen:open,shopOpenUpdatedBy:adminUser.uid,shopOpenUpdatedAt:serverTimestamp(),updatedAt:serverTimestamp()});toast((shop.shopName||'दुकान')+' को '+(open?'OPEN':'CLOSE')+' कर दिया।');}catch(e){toast('दुकान की स्थिति नहीं बदली: '+(e.code||e.message));}}
