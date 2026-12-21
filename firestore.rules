@@ -151,7 +151,7 @@ service cloud.firestore {
           && activeDelivery(request.auth.uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
           && ((request.resource.data.status == 'preparing' && resource.data.status == 'accepted')
-            || (request.resource.data.status == 'out_for_delivery' && (resource.data.status == 'preparing' || resource.data.status == 'dispatched'))
+            || (request.resource.data.status == 'out_for_delivery' && resource.data.status == 'dispatched')
             || (request.resource.data.status == 'delivered' && resource.data.status == 'out_for_delivery')));
       allow delete: if isAdmin();
       match /tracking/{trackingId} {
