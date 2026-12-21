@@ -330,7 +330,7 @@ body{background:linear-gradient(145deg,#e8f3ff 0%,#fff 52%,#eaf5ff 100%);color:#
 </main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, getDocs, collection, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 const notice=document.getElementById('notice');
@@ -391,6 +391,8 @@ continueBtn.addEventListener('click',async()=>{
  if(createMode&&selectedRole==='delivery'&&(!partnerName||!/^\+?[0-9 ()-]{10,15}$/.test(partnerPhone)||!partnerAddress||!partnerVehicle)){message('डिलीवरी आवेदन के लिए पूरा नाम, सही मोबाइल नंबर, पूरा पता और वाहन का प्रकार व नंबर भरें।');return;}
  continueBtn.disabled=true;
  try{
+  // Keep the Firebase session on this device across the redirect to the customer panel.
+  await setPersistence(auth,browserLocalPersistence);
   let credential;
   if(createMode){
    credential=await createUserWithEmailAndPassword(auth,email,password);
@@ -427,30 +429,18 @@ continueBtn.addEventListener('click',async()=>{
    await setDoc(applicationRef,{uid:user.uid,email:user.email,shopName,ownerName:'',status:'pending',createdAt:serverTimestamp()});
    message('दुकानदार आवेदन भेज दिया गया है। Admin की मंज़ूरी के बाद दुकानदार पैनल खुलेगा।');return;
   }
-  // Enforce the account's stored role even if a different panel was selected on the login screen.
+  // Customer login is deliberately independent of shopkeeper application records.
+  // Legacy/pending applications must never sign a customer out or bounce them away.
   const accountProfileRef=doc(db,'users',user.uid),accountProfile=await getDoc(accountProfileRef);
   const accountData=accountProfile.exists()?accountProfile.data():{};
-  // पहले से Customer के रूप में दर्ज खाते को दुकानदार की collections जाँचे बिना सीधे Customer Panel में भेजें।
-  if(accountData.role==='customer'||accountData.role==='user'){window.location.href='index.html';return;}
-  // Firestore Rules केवल अपने UID वाले आवेदन को पढ़ने देती हैं; पूरी collections की सूची न पढ़ें।
-  // इससे permission-denied नहीं आएगा और दुकानदार का Customer Panel में प्रवेश भी रुकेगा।
-  const accountShopSnap=await getDoc(doc(db,'shops',user.uid));
-  const shopApplication=await getDoc(doc(db,'shopkeeperApplications',user.uid));
-  if(shopApplication.exists()){
-   if(accountShopSnap.exists()&&accountShopSnap.data().ownerUid===user.uid&&accountShopSnap.data().status==='active'){window.location.href='shopkeeper.html';return;}
-   const applicationStatus=shopApplication.exists()?shopApplication.data().status:'';
-   message(applicationStatus==='pending'?'यह दुकानदार अकाउंट है। आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'यह दुकानदार अकाउंट है। कृपया Shopkeeper Login चुनें; Customer Panel में प्रवेश नहीं मिलेगा।');return;
+  const storedRole=String(accountData.role||'').trim().toLowerCase();
+  if(storedRole==='shopkeeper'){message('यह दुकानदार अकाउंट है। कृपया Shopkeeper Login चुनें।');return;}
+  if(storedRole==='delivery'){window.location.replace('delivery.html');return;}
+  if(storedRole==='admin'||isGharTakOwner||token.claims.admin===true){message('यह Admin अकाउंट है। कृपया Admin पैनल चुनें।');return;}
+  if(!accountProfile.exists()){
+   await setDoc(accountProfileRef,{uid:user.uid,role:'customer',createdAt:serverTimestamp()});
   }
-  if(accountShopSnap.exists()){
-   const shopData=accountShopSnap.data();
-   if(shopData.ownerUid===user.uid&&shopData.status==='active'){window.location.href='shopkeeper.html';return;}
-   message('यह दुकानदार अकाउंट है, लेकिन दुकान अभी सक्रिय नहीं है। Admin से दुकान की मंज़ूरी जाँचें।');return;
-  }
-  if(accountData.role==='delivery'){window.location.href='delivery.html';return;}
-  if(accountData.role==='admin'||isGharTakOwner||token.claims.admin===true){message('यह Admin अकाउंट है। कृपया Admin पैनल चुनें।');return;}
-  if(accountData.role&&accountData.role!=='customer'&&accountData.role!=='user'){message('यह अकाउंट ग्राहक पैनल के लिए नहीं है। सही पैनल चुनें।');return;}
-  if(!accountProfile.exists())await setDoc(accountProfileRef,{uid:user.uid,role:'customer',createdAt:serverTimestamp()});
-  window.location.href='index.html';
+  window.location.replace('index.html');
  }catch(error){
   const messages={'auth/email-already-in-use':'यह ईमेल पहले से रजिस्टर्ड है। Login करें।','auth/invalid-credential':'ईमेल या पासवर्ड सही नहीं है।','auth/weak-password':'पासवर्ड कम से कम 6 अक्षरों का रखें।','auth/invalid-email':'ईमेल पता सही नहीं है।','auth/operation-not-allowed':'Firebase में Email/Password साइन-इन चालू करें।','auth/network-request-failed':'इंटरनेट कनेक्शन जाँचकर दोबारा कोशिश करें।'};
   message(messages[error.code]||('लॉगिन नहीं हुआ: '+(error.code||error.message)));
