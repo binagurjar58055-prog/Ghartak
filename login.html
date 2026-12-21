@@ -350,7 +350,7 @@ function updateMode(){
  document.getElementById('toggleMode').addEventListener('click',()=>{createMode=!createMode;updateMode();clearMessage();});
  document.getElementById('reset').hidden=createMode||selectedRole==='admin';
  document.getElementById('shopField').hidden=selectedRole!=='shopkeeper';
- document.getElementById('deliveryFields').hidden=selectedRole!=='delivery';
+ document.getElementById('deliveryFields').hidden=selectedRole!=='delivery'||!createMode;
  document.getElementById('password').autocomplete=createMode?'new-password':'current-password';
 }
 const requestedRole=new URLSearchParams(location.search).get('role');
@@ -394,9 +394,12 @@ continueBtn.addEventListener('click',async()=>{
   let credential;
   if(createMode){
    credential=await createUserWithEmailAndPassword(auth,email,password);
+   if(selectedRole==='delivery'){
+    await setDoc(doc(db,'deliveryApplications',credential.user.uid),{uid:credential.user.uid,email:credential.user.email,name:partnerName,phoneNumber:partnerPhone,address:partnerAddress,vehicleDetails:partnerVehicle,status:'pending',createdAt:serverTimestamp()});
+   }
    await sendEmailVerification(credential.user);
    await signOut(auth);
-   message('ईमेल पर Verify लिंक भेजा है। Inbox/Spam में लिंक खोलकर ईमेल सत्यापित करें, फिर इसी भूमिका से Login करें। डिलीवरी/दुकानदार आवेदन की जानकारी दोबारा भरनी होगी।');
+   message(selectedRole==='delivery'?'डिलीवरी आवेदन जमा हो गया है। ईमेल Verify करें। Admin की मंज़ूरी के बाद केवल ID और Password से Login करें।':'ईमेल पर Verify लिंक भेजा है। Inbox/Spam में लिंक खोलकर ईमेल सत्यापित करें, फिर इसी भूमिका से Login करें।');
    return;
   }
   credential=await signInWithEmailAndPassword(auth,email,password);
@@ -410,9 +413,7 @@ continueBtn.addEventListener('click',async()=>{
    if(deliveryProfile.exists()&&deliveryProfile.data().role==='delivery'){window.location.href='delivery.html';return;}
    const applicationRef=doc(db,'deliveryApplications',user.uid),application=await getDoc(applicationRef);
    if(application.exists()){const status=application.data().status;message(status==='pending'?'आपका डिलीवरी आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'आपके आवेदन का स्टेटस: '+status);return;}
-   if(!partnerName||!/^\+?[0-9 ()-]{10,15}$/.test(partnerPhone)||!partnerAddress||!partnerVehicle){message('ईमेल सत्यापित हो गया। अब डिलीवरी आवेदन पूरा करने के लिए नाम, सही मोबाइल नंबर, पता और वाहन का प्रकार/नंबर भरें।');return;}
-   await setDoc(applicationRef,{uid:user.uid,email:user.email,name:partnerName,phoneNumber:partnerPhone,address:partnerAddress,vehicleDetails:partnerVehicle,status:'pending',createdAt:serverTimestamp()});
-   message('डिलीवरी आवेदन भेज दिया गया है। Admin की मंज़ूरी के बाद डिलीवरी पैनल खुलेगा।');return;
+   message('इस ID का डिलीवरी आवेदन नहीं मिला। नया अकाउंट बनाने के लिए Signup चुनें और पूरी जानकारी भरें।');return;
   }
   if(selectedRole==='shopkeeper'){
    if(isGharTakOwner){window.location.href='shopkeeper.html';return;}
