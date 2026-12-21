@@ -174,8 +174,10 @@ function render(){
  list.innerHTML=homeOrders.map(o=>{
   const unavailable=Array.isArray(o.unavailableItemIndexes)?o.unavailableItemIndexes:[];
   const finalTotal=Array.isArray(o.items)?o.items.reduce((sum,line,index)=>sum+(unavailable.includes(index)?0:Number(line.lineTotal||0)),0):Number(o.total||0);
-  const direction=o.deliveryAddress?'<div class="actions"><button data-directions="'+safe(o.id)+'">🧭 ग्राहक तक रास्ता दिखाएँ</button></div>':'';
-  return '<article class="order" data-order-id="'+safe(o.id)+'"><h2>ऑर्डर '+safe(o.orderNumber||o.id)+'</h2><div class="muted">ग्राहक: '+safe(o.customerName||'—')+'<br>मोबाइल: '+safe(o.customerPhone||'—')+'<br>पता: '+safe(o.deliveryAddress||'—')+'<br>कुल: ₹'+safe(finalTotal.toLocaleString('en-IN'))+'<br>भुगतान: '+safe(paymentLabel(o))+'<br>स्थिति: <span class="status">'+safe(labels[o.status]||o.status||'नया')+'</span></div>'+direction+'</article>';
+  const deliveryStarted=o.status==='out_for_delivery';
+  const customerAddress=deliveryStarted?'<br>ग्राहक का पता: '+safe(o.deliveryAddress||'—'):'<br>ग्राहक का पता: Delivery शुरू होने पर खुलेगा';
+  const direction=deliveryStarted&&o.deliveryAddress?'<div class="actions"><button data-directions="'+safe(o.id)+'">🧭 ग्राहक तक रास्ता दिखाएँ</button></div>':'';
+  return '<article class="order" data-order-id="'+safe(o.id)+'"><h2>ऑर्डर '+safe(o.orderNumber||o.id)+'</h2><div class="muted">ग्राहक: '+safe(o.customerName||'—')+'<br>मोबाइल: '+safe(o.customerPhone||'—')+customerAddress+'<br>कुल: ₹'+safe(finalTotal.toLocaleString('en-IN'))+'<br>भुगतान: '+safe(paymentLabel(o))+'<br>स्थिति: <span class="status">'+safe(labels[o.status]||o.status||'नया')+'</span></div>'+direction+'</article>';
  }).join('');
  homeOrders.forEach(o=>{
   const article=list.querySelector('[data-order-id="'+CSS.escape(o.id)+'"]');if(!article)return;
