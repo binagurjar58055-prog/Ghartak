@@ -92,6 +92,7 @@ header.top .bell{background:#ffffff24;color:#fff}
 .nav button.active{color:#079447}
 .quick i{color:#079447}
 
+.sf-loc{border:0;background:transparent;padding:4px 2px;font:inherit;cursor:pointer;justify-self:end}.sf-loc:focus-visible{outline:2px solid #087f3d;outline-offset:3px;border-radius:6px}
 </style>
 <style id="panel-logo-colors">header.top .gt-mark path:nth-of-type(1),header.top .gt-mark path:nth-of-type(2){stroke:#b9f5c9}header.top .gt-mark path:nth-of-type(3){stroke:#fff}header.top .gt-mark circle{fill:#fff}</style>
 
@@ -128,13 +129,13 @@ header.top .brand strong,header.top .brand small{color:#fff}
  <div class="sf-head">
   <div class="sf-top">
    <div class="sf-brand"><div class="gt-brand"><span><img class="role-head-photo" src="./login-assets/shopkeeper.webp" alt="दुकानदार पैनल फोटो"></span><span class="gt-brand-copy"><span class="gt-word"><span>Ghar</span><span>Tak</span></span><span class="gt-tag">दुकानदार पैनल</span></span></div></div>
-   <div class="sf-loc">📍 आपका लोकेशन<b>लोकेशन चुनें ⌄</b></div>
+   <button type="button" class="sf-loc" id="topShopLocationButton" aria-label="दुकान की लोकेशन चुनें">📍 दुकान की लोकेशन<b>लोकेशन चुनें ⌄</b></button>
   </div>
   <div class="sf-delivery">🛵 10–30 मिनट में डिलीवरी</div>
   <input class="sf-search" type="search" placeholder="🔍 सामान खोजें..." aria-label="सामान खोजें">
  </div>
  <div class="sf-banner">
-  <div class="sf-banner-copy"><h2>GharTak में आपका<br>स्वागत है!</h2><p>हर जरूरत का सामान, अब आपके घर तक</p></div>
+  <div class="sf-banner-copy"><h2>आपकी दुकान</h2><p>आपकी दुकान अब GharTak पर</p></div>
   <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=500" alt="ताज़ी सब्ज़ियाँ">
  </div>
  <div class="sf-cats" id="shopCategoryButtons">
@@ -159,7 +160,7 @@ header.top .brand strong,header.top .brand small{color:#fff}
  </section>
 </section>
 
-<header class="top"><div class="brand"><div class="gt-brand gt-brand--compact"><svg class="gt-mark" viewBox="0 0 72 72" role="img" aria-label="GharTak logo"><path d="M7 31 36 7l29 24" fill="none" stroke="#ff8a00" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 29v34h42V29" fill="none" stroke="#ff8a00" stroke-width="7" stroke-linejoin="round"/><path d="M22 36h7l5 19h22l5-14H32" fill="none" stroke="#123f78" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="61" r="3.5" fill="#123f78"/><circle cx="53" cy="61" r="3.5" fill="#123f78"/></svg><span class="gt-brand-copy"><span class="gt-word"><span>Ghar</span><span>Tak</span></span><small class="gt-tag">दुकानदार पैनल</small></span></div></div><button type="button" id="topShopLocationButton" style="border:0;border-radius:10px;padding:9px 11px;background:#eaf4ff;color:#0757c8;font-weight:800;white-space:nowrap;margin-left:auto;margin-right:8px">📍 लोकेशन चुनें</button><button class="bell" id="menuToggle" aria-label="मेन्यू">☰</button></header>
+<header class="top"><div class="brand"><div class="gt-brand gt-brand--compact"><svg class="gt-mark" viewBox="0 0 72 72" role="img" aria-label="GharTak logo"><path d="M7 31 36 7l29 24" fill="none" stroke="#ff8a00" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 29v34h42V29" fill="none" stroke="#ff8a00" stroke-width="7" stroke-linejoin="round"/><path d="M22 36h7l5 19h22l5-14H32" fill="none" stroke="#123f78" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="61" r="3.5" fill="#123f78"/><circle cx="53" cy="61" r="3.5" fill="#123f78"/></svg><span class="gt-brand-copy"><span class="gt-word"><span>Ghar</span><span>Tak</span></span><small class="gt-tag">दुकानदार पैनल</small></span></div></div><button class="bell" id="menuToggle" aria-label="मेन्यू">☰</button></header>
 <section id="mainMenu" style="display:none;background:#fff;border:1px solid #e4ece2;border-radius:13px;padding:8px;margin:-8px 0 14px"><button id="openStoreProfile" style="width:100%;text-align:left;border:0;background:#f4f8f2;padding:13px;border-radius:9px;font-weight:800;color:#075f30">🏪 Store Profile — दुकान और दुकानदार की जानकारी</button></section>
 <section id="shopProfileSection" style="display:none;background:#fff;border-radius:14px;padding:13px;margin:0 0 14px">
  <strong>🏪 दुकान की जानकारी</strong>
@@ -699,7 +700,7 @@ async function loadShopProfile(){
   status.textContent='दुकान की जानकारी जाँच लें और सेव करें।';
  }catch(e){status.textContent='जानकारी नहीं खुली: '+(e.code||e.message);}
 }
-document.getElementById('topShopLocationButton').onclick=()=>{const section=document.getElementById('shopProfileSection');section.style.display='block';section.scrollIntoView({behavior:'smooth',block:'start'});if(window.L){if(!shopMap)initShopMap();requestAnimationFrame(()=>{if(shopMap){shopMap.invalidateSize();if(shopPoint)moveShopMap(shopPoint.latitude,shopPoint.longitude);}});}document.getElementById('shopProfileStatus').textContent='नीचे नक्शे पर दुकान की जगह चुनें या वर्तमान लोकेशन लें।';};
+document.getElementById('topShopLocationButton').onclick=()=>{const section=document.getElementById('shopProfileSection');section.style.display='block';section.scrollIntoView({behavior:'smooth',block:'start'});if(window.L){if(!shopMap)initShopMap();requestAnimationFrame(()=>{if(shopMap){shopMap.invalidateSize();if(shopPoint)moveShopMap(shopPoint.latitude,shopPoint.longitude);}});}document.getElementById('shopProfileStatus').textContent='नक्शे पर अपनी दुकान की सही जगह चुनें या वर्तमान लोकेशन लें, फिर सेव करें।';};
 document.getElementById('shopLocationButton').onclick=()=>{
  const status=document.getElementById('shopProfileStatus');
  if(!navigator.geolocation){status.textContent='इस फोन में लोकेशन उपलब्ध नहीं है।';return;}
