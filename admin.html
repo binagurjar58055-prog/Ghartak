@@ -292,10 +292,8 @@ function renderAdminActivity(){
   }else{
    const when=toDate(item.date);const date=document.createElement('small');date.textContent=when&&!Number.isNaN(when.getTime())?when.toLocaleString('hi-IN'):'समय उपलब्ध नहीं';main.append(date);
    if(item.order){
-    const addDetail=(label,value)=>{const line=document.createElement('small');line.style.cssText='display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.45;margin-top:4px';line.textContent=label+': '+show(value);main.append(line);};
-    addDetail('Customer',item.customerName);addDetail('मोबाइल',item.customerPhone);addDetail('पता',item.customerAddress);addDetail('Store',item.storeName);addDetail('Shopkeeper',item.shopkeeperName);addDetail('दुकानदार मोबाइल',item.shopPhone);addDetail('दुकान का पता',item.shopAddress);addDetail('Delivery',item.deliveryName);addDetail('डिलीवरी मोबाइल',item.deliveryPhone);addDetail('सामान',item.itemLines);addDetail('कुल राशि','₹'+item.amount.toLocaleString('en-IN'));
-    const live=document.createElement('small');live.style.cssText='display:block;margin-top:7px;font-weight:900;color:#087f3d;white-space:normal';live.textContent='LIVE STATUS: '+statusLabel(item.order);main.append(live);
-   }else{const detail=document.createElement('small');detail.textContent=item.detail;main.append(detail);}
+    const summary=document.createElement('small');summary.style.cssText='display:block;margin-top:5px;font-weight:900;color:#087f3d';summary.textContent='₹'+item.amount.toLocaleString('en-IN')+' · '+statusLabel(item.order)+' · पूरी जानकारी देखने के लिए दबाएँ';main.append(summary);
+   }else{const detail=document.createElement('small');detail.textContent=(item.detail||'')+' · खोलने के लिए दबाएँ';main.append(detail);}
    row.append(icon,main);
   }
   row.addEventListener('click',()=>{
@@ -318,7 +316,7 @@ function renderDeliveryApplications(applications){
   const main=document.createElement('div');main.className='recordmain';
   const name=document.createElement('strong');name.textContent=application.name||'डिलीवरी पार्टनर';
   const detail=document.createElement('small');detail.textContent=[application.phoneNumber,application.email,application.address,application.vehicleDetails].filter(Boolean).join(' · ')||application.uid;
-  const actions=document.createElement('div');actions.className='actions';
+  const actions=document.createElement('div');actions.className='actions';actions.hidden=true;
   const approve=document.createElement('button');approve.className='btn approve';approve.textContent='अप्रूव करें';
   const reject=document.createElement('button');reject.className='btn reject';reject.textContent='रिजेक्ट';
   approve.onclick=async()=>{approve.disabled=true;reject.disabled=true;try{const batch=writeBatch(db);batch.set(doc(db,'users',application.uid),{uid:application.uid,role:'delivery',deliveryActive:true,displayName:application.name||'',phoneNumber:application.phoneNumber||'',address:application.address||'',vehicleDetails:application.vehicleDetails||'',email:application.email||'',registrationCompleted:true,updatedAt:serverTimestamp()},{merge:true});batch.update(doc(db,'deliveryApplications',application.uid),{status:'approved',reviewedAt:serverTimestamp(),reviewedBy:adminUser.uid});await batch.commit();toast('डिलीवरी पार्टनर अप्रूव हो गया।');}catch(e){toast('अप्रूवल नहीं हुआ: '+(e.code||e.message));approve.disabled=false;reject.disabled=false;}};
@@ -548,7 +546,12 @@ function renderAdminOrders(){
   const historyRows=[['Order Placed',order.createdAt],['Accepted',order.acceptedAt],['Processing',order.processingAt],['Packing Started',order.packingStartedAt],['Packing Complete',order.packedAt],['Complete',order.completedAt||order.dispatchedAt]];
   const historyText=historyRows.filter(([,v])=>v).map(([label,v])=>{const d=adminTimeMillis(v);return label+': '+(d?new Date(d).toLocaleString('hi-IN'):'');});
   history.textContent='Order History: '+(historyText.join(' | ')||'अभी कोई History उपलब्ध नहीं');main.append(history);
-  main.append(title,detail,shopSelect,deliverySelect);row.append(avatar,main);list.append(row);
+  const expanded=document.createElement('div');expanded.hidden=true;expanded.style.cssText='width:100%;flex-basis:100%;padding-top:8px';
+  while(main.firstChild)expanded.append(main.firstChild);
+  const summary=document.createElement('button');summary.type='button';summary.style.cssText='display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;padding:10px;border:0;border-radius:10px;background:#f3f7ff;text-align:left;font:inherit;color:inherit;cursor:pointer';
+  summary.append(title,detail);summary.setAttribute('aria-expanded','false');
+  summary.addEventListener('click',()=>{expanded.hidden=!expanded.hidden;summary.setAttribute('aria-expanded',String(!expanded.hidden));summary.style.background=expanded.hidden?'#f3f7ff':'#e8f1ff';});
+  main.replaceChildren(summary,expanded);expanded.append(shopSelect,deliverySelect);row.append(avatar,main);list.append(row);
  });
 }
 async function setAdminShopOpen(shop,open){try{await updateDoc(doc(db,'shops',shop.uid),{shopOpen:open,shopOpenUpdatedBy:adminUser.uid,shopOpenUpdatedAt:serverTimestamp(),updatedAt:serverTimestamp()});toast((shop.shopName||'दुकान')+' को '+(open?'OPEN':'CLOSE')+' कर दिया।');}catch(e){toast('दुकान की स्थिति नहीं बदली: '+(e.code||e.message));}}
@@ -582,7 +585,10 @@ function showApplications(applications){
   }
   approve.addEventListener('click',()=>decide('approve',approve));
   reject.addEventListener('click',()=>decide('reject',reject));
-  actions.append(approve,reject);main.append(name,details,status,actions);row.append(avatar,main);list.append(row);
+  actions.append(approve,reject);
+  const summary=document.createElement('button');summary.type='button';summary.textContent='आवेदन खोलें ▾';summary.style.cssText='margin-top:8px;padding:9px 12px;border:1px solid #d7e2d7;border-radius:9px;background:#f5f8f5;color:#075f30;font-weight:800';
+  summary.setAttribute('aria-expanded','false');summary.onclick=()=>{actions.hidden=!actions.hidden;summary.textContent=actions.hidden?'आवेदन खोलें ▾':'आवेदन बंद करें ▴';summary.setAttribute('aria-expanded',String(!actions.hidden));};
+  main.append(name,details,status,summary,actions);row.append(avatar,main);list.append(row);
  });
 }
 document.getElementById('adminAddProduct')?.addEventListener('click',async()=>{
