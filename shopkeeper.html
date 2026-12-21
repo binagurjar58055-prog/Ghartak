@@ -674,7 +674,8 @@ async function startDemoMembershipPayment(){
 }
 document.getElementById("membershipPayButton").onclick=startDemoMembershipPayment;
 
-function getDemoShopPhone(...values){const identity=values.filter(Boolean).join(' ').toLowerCase();if(/demo[\s_-]*1\b/.test(identity))return '0000000001';if(/demo[\s_-]*2\b/.test(identity))return '0000000002';return '';}\n async function loadShopProfile(){
+function getDemoShopPhone(...values){const identity=values.filter(Boolean).join(' ').toLowerCase();if(/demo[\s_-]*1\b/.test(identity))return '0000000001';if(/demo[\s_-]*2\b/.test(identity))return '0000000002';return '';}
+ async function loadShopProfile(){
  const status=document.getElementById('shopProfileStatus');
  try{
   const [shopSnap,appSnap,userSnap]=await Promise.all([getDoc(doc(db,'shops',currentUser.uid)),getDoc(doc(db,'shopkeeperApplications',currentUser.uid)),getDoc(doc(db,'users',currentUser.uid))]);
