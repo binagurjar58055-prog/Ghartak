@@ -690,13 +690,13 @@ async function loadShopProfile(){
   document.getElementById('shopOwnerName').value=data.ownerName||data.ownerFullName||userData.displayName||userData.name||userData.fullName||currentUser.displayName||application.ownerName||application.name||'';
   document.getElementById('shopDisplayName').value=data.shopName||application.shopName||'';
   document.getElementById('shopDisplayAddress').value=data.address||'';
-  document.getElementById('shopAlternatePhone').value=data.alternatePhone||'';
+  document.getElementById('shopAlternatePhone').value=data.ownerPhone||data.phoneNumber||data.mobileNumber||data.phone||data.mobile||data.alternatePhone||application.phoneNumber||application.mobileNumber||application.phone||application.mobile||'';
   if(typeof data.latitude==='number'&&typeof data.longitude==='number'){shopPoint={latitude:data.latitude,longitude:data.longitude};showShopLocation();}
   document.getElementById('profileShopName').textContent='दुकान: '+(data.shopName||'जानकारी उपलब्ध नहीं');
   document.getElementById('profileShopAddress').textContent='पता: '+(data.address||'जानकारी उपलब्ध नहीं');
   const loc=document.getElementById('profileShopLocation');loc.textContent='';if(complete){const a=document.createElement('a');a.href='https://www.google.com/maps?q='+data.latitude+','+data.longitude;a.target='_blank';a.rel='noopener';a.textContent='📍 नक्शे पर दुकान की लोकेशन देखें';loc.append(a);}else loc.textContent='लोकेशन उपलब्ध नहीं';
   document.getElementById('profileOwnerName').textContent='नाम: '+(data.ownerName||data.ownerFullName||userData.displayName||userData.name||userData.fullName||currentUser.displayName||application.ownerName||application.name||'नाम उपलब्ध नहीं — Edit Details में भरें');
-  const ownerPhone=[currentUser.phoneNumber,userData.phoneNumber,userData.mobileNumber,userData.phone,userData.mobile,userData.ownerPhone,application.phoneNumber,application.mobileNumber,application.phone,application.mobile,application.ownerPhone,data.ownerPhone,data.phoneNumber,data.mobileNumber,data.phone,data.mobile,data.alternatePhone].find(value=>value!==undefined&&value!==null&&String(value).trim()!=='');
+  const ownerPhone=[data.ownerPhone,data.phoneNumber,data.mobileNumber,data.phone,data.mobile,application.phoneNumber,application.mobileNumber,application.phone,application.mobile,application.ownerPhone,userData.phoneNumber,userData.mobileNumber,userData.phone,userData.mobile,userData.ownerPhone,currentUser.phoneNumber,data.alternatePhone].find(value=>value!==undefined&&value!==null&&String(value).trim()!=='');
   const ownerPhoneText=ownerPhone?String(ownerPhone).trim().replace(/^\+91\s*/, ''):'';
   document.getElementById('profileOwnerPhone').textContent='मोबाइल: '+(ownerPhoneText?' +91 '+ownerPhoneText:'जानकारी उपलब्ध नहीं');
   const secondPhone=data.secondPhone||data.secondaryPhone||data.alternatePhone2||'';
@@ -717,7 +717,7 @@ document.getElementById('saveShopProfile').onclick=async()=>{
  if(!name||!address||!shopPoint){status.textContent='दुकान का नाम, पूरा पता और लोकेशन भरें।';return;}
  if(alternatePhone.length!==10){status.textContent='मोबाइल नंबर के 10 अंक भरना जरूरी है।';return;}
  button.disabled=true;
- try{await setDoc(doc(db,'shops',currentUser.uid),{ownerUid:currentUser.uid,status:'active',ownerName,shopName:name,address,alternatePhone,latitude:shopPoint.latitude,longitude:shopPoint.longitude,updatedAt:serverTimestamp()},{merge:true});await loadShopProfile();showMessage('दुकान की जानकारी अपडेट हो गई। Store Profile में दुकान और दुकानदार की पूरी जानकारी देख सकते हैं।');openStoreProfile();}
+ try{await setDoc(doc(db,'shops',currentUser.uid),{ownerUid:currentUser.uid,status:'active',ownerName,ownerPhone:alternatePhone,phoneNumber:alternatePhone,shopName:name,address,alternatePhone,latitude:shopPoint.latitude,longitude:shopPoint.longitude,updatedAt:serverTimestamp()},{merge:true});await loadShopProfile();showMessage('दुकान की जानकारी अपडेट हो गई। Store Profile में दुकान और दुकानदार की पूरी जानकारी देख सकते हैं।');openStoreProfile();}
  catch(e){status.textContent='सेव नहीं हुआ: '+(e.code||e.message);}
  finally{button.disabled=false;}
 };
