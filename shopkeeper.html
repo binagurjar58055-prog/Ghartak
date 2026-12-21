@@ -120,7 +120,7 @@ header.top .brand strong,header.top .brand small{color:#fff}
 .gt-brand-copy{display:flex;flex-direction:column;justify-content:center}
 .gt-brand .gt-tag{display:block;font-size:11px;line-height:1.25;margin-top:3px;letter-spacing:.1px}
 @media(max-width:480px){.role-head-photo,.role-head-photo-empty{width:62px;height:62px;min-width:62px}.gt-brand{gap:7px}.gt-brand .gt-tag{font-size:10px}}
-</style></head>
+</style><style id="top-shop-map-modal-style">#topShopMapModal{display:none;position:fixed;inset:0;z-index:10000;background:#102018b8;padding:12px;align-items:center;justify-content:center}#topShopMapModal.show{display:flex}#topShopMapCard{background:#fff;width:100%;max-width:560px;border-radius:18px;padding:14px;box-shadow:0 12px 40px #0004}#topShopMapCanvas{height:min(62vh,480px);min-height:300px;border-radius:12px;border:1px solid #d6e5d8;overflow:hidden;margin:10px 0}#topShopMapModal button{border:0;border-radius:10px;padding:12px;font-weight:800}#topShopMapActions{display:flex;gap:8px}#topShopMapActions button{flex:1}</style></head>
 <body class="app-loading">
 <audio id="orderSirenAudio" src="./ghartak_order_siren_sample_2.mp3" preload="auto" loop></audio><div id="appLoadingScreen" role="status" aria-live="polite"><span class="spinner"></span><span>GharTak खुल रहा है…</span></div>
 <main class="app">
@@ -179,7 +179,7 @@ header.top .brand strong,header.top .brand small{color:#fff}
 </section>
 
 
-<div id="membershipCard" style="display:none;background:#fff;border:1px solid #dcebdc;border-radius:14px;padding:13px;margin:0 0 14px">
+<div id="topShopMapModal" role="dialog" aria-modal="true" aria-label="दुकान की लोकेशन चुनें"><div id="topShopMapCard"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong>📍 दुकान की लोकेशन चुनें</strong><button type="button" id="closeTopShopMap" style="background:#eef2ec;color:#183323">✕</button></div><p style="font-size:12px;color:#526052;margin:7px 0">नक्शे पर दुकान की सही जगह छुएँ। पिन जहाँ होगा, उसी जगह का पता अपने-आप भर जाएगा।</p><div id="topShopMapCanvas"></div><div id="topShopMapAddress" style="font-size:12px;color:#075f30;min-height:34px">नक्शे पर दुकान की जगह चुनें।</div><div id="topShopMapActions"><button type="button" id="topShopCurrentLocation" style="background:#eef8f0;color:#075f30">मेरी लोकेशन</button><button type="button" id="confirmTopShopLocation" style="background:#087f3d;color:white">लोकेशन सेव करें</button></div></div></div>\n<div id="membershipCard" style="display:none;background:#fff;border:1px solid #dcebdc;border-radius:14px;padding:13px;margin:0 0 14px">
  <strong>⭐ दुकान की सदस्यता</strong>
  <p id="membershipStatus" style="font-size:13px;color:#526052;margin:7px 0">सदस्यता की स्थिति जाँची जा रही है…</p>
  <button id="membershipPayButton" type="button" style="width:100%;padding:11px;border:0;border-radius:9px;background:#087f3d;color:#fff;font-weight:800">₹1 डेमो पेमेंट करके जाँचें</button>
@@ -706,7 +706,60 @@ function getDemoShopPhone(...values){const identity=values.filter(Boolean).join(
   status.textContent='दुकान की जानकारी जाँच लें और सेव करें।';
  }catch(e){status.textContent='जानकारी नहीं खुली: '+(e.code||e.message);}
 }
-document.getElementById('topShopLocationButton').onclick=()=>{const section=document.getElementById('shopProfileSection');section.style.display='block';section.scrollIntoView({behavior:'smooth',block:'start'});if(window.L){if(!shopMap)initShopMap();requestAnimationFrame(()=>{if(shopMap){shopMap.invalidateSize();if(shopPoint)moveShopMap(shopPoint.latitude,shopPoint.longitude);}});}document.getElementById('shopProfileStatus').textContent='नक्शे पर अपनी दुकान की सही जगह चुनें या वर्तमान लोकेशन लें, फिर सेव करें।';};
+let topShopMap=null,topShopMarker=null,topShopAddress='';
+function initTopShopMap(){
+ if(!window.L||topShopMap)return;
+ topShopMap=L.map('topShopMapCanvas').setView(shopPoint?[shopPoint.latitude,shopPoint.longitude]:[22.9734,78.6569],shopPoint?16:5);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(topShopMap);
+ topShopMap.on('click',e=>selectTopShopPoint(e.latlng.lat,e.latlng.lng));
+ if(shopPoint){topShopMarker=L.marker([shopPoint.latitude,shopPoint.longitude]).addTo(topShopMap);reverseTopShopAddress(shopPoint.latitude,shopPoint.longitude);}
+}
+function selectTopShopPoint(lat,lon){
+ shopPoint={latitude:lat,longitude:lon};
+ if(topShopMarker)topShopMarker.setLatLng([lat,lon]);else topShopMarker=L.marker([lat,lon]).addTo(topShopMap);
+ document.getElementById('topShopMapAddress').textContent='पता खोज रहे हैं…';
+ reverseTopShopAddress(lat,lon);
+}
+let topAddressLookup=0;
+async function reverseTopShopAddress(lat,lon){
+ const id=++topAddressLookup;
+ try{
+  const res=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon)+'&zoom=18&addressdetails=1',{headers:{'Accept-Language':'hi,en'}});
+  if(!res.ok)throw new Error('पता नहीं मिला');
+  const data=await res.json();if(id!==topAddressLookup)return;
+  topShopAddress=data.display_name||'';
+  document.getElementById('topShopMapAddress').textContent=topShopAddress?'पता: '+topShopAddress:'इस जगह का पता नहीं मिला। दूसरी जगह पिन चुनें।';
+ }catch(e){if(id===topAddressLookup){topShopAddress='';document.getElementById('topShopMapAddress').textContent='पता अपने-आप नहीं मिला। दूसरी जगह चुनें या बाद में पता भरें।';}}
+}
+function openTopShopMap(){
+ const modal=document.getElementById('topShopMapModal');modal.classList.add('show');
+ if(!window.L){document.getElementById('topShopMapAddress').textContent='नक्शा लोड हो रहा है…';return;}
+ initTopShopMap();setTimeout(()=>{topShopMap.invalidateSize();if(shopPoint){topShopMap.setView([shopPoint.latitude,shopPoint.longitude],16);selectTopShopPoint(shopPoint.latitude,shopPoint.longitude);}},100);
+}
+document.getElementById('topShopLocationButton').onclick=openTopShopMap;
+document.getElementById('closeTopShopMap').onclick=()=>document.getElementById('topShopMapModal').classList.remove('show');
+document.getElementById('topShopCurrentLocation').onclick=()=>{
+ const status=document.getElementById('topShopMapAddress');
+ if(!navigator.geolocation){status.textContent='इस फोन में GPS लोकेशन उपलब्ध नहीं है।';return;}
+ status.textContent='आपकी लोकेशन खोज रहे हैं…';
+ navigator.geolocation.getCurrentPosition(pos=>{topShopMap.setView([pos.coords.latitude,pos.coords.longitude],17);selectTopShopPoint(pos.coords.latitude,pos.coords.longitude);},err=>{status.textContent=err.code===1?'लोकेशन की अनुमति दें।':'GPS लोकेशन नहीं मिल पाई।';},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+};
+document.getElementById('confirmTopShopLocation').onclick=async()=>{
+ const status=document.getElementById('topShopMapAddress'),button=document.getElementById('confirmTopShopLocation');
+ if(!shopPoint||!topShopAddress){status.textContent='पहले नक्शे पर पिन चुनें और पता आने दें।';return;}
+ if(!currentUser||!db){status.textContent='अकाउंट कनेक्ट नहीं है।';return;}
+ button.disabled=true;status.textContent='दुकान की लोकेशन सेव हो रही है…';
+ try{
+  const existing=await getDoc(doc(db,'shops',currentUser.uid)),oldData=existing.exists()?existing.data():{};
+  await setDoc(doc(db,'shops',currentUser.uid),{ownerUid:currentUser.uid,latitude:shopPoint.latitude,longitude:shopPoint.longitude,address:topShopAddress,updatedAt:serverTimestamp()},{merge:true});
+  document.getElementById('shopDisplayAddress').value=topShopAddress;
+  document.getElementById('profileShopAddress').textContent='पता: '+topShopAddress;
+  document.getElementById('topShopMapModal').classList.remove('show');
+  showMessage('दुकान की लोकेशन और पता अपने-आप सेव हो गया।');
+  if(oldData.shopName)document.getElementById('shopProfileStatus').textContent='दुकान का पता और लोकेशन अपडेट हो गए हैं।';
+ }catch(e){status.textContent='सेव नहीं हुआ: '+(e.code||e.message);}
+ finally{button.disabled=false;}
+};
 document.getElementById('shopLocationButton').onclick=()=>{
  const status=document.getElementById('shopProfileStatus');
  if(!navigator.geolocation){status.textContent='इस फोन में लोकेशन उपलब्ध नहीं है।';return;}
