@@ -754,14 +754,27 @@ export class OrderCoordinator {
     }
     if(request.method==="POST" && url.pathname==="/reject") {
       const body=await request.json();
-      const rows=this.ctx.storage.sql.exec("SELECT candidates,current_index,state FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
-      if(!rows.length || rows[0].state!=="waiting") return json({ok:false,error:"Order is no longer waiting for this shop"},409);
-      const candidates=JSON.parse(rows[0].candidates), current=candidates[rows[0].current_index];
-      if(!current || current.uid!==body.shopUid) return json({ok:false,error:"Order is assigned to another shop"},403);
       const orderDoc=await getFirestoreDocument(this.env,"orders",body.orderId);
       if(!orderDoc) return json({ok:false,error:"Order not found"},404);
       const order=firestoreFields(orderDoc.fields);
-      if(order.status!=="placed" || order.shopkeeperUid!==body.shopUid) return json({ok:false,error:"Order is no longer available"},409);
+      if(order.status!=="placed" || order.shopkeeperUid!==body.shopUid) return json({ok:false,error:"Order is no longer available or assigned to this shop"},409);
+      let rows=this.ctx.storage.sql.exec("SELECT candidates,current_index,state FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
+      // Recover the dispatch queue if Firestore shows this shop is assigned but
+      // the Durable Object queue is missing (for example after an interrupted dispatch).
+      if(!rows.length) {
+        const privateDoc=await getFirestoreDocument(this.env,"privateOrders",body.orderId);
+        if(!privateDoc) return json({ok:false,error:"Private delivery record is unavailable"},409);
+        const candidates=await loadDispatchCandidates(this.env,order,firestoreFields(privateDoc.fields));
+        const assignedIndex=candidates.findIndex(shop=>shop.uid===body.shopUid);
+        if(assignedIndex<0) return json({ok:false,error:"This shop is no longer eligible for this order"},409);
+        if(assignedIndex>0) candidates.unshift(candidates.splice(assignedIndex,1)[0]);
+        this.ctx.storage.sql.exec("INSERT INTO order_dispatch(order_id,candidates,current_index,stage,state,updated_at) VALUES(?,?,0,'first','waiting',?)",body.orderId,JSON.stringify(candidates),Date.now());
+        await this.assignCurrent(body.orderId,candidates,0);
+        rows=this.ctx.storage.sql.exec("SELECT candidates,current_index,state FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
+      }
+      if(!rows.length || rows[0].state!=="waiting") return json({ok:false,error:"Order is no longer waiting for this shop"},409);
+      const candidates=JSON.parse(rows[0].candidates), current=candidates[rows[0].current_index];
+      if(!current || current.uid!==body.shopUid) return json({ok:false,error:"Order is assigned to another shop"},403);
       this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='routing',stage='done',updated_at=? WHERE order_id=? AND state='waiting'",Date.now(),body.orderId);
       await this.ctx.storage.deleteAlarm();
       await incrementShopRejectedOrderCount(this.env,body.shopUid);
@@ -769,7 +782,7 @@ export class OrderCoordinator {
       const nextIndex=rows[0].current_index+1;
       if(nextIndex>=candidates.length) {
         this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='exhausted',stage='done',updated_at=? WHERE order_id=?",Date.now(),body.orderId);
-        await patchFirestoreDocument(this.env,"orders",body.orderId,{shopkeeperUid:null,dispatchStatus:"no_shop_accepted",dispatchSirenActive:false,dispatchSirenActive:false,dispatchUpdatedAt:new Date().toISOString()});
+        await patchFirestoreDocument(this.env,"orders",body.orderId,{shopkeeperUid:null,dispatchStatus:"no_shop_accepted",dispatchSirenActive:false,dispatchUpdatedAt:new Date().toISOString()});
         return json({ok:true,rejected:true,noMoreShops:true});
       }
       const shop=await this.assignCurrent(body.orderId,candidates,nextIndex);
