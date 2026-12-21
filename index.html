@@ -319,7 +319,7 @@ header .delivery{font-size:10px;font-weight:700;padding:6px 10px;line-height:1.2
 
   <label for="profileName">पूरा नाम</label><input id="profileName" maxlength="80" placeholder="अपना नाम लिखें">
   <label for="profilePhone">मोबाइल नंबर</label><div style="display:flex;gap:8px;align-items:center"><span style="padding:11px 13px;background:#e8f4e8;border:1px solid #ccd9cc;border-radius:9px;font-weight:bold">+91</span><input id="profilePhone" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10 अंकों का मोबाइल नंबर"></div>
-  <label for="profileAddress">डिलीवरी का पता</label><button type="button" id="useCurrentLocation" onclick="useCurrentLocation()" style="width:100%;padding:11px;margin:0 0 9px;border:1px solid #087f3d;border-radius:10px;background:#eef8f0;color:#075f30;font-weight:800">🗺️ मैप पर डिलीवरी की जगह चुनें</button><textarea id="profileAddress" maxlength="500" placeholder="मकान नंबर, गली, गाँव/शहर"></textarea><div id="locationStatus" class="profile-status" role="status" aria-live="polite"></div>
+  <label for="profileAddress">डिलीवरी का पता</label><button type="button" id="useCurrentLocation" onclick="useCurrentLocation()" style="width:100%;padding:11px;margin:0 0 9px;border:1px solid #087f3d;border-radius:10px;background:#eef8f0;color:#075f30;font-weight:800">🗺️ मैप पर डिलीवरी की जगह चुनें</button><textarea id="profileAddress" maxlength="500" placeholder="मकान नंबर, गली, गाँव/शहर"></textarea><div id="locationStatus" class="profile-status" role="status" aria-live="polite" hidden></div>
   <div class="profile-actions"><button class="profile-save" id="saveProfile" onclick="saveCustomerProfile()">सेव करें</button></div>
   <div class="profile-status" id="profileStatus" role="status"></div>
   <button class="profile-logout" data-profile-action="logout" id="profileLogout" onclick="logoutCustomer()" type="button" style="display:block;width:100%;margin:16px 0 0;padding:13px;border:0;border-radius:10px;background:#b42318;color:white;font-size:15px;font-weight:800">लॉग आउट करें</button>
@@ -867,10 +867,7 @@ window.openCustomerProfile=async()=>{
    document.getElementById('saveProfile').textContent=snap.exists()?'अपडेट करें':'सेव करें';
    document.getElementById('profilePhone').value=phoneValue;
    document.getElementById('profileAddress').value=addressValue;
-   const locationStatus=document.getElementById('locationStatus');
-  locationStatus.textContent=window.selectedDeliveryCoordinates
-    ?'सेव की हुई डिलीवरी लोकेशन उपलब्ध है। मैप पर देखकर बदल सकते हैं।'
-    :'डिलीवरी लोकेशन अभी सेव नहीं है। मैप पर जगह चुनकर प्रोफ़ाइल सेव करें।';
+   document.getElementById('locationStatus').textContent='';
   status.textContent='';
  }catch(error){
   status.textContent='प्रोफ़ाइल नहीं खुली: '+(error.code||error.message);
@@ -927,7 +924,7 @@ window.confirmMapLocation=async()=>{
  const status=document.getElementById('mapStatus');
  if(!selectedDeliveryPoint){status.textContent='पहले मैप पर जगह चुनें।';return;}
  status.textContent='चुनी हुई जगह का पता ला रहे हैं…';
- try{const lat=selectedDeliveryPoint.lat,lng=selectedDeliveryPoint.lng;const response=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lng)+'&accept-language=hi');if(!response.ok)throw new Error('पता नहीं मिला');const result=await response.json();const address=result.display_name||('अक्षांश: '+lat.toFixed(6)+', देशांतर: '+lng.toFixed(6));document.getElementById('profileAddress').value=address;window.selectedDeliveryCoordinates={latitude:lat,longitude:lng};nearbyCustomerPoint={latitude:lat,longitude:lng};const locationLabel=document.querySelector('header .location small');if(locationLabel)locationLabel.textContent=address.split(',').slice(0,2).join(', ');document.getElementById('locationStatus').textContent='डिलीवरी लोकेशन चुन ली गई। अब पास की दुकानों की लोकेशन दिखाई जा रही है।';window.closeMapPicker();openShopList('nearby');}
+ try{const lat=selectedDeliveryPoint.lat,lng=selectedDeliveryPoint.lng;const response=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lng)+'&accept-language=hi');if(!response.ok)throw new Error('पता नहीं मिला');const result=await response.json();const address=result.display_name||('अक्षांश: '+lat.toFixed(6)+', देशांतर: '+lng.toFixed(6));document.getElementById('profileAddress').value=address;window.selectedDeliveryCoordinates={latitude:lat,longitude:lng};nearbyCustomerPoint={latitude:lat,longitude:lng};const locationLabel=document.querySelector('header .location small');if(locationLabel)locationLabel.textContent=address.split(',').slice(0,2).join(', ');document.getElementById('locationStatus').textContent='';window.closeMapPicker();openShopList('nearby');}
  catch(error){status.textContent='इस जगह का पता नहीं मिला। थोड़ा पास में पिन रखें और फिर कोशिश करें।';}
 };
 window.cancelCartOrder=async()=>{
