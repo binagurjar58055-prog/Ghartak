@@ -564,7 +564,7 @@ window.setCartActiveOrder=order=>{
  const status=document.getElementById('orderStatus');
  if(status){
   if(order)status.textContent='आपका ऑर्डर '+(order.orderNumber||order.id)+' · स्थिति: '+({placed:'Order Confirmed · दुकान खोज रहे हैं',accepted:'दुकान ने स्वीकार किया',confirmed:'ऑर्डर स्वीकार हुआ',preparing:'सामान तैयार हो रहा है',out_for_delivery:'डिलीवरी के लिए निकल गया',dispatched:'दुकान से भेज दिया गया'}[order.status]||order.status||'अपडेट हो रहा है');
-  else if(status.textContent==='ऑर्डर स्थिति लोड हो रही है…')status.textContent=snap.exists()?'आपकी पहले से सेव की हुई प्रोफ़ाइल लोड हो गई।':'अपनी जानकारी भरकर सेव करें।';
+  else if(status.textContent==='ऑर्डर स्थिति लोड हो रही है…')status.textContent='अभी कोई सक्रिय ऑर्डर नहीं है। आप नया ऑर्डर कर सकते हैं।';
  }
  renderCartOrderButton();
 };
@@ -798,7 +798,7 @@ window.showMyOrders=async()=>{
    if(customerOrderTimer)clearInterval(customerOrderTimer);
    if(snap.empty){status.textContent='अभी आपका कोई ऑर्डर नहीं है।';list.innerHTML='';return;}
    const orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>orderTimestampMillis(b.createdAt)-orderTimestampMillis(a.createdAt));
-   const statusText={placed:'Pending',accepted:'Pending',confirmed:'Pending',preparing:'Processing',dispatched:'Picking',out_for_delivery:'Delivery',delivered:'Complete',cancelled:'Cancelled'};
+   const statusText={placed:'Pending',accepted:'Order Confirm',confirmed:'Order Confirm',preparing:'Processing',dispatched:'Picking',out_for_delivery:'Delivery',delivered:'Complete',cancelled:'Cancelled'};
    list.innerHTML=orders.map(order=>{
     const date=order.createdAt?.toDate?order.createdAt.toDate().toLocaleString('hi-IN'):'तारीख उपलब्ध नहीं';
     const dispatchLabel=order.status==='placed'?(order.dispatchStatus==='waiting'||order.dispatchStatus==='pending'?'दुकान को भेजा जा रहा है':order.dispatchStatus==='no_shop_accepted'?'अभी किसी दुकान ने ऑर्डर स्वीकार नहीं किया':order.dispatchStatus==='manual_waiting'?'एडमिन ने दुकान असाइन की है — स्वीकृति का इंतज़ार':'दुकान को भेजना बाकी'):'';
@@ -984,8 +984,8 @@ window.placeOrder=async()=>{
   const total=items.reduce((sum,item)=>sum+item.lineTotal,0);
   if(!Number.isFinite(total)||total<=0){throw new Error('ऑर्डर की कुल कीमत सही नहीं है।');}
   const now=new Date();
-  const orderNumber='GH-'+now.getFullYear().toString().slice(-2)+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+String(now.getSeconds()).padStart(2,'0')+'-'+String(Math.floor(Math.random()*90)+10);
   const orderRef=doc(collection(profileDb,'orders'));
+  const orderNumber='GH-'+now.getFullYear().toString().slice(-2)+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+String(now.getSeconds()).padStart(2,'0')+String(now.getMilliseconds()).padStart(3,'0')+'-'+orderRef.id.slice(-5).toUpperCase();
   const orderData={orderNumber,customerUid:user.uid,privateReady:true,items,total,paymentMethod:'cash_on_delivery',status:'placed',createdAt:serverTimestamp(),orderSelectionContext:{category:active,search:document.getElementById('search')?.value||'',scrollY:window.scrollY||0},...(selectedShop?{preferredShopUid:selectedShop.uid}:{}),shopSelectionMode:selectedShopManually?'manual':'auto'};
   const privateData={customerUid:user.uid,customerName:name,customerPhone:phone,deliveryAddress:address,...(hasDeliveryLocation?{deliveryLatitude,deliveryLongitude}:{})};
   const batch=writeBatch(profileDb);
