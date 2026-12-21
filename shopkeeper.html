@@ -700,7 +700,7 @@ async function loadShopProfile(){
   const ownerPhoneText=ownerPhone?String(ownerPhone).trim().replace(/^\+91\s*/, ''):'';
   document.getElementById('profileOwnerPhone').textContent='मोबाइल: '+(ownerPhoneText?' +91 '+ownerPhoneText:'जानकारी उपलब्ध नहीं');
   const secondPhone=data.secondPhone||data.secondaryPhone||data.alternatePhone2||'';
-  document.getElementById('profileAlternatePhone').textContent='दूसरा मोबाइल: '+(secondPhone?' +91 '+String(secondPhone).replace(/^\\+91\\s*/, ''):'नहीं दिया गया');
+  document.getElementById('profileAlternatePhone').textContent='दूसरा मोबाइल: '+(secondPhone?' +91 '+String(secondPhone).replace(/^\+91\s*/, ''):'नहीं दिया गया');
   document.getElementById('profileOwnerEmail').textContent='ईमेल: '+(userData.email||application.email||currentUser.email||'जानकारी उपलब्ध नहीं');
   status.textContent='दुकान की जानकारी जाँच लें और सेव करें।';
  }catch(e){status.textContent='जानकारी नहीं खुली: '+(e.code||e.message);}
@@ -741,7 +741,7 @@ function jump(id){document.getElementById(id).scrollIntoView({behavior:'smooth',
 document.getElementById('viewOrders').onclick=()=>jump('ordersTitle');
 document.getElementById('navOrders').onclick=()=>jump('ordersTitle');
 document.getElementById('navProducts').onclick=()=>jump('products');
-async function openStoreProfile(){document.getElementById('mainMenu').style.display='none';await loadShopProfile();document.getElementById('storeProfileView').style.display='block';document.getElementById('storeProfileView').scrollIntoView({behavior:'smooth',block:'start');}
+async function openStoreProfile(){document.getElementById('mainMenu').style.display='none';await loadShopProfile();document.getElementById('storeProfileView').style.display='block';document.getElementById('storeProfileView').scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('menuToggle').onclick=()=>{const menu=document.getElementById('mainMenu');menu.style.display=menu.style.display==='none'?'block':'none';};
 
 document.getElementById('openStoreProfile').onclick=openStoreProfile;
