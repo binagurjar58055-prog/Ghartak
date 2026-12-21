@@ -166,6 +166,7 @@ async function runDeliveryStage(orderId,action,control){
   }
  }catch(e){notice.textContent='कार्रवाई नहीं हुई: '+(e.message||e);if(control)delete control.dataset.busy;}
 }
+function openCustomerDirections(o){if(!o?.deliveryAddress){notice.style.display='block';notice.textContent='इस ऑर्डर का ग्राहक पता उपलब्ध नहीं है।';return;}const url='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(o.deliveryAddress)+'&travelmode=driving&dir_action=navigate';const opened=window.open(url,'_blank');if(!opened)location.href=url;}
 function render(){
  const homeOrders=activeOrders.filter(o=>o.status!=='delivered');
  if(!homeOrders.length){list.innerHTML='<div class="empty">अभी कोई नया या चालू डिलीवरी ऑर्डर नहीं है। नया ऑर्डर आने पर यहीं दिखाई देगा।</div>';return;}
