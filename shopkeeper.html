@@ -192,7 +192,7 @@ header.top .brand strong,header.top .brand small{color:#fff}
  <p id="membershipStatus" style="font-size:13px;color:#526052;margin:7px 0">सदस्यता की स्थिति जाँची जा रही है…</p>
  <button id="membershipPayButton" type="button" style="width:100%;padding:11px;border:0;border-radius:9px;background:#087f3d;color:#fff;font-weight:800">₹1 डेमो पेमेंट करके जाँचें</button>
  <small style="display:block;color:#687568;margin-top:7px">यह केवल Razorpay Test Mode का परीक्षण है। असली भुगतान नहीं लिया जाएगा।</small>
-</div><h3 style="margin:14px 0 8px">दुकान की जानकारी</h3><p id="profileShopName" style="margin:6px 0;font-weight:700"></p><p id="profileShopAddress" style="margin:6px 0;font-size:13px;color:#526052"></p><p id="profileShopLocation" style="margin:6px 0;font-size:13px"></p><hr style="border:0;border-top:1px solid #e8eee6;margin:14px 0"><h3 style="margin:0 0 8px">दुकानदार की डिटेल</h3><p id="profileOwnerName" style="margin:6px 0;font-size:13px"></p><p id="profileOwnerPhone" style="margin:6px 0;font-size:13px"></p><p id="profileAlternatePhone" style="margin:6px 0;font-size:13px"></p><p id="profileOwnerEmail" style="margin:6px 0;font-size:13px"></p><button id="editStoreProfile" type="button" style="margin-top:12px;width:100%;padding:11px;border:0;border-radius:9px;background:#087f3d;color:white;font-weight:800">Edit Details</button><button id="shopkeeperLogout" type="button" style="margin-top:10px;width:100%;padding:12px;border:0;border-radius:9px;background:#fff0f0;color:#b3261e;font-weight:800">↪ Logout</button></section>
+</div><h3 style="margin:14px 0 8px">दुकान की जानकारी</h3><p id="profileShopName" style="margin:6px 0;font-weight:700"></p><p id="profileShopAddress" style="margin:6px 0;font-size:13px;color:#526052"></p><p id="profileShopLocation" style="margin:6px 0;font-size:13px"></p><hr style="border:0;border-top:1px solid #e8eee6;margin:14px 0"><h3 style="margin:0 0 8px">दुकानदार की डिटेल</h3><p id="profileOwnerName" style="margin:6px 0;font-size:13px"></p><p id="profileOwnerPhone" style="margin:6px 0;font-size:13px"></p><p id="profileAlternatePhone" style="margin:6px 0;font-size:13px"></p><p id="profileOwnerEmail" style="margin:6px 0;font-size:13px"></p><hr style="border:0;border-top:1px solid #e8eee6;margin:14px 0"><h3 style="margin:0 0 8px">📜 ऑर्डर हिस्ट्री</h3><div id="shopOrderHistory" class="orders" style="padding:4px 10px"><p style="padding:12px 0;color:#687568;font-size:12px">ऑर्डर हिस्ट्री लोड हो रही है…</p></div><button id="editStoreProfile" type="button" style="margin-top:12px;width:100%;padding:11px;border:0;border-radius:9px;background:#087f3d;color:white;font-weight:800">Edit Details</button><button id="shopkeeperLogout" type="button" style="margin-top:10px;width:100%;padding:12px;border:0;border-radius:9px;background:#fff0f0;color:#b3261e;font-weight:800">↪ Logout</button></section>
 <section class="hero"><small id="shopWelcome">नमस्ते दुकानदार 👋</small><h1>आपकी दुकान</h1><p>आज का कारोबार और ऑर्डर यहाँ देखें</p></section>
 <section id="shopOpenControl" style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid #e2e8e2;border-radius:12px;padding:12px;margin:10px 0"><div><b>दुकान की स्थिति</b><small id="shopOpenStatus" style="display:block;color:#687568;margin-top:4px">लोड हो रही है…</small></div><button type="button" id="shopOpenToggle" style="border:0;border-radius:9px;padding:10px 14px;background:#087f3d;color:#fff;font-weight:800">दुकान बंद करें</button></section>
 <section class="stats">
@@ -575,7 +575,27 @@ document.addEventListener('keydown',unlockOrderSiren,{once:true});
 function refreshShopkeeperDispatchTimers(){document.querySelectorAll('[data-shopkeeper-dispatch-deadline]').forEach(el=>{const left=Number(el.dataset.shopkeeperDispatchDeadline)-Date.now();if(left<=0){el.style.display='none';return;}const sec=Math.ceil(left/1000);el.textContent='Dispatch Timer: '+Math.floor(sec/60)+' मिनट '+String(sec%60).padStart(2,'0')+' सेकंड';});}
 setInterval(refreshShopkeeperDispatchTimers,1000);
 function orderAcceptedMillis(order){const v=order.acceptedAt;return v?.toMillis?v.toMillis():(v?.toDate?v.toDate().getTime():(typeof v==='string'||typeof v==='number'?new Date(v).getTime():0));}
+function renderOrderHistory(){
+ const historyList=document.getElementById('shopOrderHistory');
+ if(!historyList)return;
+ historyList.replaceChildren();
+ const completedOrders=orders.filter(order=>order.status==='dispatched').sort((a,b)=>orderAcceptedMillis(b)-orderAcceptedMillis(a));
+ if(!completedOrders.length){const empty=document.createElement('p');empty.textContent='अभी कोई Complete ऑर्डर नहीं है।';empty.style.cssText='padding:12px 0;color:#687568;font-size:12px';historyList.append(empty);return;}
+ completedOrders.forEach(order=>{
+  const item=document.createElement('div');item.className='order';
+  const info=document.createElement('div');info.style.flex='1';
+  const title=document.createElement('b');title.textContent='ऑर्डर '+(order.orderNumber||String(order.id||'').slice(-6).toUpperCase());
+  const detail=document.createElement('small');detail.style.cssText='display:block;margin-top:4px';
+  const unavailable=Array.isArray(order.unavailableItemIndexes)?order.unavailableItemIndexes:[];
+  const total=(order.items||[]).reduce((sum,line,i)=>sum+(unavailable.includes(i)?0:Number(line.lineTotal||0)),0);
+  detail.textContent=(order.items?.length||0)+' आइटम · ₹'+total.toLocaleString('en-IN');
+  info.append(title,detail);
+  const tag=document.createElement('span');tag.className='tag ready';tag.textContent='Complete';
+  item.append(info,tag);historyList.append(item);
+ });
+}
 function renderOrders(){
+ renderOrderHistory();
  const orderScrollY=window.scrollY;
  if(orderList.contains(document.activeElement))document.activeElement.blur();
  orderList.replaceChildren();
@@ -583,8 +603,7 @@ function renderOrders(){
  const activeIds=new Set(activeQueue.map(o=>o.id));
  const queueHead=activeQueue[0]||null;
  const placed=orders.filter(o=>o.status==='placed'&&!orderIsAccepted(o)).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
- const completed=orders.filter(o=>!activeIds.has(o.id)&&!placed.some(p=>p.id===o.id)).sort((a,b)=>orderAcceptedMillis(b)-orderAcceptedMillis(a));
- const ordered=[...activeQueue,...placed,...completed];
+ const ordered=[...activeQueue,...placed];
  if(!ordered.length){orderList.innerHTML='<p style="padding:14px 0;color:#687568;font-size:12px">अभी कोई नया ऑर्डर नहीं है।</p>';syncOrderSiren();}
  ordered.forEach((order,index)=>{
   const item=document.createElement('div');item.className='order';item.style.cssText='display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px';
