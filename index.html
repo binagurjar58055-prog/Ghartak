@@ -621,6 +621,11 @@ if(profileAuth){
    document.getElementById('shopStatus').textContent='दुकानें देखने के लिए लॉगिन करें।';
    return;
   }
+  if(/^demo\\d+\\.shop@ghartak\\.test$/i.test((user.email||'').trim())){
+   await signOut(profileAuth);
+   window.location.replace('login.html?role=customer');
+   return;
+  }
   await loadCustomerShops();
   if(new URLSearchParams(window.location.search).get('openProfile')==='1'){
    window.history.replaceState({},document.title,window.location.pathname);
