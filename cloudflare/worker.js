@@ -263,10 +263,8 @@ async function patchFirestoreDocument(env, collection, id, fields) {
 }
 async function incrementShopRejectedOrderCount(env, shopUid) {
   if(!shopUid) return;
-  const shopDoc=await getFirestoreDocument(env,"shops",shopUid);
-  if(!shopDoc) return;
-  const shop=firestoreFields(shopDoc.fields);
-  await patchFirestoreDocument(env,"shops",shopUid,{rejectedOrderCount:Math.max(0,Number(shop.rejectedOrderCount)||0)+1});
+  const document="projects/"+PROJECT_ID+"/databases/(default)/documents/shops/"+encodeURIComponent(shopUid);
+  await firestoreAdminRequest(env,":commit",{method:"POST",body:JSON.stringify({writes:[{transform:{document,fieldTransforms:[{fieldPath:"rejectedOrderCount",increment:{integerValue:"1"}}]}}]})});
 }
 async function loadDispatchCandidates(env, order, privateOrder) {
   const lat=privateOrder.deliveryLatitude, lon=privateOrder.deliveryLongitude;
