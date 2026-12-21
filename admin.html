@@ -256,21 +256,56 @@ function renderAdminActivity(){
  const list=document.getElementById('adminActivityList');
  if(!list)return;
  const rows=[];
- adminOrders.forEach(order=>rows.push({date:order.createdAt,icon:'🛒',title:'ऑर्डर '+(order.orderNumber||String(order.id||'').slice(-6).toUpperCase()),detail:'स्थिति: '+(order.status||'जानकारी उपलब्ध नहीं'),screen:'orders',recordId:'order-'+order.id}));
+ const toDate=value=>value?.toDate?value.toDate():(typeof value==='string'||typeof value==='number'?new Date(value):null);
+ const show=value=>value===undefined||value===null||String(value).trim()===''?'जानकारी उपलब्ध नहीं':String(value);
+ const statusLabel=order=>({placed:'नया ऑर्डर',accepted:'स्वीकार किया गया',preparing:'तैयार हो रहा है',dispatched:'Complete',delivered:'डिलीवर हो गया',cancelled:'रद्द'}[order.status]||show(order.status));
+ adminOrders.forEach(order=>{
+  const shop=approvedShopkeepers.find(x=>x.uid===(order.shopkeeperUid||order.preferredShopUid))||{};
+  const delivery=approvedDeliveryPeople.find(x=>x.uid===order.deliveryUid)||{};
+  const customerName=order.customerName||order.name||order.userName;
+  const customerPhone=order.customerPhone||order.phoneNumber||order.phone||order.mobileNumber;
+  const customerAddress=order.deliveryAddress||order.address||order.fullAddress;
+  const storeName=order.shopName||shop.shopName||shop.name;
+  const shopkeeperName=order.ownerName||order.shopkeeperName||shop.ownerName||shop.ownerFullName||shop.displayName;
+  const shopPhone=order.shopPhone||order.ownerPhone||shop.ownerPhone||shop.phoneNumber||shop.mobileNumber||shop.phone||shop.mobile;
+  const shopAddress=order.shopAddress||shop.address;
+  const deliveryName=order.deliveryName||delivery.displayName||delivery.name;
+  const deliveryPhone=order.deliveryPhone||delivery.phoneNumber||delivery.mobileNumber||delivery.phone;
+  const itemLines=(order.items||[]).map(line=>(line.productName||line.name||'सामान')+' × '+(line.displayQuantity||line.quantity||1)).join(' · ');
+  const amount=Number(order.total||0);
+  rows.push({date:order.createdAt,icon:'🛒',title:'ऑर्डर '+(order.orderNumber||String(order.id||'').slice(-6).toUpperCase()),screen:'orders',recordId:'order-'+order.id,order,customerName,customerPhone,customerAddress,storeName,shopkeeperName,shopPhone,shopAddress,deliveryName,deliveryPhone,itemLines,amount});
+ });
  pendingShopApplications.forEach(app=>rows.push({date:app.createdAt,icon:'🏪',title:'दुकानदार आवेदन Pending',detail:app.shopName||app.ownerName||app.email||app.uid,screen:'shops',recordId:'shop-'+app.uid}));
  pendingDeliveryApplications.forEach(app=>rows.push({date:app.createdAt,icon:'🛵',title:'डिलीवरी आवेदन Pending',detail:app.name||app.email||app.uid,screen:'delivery',recordId:'delivery-'+app.uid}));
- const toDate=value=>value?.toDate?value.toDate():(typeof value==='string'||typeof value==='number'?new Date(value):null);
  rows.sort((a,b)=>(toDate(b.date)?.getTime()||0)-(toDate(a.date)?.getTime()||0));
  list.replaceChildren();
  if(!rows.length){list.innerHTML='<div class="empty">अभी कोई ऑर्डर या Pending आवेदन नहीं है।</div>';return;}
  rows.slice(0,6).forEach(item=>{
-  const row=document.createElement('button');row.type='button';row.className='activity';row.style.cssText='width:100%;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left;font:inherit;cursor:pointer;color:inherit';
+  const row=document.createElement('button');row.type='button';row.className='activity';row.style.cssText='width:100%;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left;font:inherit;cursor:pointer;color:inherit;align-items:flex-start';
   const icon=document.createElement('div');icon.className='dot';icon.textContent=item.icon;
-  const main=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('small');
-  title.textContent=item.title;detail.textContent=item.detail;
-  const date=document.createElement('small');const when=toDate(item.date);date.textContent=when&&!Number.isNaN(when.getTime())?when.toLocaleString('hi-IN'):'समय उपलब्ध नहीं';
-  const hint=document.createElement('small');hint.textContent='खोलने के लिए टैप करें';hint.style.cssText='display:block;color:#176be0;font-weight:700;margin-top:3px';
-  main.append(title,detail,date,hint);row.append(icon,main);
+  const main=document.createElement('div');main.style.minWidth='0';
+  const title=document.createElement('strong');title.textContent=item.title;
+  const when=toDate(item.date);const date=document.createElement('small');date.textContent=when&&!Number.isNaN(when.getTime())?when.toLocaleString('hi-IN'):'समय उपलब्ध नहीं';
+  main.append(title,date);
+  if(item.order){
+   const addDetail=(label,value)=>{const line=document.createElement('small');line.style.cssText='display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.45;margin-top:4px';line.textContent=label+': '+show(value);main.append(line);};
+   addDetail('Customer',item.customerName);
+   addDetail('मोबाइल',item.customerPhone);
+   addDetail('पता',item.customerAddress);
+   addDetail('Store',item.storeName);
+   addDetail('Shopkeeper',item.shopkeeperName);
+   addDetail('दुकानदार मोबाइल',item.shopPhone);
+   addDetail('दुकान का पता',item.shopAddress);
+   addDetail('Delivery',item.deliveryName);
+   addDetail('डिलीवरी मोबाइल',item.deliveryPhone);
+   addDetail('सामान',item.itemLines);
+   addDetail('कुल राशि','₹'+item.amount.toLocaleString('en-IN'));
+   const live=document.createElement('small');live.style.cssText='display:block;margin-top:7px;font-weight:900;color:#087f3d;white-space:normal';live.textContent='LIVE STATUS: '+statusLabel(item.order);main.append(live);
+  }else{
+   const detail=document.createElement('small');detail.textContent=item.detail;main.append(detail);
+  }
+  const hint=document.createElement('small');hint.textContent=item.order?'पूरा ऑर्डर और Live Status खोलने के लिए टैप करें':'खोलने के लिए टैप करें';hint.style.cssText='display:block;color:#176be0;font-weight:700;margin-top:6px';
+  main.append(hint);row.append(icon,main);
   row.addEventListener('click',()=>{
    show(item.screen);
    window.setTimeout(()=>{
@@ -282,7 +317,6 @@ function renderAdminActivity(){
   list.append(row);
  });
 }
-
 function renderDeliveryApplications(applications){
  const list=document.getElementById('deliveryApplications');list.replaceChildren();
  if(!applications.length){list.innerHTML='<div class="empty">अभी कोई Pending डिलीवरी आवेदन नहीं है।</div>';return;}
@@ -622,10 +656,10 @@ else{
     pendingDeliveryApplications=snapshot.docs.map(d=>({uid:d.id,...d.data()}));pendingDeliveryApplicationCount=pendingDeliveryApplications.length;updateAdminDashboardStats();renderDeliveryApplications(pendingDeliveryApplications);renderAdminActivity();markAdminFeedReady();
    },error=>{document.getElementById('deliveryApplications').textContent='आवेदन लोड नहीं हुए: '+(error.code||error.message);markAdminFeedReady();});
    onSnapshot(query(collection(db,'users'),where('role','==','delivery')),snapshot=>{
-    approvedDeliveryPeople=snapshot.docs.map(d=>({uid:d.id,...d.data()}));updateAdminDashboardStats();renderDeliveryPeople();renderAdminOrders();markAdminFeedReady();
+    approvedDeliveryPeople=snapshot.docs.map(d=>({uid:d.id,...d.data()}));updateAdminDashboardStats();renderDeliveryPeople();renderAdminOrders();renderAdminActivity();markAdminFeedReady();
    },error=>{toast('डिलीवरी पार्टनर लोड नहीं हुए: '+(error.code||error.message));markAdminFeedReady();});
    onSnapshot(query(collection(db,'shops'),where('status','==','active')),snapshot=>{
-    approvedShopkeepers=snapshot.docs.map(d=>({uid:d.id,...d.data()}));updateAdminDashboardStats();renderApprovedShopStatuses();renderAdminOrders();renderAdminProductShops();markAdminFeedReady();
+    approvedShopkeepers=snapshot.docs.map(d=>({uid:d.id,...d.data()}));updateAdminDashboardStats();renderApprovedShopStatuses();renderAdminOrders();renderAdminActivity();renderAdminProductShops();markAdminFeedReady();
    },error=>{toast('दुकानदार सूची लोड नहीं हुई: '+(error.code||error.message));markAdminFeedReady();});
    onSnapshot(collection(db,'users'),snapshot=>{
     const allUsers=snapshot.docs.map(d=>({uid:d.id,...d.data()}));
