@@ -70,6 +70,13 @@ body.app-loading>*:not(#appLoadingScreen){visibility:hidden!important}
 body.app-loading #appLoadingScreen{display:flex;position:fixed;inset:0;z-index:99999;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#f3f7f0;color:#075f30;font:700 15px Arial,sans-serif}
 #appLoadingScreen .spinner{width:34px;height:34px;border:4px solid #d7e8d7;border-top-color:#087f3d;border-radius:50%;animation:ghartakSpin .8s linear infinite}
 @keyframes ghartakSpin{to{transform:rotate(360deg)}}
+
+/* User-requested layout: show Category followed directly by shop status. Keep hidden DOM for existing JS handlers. */
+#app > header.top,
+#mainMenu,
+#shopProfileSection,
+#storeProfileView,
+.hero{display:none!important}
 </style>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="manifest" href="./manifest.json">
