@@ -156,6 +156,14 @@ header.top .brand strong,header.top .brand small{color:#fff}
  align-self:stretch!important;border-radius:0!important;padding:18px 16px 32px!important;
 }
 #completedOrderModal #completedOrderTitle{margin:0!important}
+
+/* Bottom navigation opens independent full-screen sections instead of scrolling the dashboard. */
+.shop-nav-page{display:none;position:fixed;inset:0;z-index:10005;background:#effaf1;overflow-y:auto;overscroll-behavior:contain;padding:18px 14px 96px;}
+.shop-nav-page.active{display:block}
+.shop-nav-page-head{display:flex;align-items:center;gap:14px;max-width:520px;margin:0 auto 16px;}
+.shop-nav-page-head h2{font-size:19px;margin:0;color:#123c2b}
+.shop-nav-page-head button{border:0;border-radius:10px;background:#fff;padding:10px 13px;color:#087f3d;font-weight:700}
+.shop-nav-page > .sectionhead,.shop-nav-page > .orders{max-width:520px;margin-left:auto;margin-right:auto}
 </style>
 
 </head>
@@ -242,7 +250,9 @@ header.top .brand strong,header.top .brand small{color:#fff}
 <div class="sectionhead"><h2>आपके सामान</h2><span id="productTotal">24 सामान</span></div>
 <section class="orders" id="products"><p style="padding:14px 0;color:#687568;font-size:12px">सामान लोड हो रहा है…</p></section>
 </main>
-<nav class="bottom"><div class="nav"><button class="active"><span>⌂</span>होम</button><button id="navProducts"><span>📦</span>सामान</button><button id="navOrders"><span>🛍️</span>ऑर्डर</button><button id="navProfile"><span>👤</span>Profile</button></div></nav>
+<section id="navProductsView" class="shop-nav-page" aria-label="सामान"><div class="shop-nav-page-head"><button type="button" data-shop-back>← वापस</button><h2>आपके सामान</h2></div></section>
+<section id="navOrdersView" class="shop-nav-page" aria-label="ऑर्डर"><div class="shop-nav-page-head"><button type="button" data-shop-back>← वापस</button><h2>ऑर्डर</h2></div></section>
+<nav class="bottom"><div class="nav"><button class="active" id="navHome"><span>⌂</span>होम</button><button id="navProducts"><span>📦</span>सामान</button><button id="navOrders"><span>🛍️</span>ऑर्डर</button><button id="navProfile"><span>👤</span>Profile</button></div></nav>
 
 <div id="completedOrderModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="completedOrderTitle"><div class="sheet" style="max-height:85vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="completedOrderTitle">ऑर्डर की डिटेल</h2><button type="button" id="closeCompletedOrder" class="cancel" style="border:0;border-radius:9px;padding:9px 12px">बंद करें</button></div><div id="completedOrderContent"></div></div></div>
 <div class="modal" id="productModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -890,9 +900,25 @@ form.addEventListener('submit',async e=>{
  finally{save.disabled=false;}
 });
 function jump(id){document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});}
-document.getElementById('viewOrders').onclick=()=>jump('ordersTitle');
-document.getElementById('navOrders').onclick=()=>jump('ordersTitle');
-document.getElementById('navProducts').onclick=()=>jump('products');
+const navProductsView=document.getElementById('navProductsView'),navOrdersView=document.getElementById('navOrdersView');
+const productHeading=document.getElementById('products').previousElementSibling;
+const orderHeading=document.getElementById('ordersTitle');
+navProductsView.append(productHeading,document.getElementById('products'));
+navOrdersView.append(orderHeading,document.getElementById('orders'));
+function showShopNavPage(page){
+ const home=page==='home';
+ document.querySelector('.app').style.display=home?'block':'none';
+ navProductsView.classList.toggle('active',page==='products');
+ navOrdersView.classList.toggle('active',page==='orders');
+ document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',
+  (page==='home'&&b.id==='navHome')||(page==='products'&&b.id==='navProducts')||(page==='orders'&&b.id==='navOrders')));
+ window.scrollTo({top:0,behavior:'instant'});
+}
+document.getElementById('viewOrders').onclick=()=>showShopNavPage('orders');
+document.getElementById('navHome').onclick=()=>showShopNavPage('home');
+document.getElementById('navOrders').onclick=()=>showShopNavPage('orders');
+document.getElementById('navProducts').onclick=()=>showShopNavPage('products');
+document.querySelectorAll('[data-shop-back]').forEach(b=>b.onclick=()=>showShopNavPage('home'));
 async function openStoreProfile(){document.getElementById('mainMenu').style.display='none';await loadShopProfile();document.getElementById('storeProfileView').style.display='block';document.getElementById('storeProfileView').scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('menuToggle').onclick=()=>{const menu=document.getElementById('mainMenu');menu.style.display=menu.style.display==='none'?'block':'none';};
 
