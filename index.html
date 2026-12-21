@@ -621,9 +621,7 @@ if(profileAuth){
   const storedRole=accountProfile.exists()?String(accountProfile.data().role||'').trim().toLowerCase():'';
   // Only explicit non-customer roles are redirected. A legacy/missing role or an old
   // shopkeeper application is not enough to sign out a customer account.
-  if(storedRole==='shopkeeper'){
-   window.location.replace('login.html?role=shopkeeper');return;
-  }
+  // Shopkeeper accounts may also use the customer panel; do not redirect them away.
   if(storedRole==='delivery'){window.location.replace('delivery.html');return;}
   if(storedRole==='admin'){window.location.replace('admin.html');return;}
   await loadCustomerShops();
