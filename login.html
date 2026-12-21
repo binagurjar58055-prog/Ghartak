@@ -422,8 +422,23 @@ continueBtn.addEventListener('click',async()=>{
    await setDoc(applicationRef,{uid:user.uid,email:user.email,shopName,ownerName:'',status:'pending',createdAt:serverTimestamp()});
    message('दुकानदार आवेदन भेज दिया गया है। Admin की मंज़ूरी के बाद दुकानदार पैनल खुलेगा।');return;
   }
-  const profileRef=doc(db,'users',user.uid),profile=await getDoc(profileRef);
-  if(!profile.exists())await setDoc(profileRef,{uid:user.uid,role:'customer',createdAt:serverTimestamp()});
+  // Enforce the account's stored role even if a different panel was selected on the login screen.
+  const accountProfileRef=doc(db,'users',user.uid),accountProfile=await getDoc(accountProfileRef);
+  const accountData=accountProfile.exists()?accountProfile.data():{};
+  const accountShopSnap=await getDoc(doc(db,'shops',user.uid));
+  if(accountShopSnap.exists()){
+   const shopData=accountShopSnap.data();
+   if(shopData.ownerUid===user.uid&&shopData.status==='active'){window.location.href='shopkeeper.html';return;}
+   message('यह दुकानदार अकाउंट है, लेकिन दुकान अभी सक्रिय नहीं है। Admin से दुकान की मंज़ूरी जाँचें।');return;
+  }
+  const shopApplication=await getDoc(doc(db,'shopkeeperApplications',user.uid));
+  if(shopApplication.exists()){
+   message(shopApplication.data().status==='pending'?'यह दुकानदार अकाउंट है। आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'यह दुकानदार अकाउंट है। आवेदन की स्थिति Admin से जाँचें।');return;
+  }
+  if(accountData.role==='delivery'){window.location.href='delivery.html';return;}
+  if(accountData.role==='admin'||isGharTakOwner||token.claims.admin===true){message('यह Admin अकाउंट है। कृपया Admin पैनल चुनें।');return;}
+  if(accountData.role&&accountData.role!=='customer'&&accountData.role!=='user'){message('यह अकाउंट ग्राहक पैनल के लिए नहीं है। सही पैनल चुनें।');return;}
+  if(!accountProfile.exists())await setDoc(accountProfileRef,{uid:user.uid,role:'customer',createdAt:serverTimestamp()});
   window.location.href='index.html';
  }catch(error){
   const messages={'auth/email-already-in-use':'यह ईमेल पहले से रजिस्टर्ड है। Login करें।','auth/invalid-credential':'ईमेल या पासवर्ड सही नहीं है।','auth/weak-password':'पासवर्ड कम से कम 6 अक्षरों का रखें।','auth/invalid-email':'ईमेल पता सही नहीं है।','auth/operation-not-allowed':'Firebase में Email/Password साइन-इन चालू करें।','auth/network-request-failed':'इंटरनेट कनेक्शन जाँचकर दोबारा कोशिश करें।'};
