@@ -245,7 +245,7 @@ header.top .brand strong,header.top .brand small{color:#fff}
  <button id="addProduct"><i>➕</i>सामान जोड़ें<small>नया प्रोडक्ट</small></button>
  <button id="viewOrders"><i>📋</i>ऑर्डर देखें<small>नए ऑर्डर</small></button>
 </section>
-<div class="sectionhead" id="ordersTitle"><h2>हाल के ऑर्डर</h2><span id="sirenHint" role="status" aria-live="polite">नया ऑर्डर आने पर सायरन बजेगा</span></div>
+<div class="sectionhead" id="ordersTitle"><h2>हाल के ऑर्डर</h2><span id="rejectedOrderCount" style="font-size:11px;font-weight:800;color:#b3261e;background:#fff1f0;border-radius:20px;padding:5px 8px">Rejected Orders: 0</span><span id="sirenHint" role="status" aria-live="polite">नया ऑर्डर आने पर सायरन बजेगा</span></div>
 <section class="orders" id="orders"><p style="padding:14px 0;color:#687568;font-size:12px">ऑर्डर लोड हो रहे हैं…</p></section>
 <div class="sectionhead"><h2>आपके सामान</h2><span id="productTotal">24 सामान</span></div>
 <section class="orders" id="products"><p style="padding:14px 0;color:#687568;font-size:12px">सामान लोड हो रहा है…</p></section>
@@ -814,6 +814,7 @@ function getDemoShopPhone(...values){const identity=values.filter(Boolean).join(
  try{
   const [shopSnap,appSnap,userSnap]=await Promise.all([getDoc(doc(db,'shops',currentUser.uid)),getDoc(doc(db,'shopkeeperApplications',currentUser.uid)),getDoc(doc(db,'users',currentUser.uid))]);
   const data=shopSnap.exists()?shopSnap.data():{},application=appSnap.exists()?appSnap.data():{},userData=userSnap.exists()?userSnap.data():{};
+  document.getElementById('rejectedOrderCount').textContent='Rejected Orders: '+Math.max(0,Number(data.rejectedOrderCount)||0);
   document.getElementById("membershipCard").style.display=shopSnap.exists()&&data.status==="active"?"block":"none";
   document.getElementById("membershipStatus").textContent=data.subscriptionActive===true?"सदस्यता चालू है।": "सदस्यता बंद है। डेमो पेमेंट से जाँचें।";
   document.getElementById("membershipPayButton").disabled=data.subscriptionActive===true;
