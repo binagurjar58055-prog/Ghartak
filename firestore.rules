@@ -9,6 +9,10 @@ service cloud.firestore {
       );
     }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function customerNotBlocked(uid) {
+      return !exists(/databases/$(database)/documents/users/$(uid))
+        || get(/databases/$(database)/documents/users/$(uid)).data.customerBlocked != true;
+    }
     function activeDelivery(uid) { return signedIn() && get(/databases/$(database)/documents/users/$(uid)).data.deliveryActive != false; }
 
     match /users/{uid} {
@@ -126,7 +130,7 @@ service cloud.firestore {
         || (signedIn() && resource.data.deliveryUid == request.auth.uid);
       allow create: if signedIn()
         && request.resource.data.customerUid == request.auth.uid
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.customerBlocked != true
+        && customerNotBlocked(request.auth.uid)
         && request.resource.data.privateReady == true
         && hasNoCustomerPrivateFields(request.resource.data)
         && getAfter(/databases/$(database)/documents/privateOrders/$(orderId)).data.customerUid == request.auth.uid;
@@ -186,7 +190,7 @@ service cloud.firestore {
         || (signedIn() && parentOrder().deliveryUid == request.auth.uid && activeDelivery(request.auth.uid));
       allow create: if isAdmin() || (signedIn()
         && request.resource.data.customerUid == request.auth.uid
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.customerBlocked != true
+        && customerNotBlocked(request.auth.uid)
         && request.resource.data.keys().hasOnly(['customerUid','customerName','customerPhone','deliveryAddress','deliveryLatitude','deliveryLongitude'])
         && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.customerUid == request.auth.uid
         && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.privateReady == true);
