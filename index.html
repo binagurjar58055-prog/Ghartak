@@ -564,7 +564,7 @@ window.setCartActiveOrder=order=>{
  const status=document.getElementById('orderStatus');
  if(status){
   if(order)status.textContent='आपका ऑर्डर '+(order.orderNumber||order.id)+' · स्थिति: '+({placed:'Order Confirmed · दुकान खोज रहे हैं',accepted:'दुकान ने स्वीकार किया',confirmed:'ऑर्डर स्वीकार हुआ',preparing:'सामान तैयार हो रहा है',out_for_delivery:'डिलीवरी के लिए निकल गया',dispatched:'दुकान से भेज दिया गया'}[order.status]||order.status||'अपडेट हो रहा है');
-  else if(status.textContent==='ऑर्डर स्थिति लोड हो रही है…')status.textContent=recoveryMessage;
+  else if(status.textContent==='ऑर्डर स्थिति लोड हो रही है…')status.textContent=snap.exists()?'आपकी पहले से सेव की हुई प्रोफ़ाइल लोड हो गई।':'अपनी जानकारी भरकर सेव करें।';
  }
  renderCartOrderButton();
 };
@@ -859,39 +859,8 @@ window.openCustomerProfile=async()=>{
    let addressValue=String(data.address||data.deliveryAddress||data.locationAddress||'');
    let latitudeValue=data.deliveryLatitude??data.latitude;
    let longitudeValue=data.deliveryLongitude??data.longitude;
-   let recoveryMessage='';
-    if(!phoneValue||!addressValue){
-     // ग्राहक के अपने ऑर्डर (दुकानदार/एडमिन ऑर्डर सूची का मूल रिकॉर्ड)
-     // और निजी ऑर्डर रिकॉर्ड, दोनों से संपर्क जानकारी वापस लें।
-     const recoveryRecords=[];
-     const recoveryErrors=[];
-     try{
-      const orderSnap=await getDocs(query(collection(profileDb,'orders'),where('customerUid','==',user.uid)));
-      orderSnap.docs.forEach(orderDoc=>recoveryRecords.push(orderDoc.data()));
-     }catch(orderError){recoveryErrors.push(orderError);console.warn('Customer order recovery failed:',orderError);}
-     try{
-      const privateSnap=await getDocs(query(collection(profileDb,'privateOrders'),where('customerUid','==',user.uid)));
-      privateSnap.docs.forEach(privateDoc=>recoveryRecords.push(privateDoc.data()));
-     }catch(privateError){recoveryErrors.push(privateError);console.warn('Private order recovery failed:',privateError);}
-     for(const orderData of recoveryRecords){
-      const recoveredPhone=String(orderData.customerPhone||orderData.phoneNumber||orderData.phone||orderData.mobileNumber||'').replace(/^\\+91\\s*/,'').trim();
-      const recoveredAddress=String(orderData.deliveryAddress||orderData.address||orderData.fullAddress||'').trim();
-      if(!phoneValue&&recoveredPhone)phoneValue=recoveredPhone;
-      if(!addressValue&&recoveredAddress)addressValue=recoveredAddress;
-      if(latitudeValue==null)latitudeValue=orderData.deliveryLatitude??orderData.latitude;
-      if(longitudeValue==null)longitudeValue=orderData.deliveryLongitude??orderData.longitude;
-      if(phoneValue&&addressValue)break;
-     }
-     if(phoneValue||addressValue){
-      await setDoc(profileRef,{uid:user.uid,role:'customer',...(phoneValue?{phoneNumber:phoneValue}:{}),...(addressValue?{address:addressValue}:{}),...(latitudeValue!=null&&longitudeValue!=null?{deliveryLatitude:latitudeValue,deliveryLongitude:longitudeValue}:{}),updatedAt:serverTimestamp()},{merge:true});
-      recoveryMessage='आपके पुराने ऑर्डर से प्रोफ़ाइल की जानकारी वापस मिल गई है।';
-     }else if(recoveryErrors.length){
-      recoveryMessage='ऑर्डर से जानकारी नहीं मिल पाई। कृपया दोबारा कोशिश करें।';
-     }else{
-      recoveryMessage='पुराने ऑर्डर में मोबाइल नंबर या पता उपलब्ध नहीं मिला।';
-     }
-    }
-    const latitude=Number(latitudeValue);
+   // Profile details come only from this customer's permanent users/{uid} record.
+   const latitude=Number(latitudeValue);
    const longitude=Number(longitudeValue);
    window.selectedDeliveryCoordinates=latitudeValue!=null&&longitudeValue!=null&&Number.isFinite(latitude)&&Number.isFinite(longitude)?{latitude,longitude}:null;
    document.getElementById('profileName').value=data.displayName||data.fullName||data.name||user.displayName||'';
@@ -1055,8 +1024,11 @@ window.saveCustomerProfile=async()=>{
  button.disabled=true;status.textContent='सेव हो रहा है…';
  try{
   const locationData=window.selectedDeliveryCoordinates?{deliveryLatitude:window.selectedDeliveryCoordinates.latitude,deliveryLongitude:window.selectedDeliveryCoordinates.longitude}:{};
-  await setDoc(doc(profileDb,'users',user.uid),{uid:user.uid,role:'customer',displayName,phoneNumber,address,...locationData,updatedAt:serverTimestamp()},{merge:true});
-  status.textContent='आपकी प्रोफ़ाइल सफलतापूर्वक सेव हो गई।';
+  const profileRef=doc(profileDb,'users',user.uid);
+  await setDoc(profileRef,{uid:user.uid,role:'customer',displayName,phoneNumber,address,...locationData,updatedAt:serverTimestamp()},{merge:true});
+  const savedProfile=await getDoc(profileRef);
+  if(!savedProfile.exists()||savedProfile.data().phoneNumber!==phoneNumber||savedProfile.data().address!==address)throw new Error('सेव की पुष्टि नहीं हो सकी। कृपया दोबारा कोशिश करें।');
+  status.textContent='आपकी जानकारी आपके अकाउंट में स्थायी रूप से सेव हो गई। अगली बार लॉगिन पर यही जानकारी मिलेगी।';
  }catch(error){status.textContent='सेव नहीं हुआ: '+(error.code||error.message);}
  finally{button.disabled=false;}
 };
