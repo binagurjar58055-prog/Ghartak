@@ -430,15 +430,11 @@ continueBtn.addEventListener('click',async()=>{
   // Enforce the account's stored role even if a different panel was selected on the login screen.
   const accountProfileRef=doc(db,'users',user.uid),accountProfile=await getDoc(accountProfileRef);
   const accountData=accountProfile.exists()?accountProfile.data():{};
-  // Customer Panel में किसी भी दुकानदार अकाउंट को प्रवेश न दें, भले ही users/{uid} में पुराना customer role हो।
-  const shopAccountsSnap=await getDocs(collection(db,'shops'));
-  const shopApplicationsSnap=await getDocs(collection(db,'shopkeeperApplications'));
-  const signedInEmail=(user.email||'').trim().toLowerCase();
-  const emailBelongsToShop=shopAccountsSnap.docs.some(item=>{const data=item.data();return [data.email,data.ownerEmail].some(value=>String(value||'').trim().toLowerCase()===signedInEmail);});
-  const emailBelongsToShopApplication=shopApplicationsSnap.docs.some(item=>{const data=item.data();return [data.email,data.ownerEmail].some(value=>String(value||'').trim().toLowerCase()===signedInEmail);});
+  // Firestore Rules केवल अपने UID वाले आवेदन को पढ़ने देती हैं; पूरी collections की सूची न पढ़ें।
+  // इससे permission-denied नहीं आएगा और दुकानदार का Customer Panel में प्रवेश भी रुकेगा।
   const accountShopSnap=await getDoc(doc(db,'shops',user.uid));
   const shopApplication=await getDoc(doc(db,'shopkeeperApplications',user.uid));
-  if(emailBelongsToShop||emailBelongsToShopApplication||shopApplication.exists()){
+  if(shopApplication.exists()){
    if(accountShopSnap.exists()&&accountShopSnap.data().ownerUid===user.uid&&accountShopSnap.data().status==='active'){window.location.href='shopkeeper.html';return;}
    const applicationStatus=shopApplication.exists()?shopApplication.data().status:'';
    message(applicationStatus==='pending'?'यह दुकानदार अकाउंट है। आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'यह दुकानदार अकाउंट है। कृपया Shopkeeper Login चुनें; Customer Panel में प्रवेश नहीं मिलेगा।');return;
