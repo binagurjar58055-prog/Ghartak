@@ -13,14 +13,14 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
-      // A user may create only their own basic customer profile.
+      // A user may create only their own basic customer profile; optional fields can be added later.
       allow create: if isAdmin()
         || (isOwner(uid)
           && request.resource.data.keys().hasOnly(['uid','phoneNumber','role','createdAt','displayName','address','deliveryLatitude','deliveryLongitude','updatedAt'])
           && request.resource.data.uid == uid
           && request.resource.data.role == 'customer'
-          && request.resource.data.phoneNumber is string
-          && request.resource.data.address is string);
+          && (!('phoneNumber' in request.resource.data) || request.resource.data.phoneNumber is string)
+          && (!('address' in request.resource.data) || request.resource.data.address is string));
       // Users can update their own contact and delivery profile fields, but not their role.
       allow update: if isAdmin()
         || (isOwner(uid)
@@ -72,7 +72,7 @@ service cloud.firestore {
       allow update: if isAdmin() || (signedIn() && request.auth.uid == shopId
         && resource.data.ownerUid == request.auth.uid
         && resource.data.status == 'active'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shopName','address','alternatePhone','latitude','longitude','shopOpen','updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerName','ownerPhone','phoneNumber','shopName','address','alternatePhone','latitude','longitude','shopOpen','updatedAt'])
         && (resource.data.shopOpenLocked != true || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['shopOpen']))
         && request.resource.data.shopName is string && request.resource.data.shopName.size() > 0
         && request.resource.data.address is string && request.resource.data.address.size() > 0
