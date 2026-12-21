@@ -321,6 +321,14 @@ async function acceptDispatchedOrder(env, shopUid, orderId) {
   if(!response.ok) throw new Error(result.error||"Order could not be accepted");
   return result;
 }
+async function rejectDispatchedOrder(env, shopUid, orderId) {
+  const id=env.ORDER_COORDINATOR.idFromName("order-"+orderId);
+  const coordinator=env.ORDER_COORDINATOR.get(id);
+  const response=await coordinator.fetch("https://coordinator/reject",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId,shopUid})});
+  const result=await response.json();
+  if(!response.ok) throw new Error(result.error||"Order could not be rejected");
+  return result;
+}
 
 async function createRazorpayTestOrder(env, uid) {
   if(!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) throw new Error("Razorpay test keys are not configured");
@@ -487,7 +495,7 @@ export default {
     const cors = corsHeaders(origin);
 
     if (request.method === "OPTIONS" &&
-        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper", "/v1/membership/create-order", "/v1/membership/verify-payment", "/v1/orders/dispatch", "/v1/orders/accept", "/v1/orders/cancel", "/v1/admin/demo-setup"].includes(url.pathname)) {
+        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper", "/v1/membership/create-order", "/v1/membership/verify-payment", "/v1/orders/dispatch", "/v1/orders/accept", "/v1/orders/reject", "/v1/orders/cancel", "/v1/admin/demo-setup"].includes(url.pathname)) {
       if (!ALLOWED_ORIGINS.has(origin)) return json({ ok: false }, 403);
       return new Response(null, { status: 204, headers: cors });
     }
@@ -549,7 +557,7 @@ export default {
     }
 
 
-    if (request.method === "POST" && ["/v1/orders/dispatch","/v1/orders/accept","/v1/orders/cancel"].includes(url.pathname)) {
+    if (request.method === "POST" && ["/v1/orders/dispatch","/v1/orders/accept","/v1/orders/reject","/v1/orders/cancel"].includes(url.pathname)) {
       if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ok:false,error:"Origin not allowed"},403);
       const authorization=request.headers.get("authorization")||"";
       const match=authorization.match(/^Bearer\s+(.+)$/i);
@@ -573,6 +581,8 @@ export default {
           const cancelResult=await cancelResponse.json();
           if(!cancelResponse.ok || !cancelResult.ok) throw new Error(cancelResult.error||"Order could not be cancelled");
           result=cancelResult;
+        } else if(url.pathname==="/v1/orders/reject") {
+          result=await rejectDispatchedOrder(env,identity.uid,payload.orderId);
         } else {
           // The coordinator verifies that this signed-in UID is the shop
           // currently assigned to the order; avoid a second, stricter shop
@@ -679,6 +689,28 @@ export class OrderCoordinator {
       await patchFirestoreDocument(this.env,"orders",body.orderId,{status:"cancelled",dispatchStatus:"cancelled",dispatchSirenActive:false,updatedAt:new Date().toISOString()});
       return json({ok:true,cancelled:true});
     }
+    if(request.method==="POST" && url.pathname==="/reject") {
+      const body=await request.json();
+      const rows=this.ctx.storage.sql.exec("SELECT candidates,current_index,state FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
+      if(!rows.length || rows[0].state!=="waiting") return json({ok:false,error:"Order is no longer waiting for this shop"},409);
+      const candidates=JSON.parse(rows[0].candidates), current=candidates[rows[0].current_index];
+      if(!current || current.uid!==body.shopUid) return json({ok:false,error:"Order is assigned to another shop"},403);
+      const orderDoc=await getFirestoreDocument(this.env,"orders",body.orderId);
+      if(!orderDoc) return json({ok:false,error:"Order not found"},404);
+      const order=firestoreFields(orderDoc.fields);
+      if(order.status!=="placed" || order.shopkeeperUid!==body.shopUid) return json({ok:false,error:"Order is no longer available"},409);
+      this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='routing',stage='done',updated_at=? WHERE order_id=? AND state='waiting'",Date.now(),body.orderId);
+      await this.ctx.storage.deleteAlarm();
+      await patchFirestoreDocument(this.env,"orders",body.orderId,{dispatchStatus:"pending",dispatchSirenActive:false,dispatchUpdatedAt:new Date().toISOString()});
+      const nextIndex=rows[0].current_index+1;
+      if(nextIndex>=candidates.length) {
+        this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='exhausted',stage='done',updated_at=? WHERE order_id=?",Date.now(),body.orderId);
+        await patchFirestoreDocument(this.env,"orders",body.orderId,{dispatchStatus:"no_shop_accepted",dispatchSirenActive:false,dispatchUpdatedAt:new Date().toISOString()});
+        return json({ok:true,rejected:true,noMoreShops:true});
+      }
+      const shop=await this.assignCurrent(body.orderId,candidates,nextIndex);
+      return json({ok:true,rejected:true,nextShop:shop.name,attempt:nextIndex+1});
+    }
     if(request.method==="POST" && url.pathname==="/accept") {
       const body=await request.json();
       const rows=this.ctx.storage.sql.exec("SELECT candidates,current_index,state FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
@@ -708,11 +740,11 @@ export class OrderCoordinator {
     const rows=this.ctx.storage.sql.exec("SELECT order_id,candidates,current_index,stage,state FROM order_dispatch WHERE state='waiting'").toArray();
     if(!rows.length) return;
     const row=rows[0], candidates=JSON.parse(row.candidates);
-    // Give the currently assigned shop two 20-second windows before moving on.
+    // Give the shop 20 seconds of siren, then 10 silent seconds to respond. The order is routed onward after 30 seconds total.
     if(row.stage==="first") {
       this.ctx.storage.sql.exec("UPDATE order_dispatch SET stage='second',updated_at=? WHERE order_id=?",Date.now(),row.order_id);
       await patchFirestoreDocument(this.env,"orders",row.order_id,{dispatchStatus:"pending",dispatchSirenActive:false,dispatchUpdatedAt:new Date().toISOString()});
-      await this.ctx.storage.setAlarm(Date.now()+20000);
+      await this.ctx.storage.setAlarm(Date.now()+10000);
       return;
     }
     const nextIndex=row.current_index+1;
