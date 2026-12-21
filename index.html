@@ -871,7 +871,7 @@ window.openCustomerProfile=async()=>{
   locationStatus.textContent=window.selectedDeliveryCoordinates
     ?'सेव की हुई डिलीवरी लोकेशन उपलब्ध है। मैप पर देखकर बदल सकते हैं।'
     :'डिलीवरी लोकेशन अभी सेव नहीं है। मैप पर जगह चुनकर प्रोफ़ाइल सेव करें।';
-  status.textContent=recoveryMessage;
+  status.textContent='';
  }catch(error){
   status.textContent='प्रोफ़ाइल नहीं खुली: '+(error.code||error.message);
  }
