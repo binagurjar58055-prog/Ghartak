@@ -233,7 +233,7 @@ function renderDeliveryPeople(){
 }
 function renderAdminUsers(users){
  const list=document.getElementById('userList');list.replaceChildren();
- if(!users.length){list.innerHTML='<div class="empty">अभी कोई ग्राहक या दुकानदार अकाउंट उपलब्ध नहीं है।</div>';return;}
+ if(!users.length){list.innerHTML='<div class="empty">अभी कोई Customer Panel अकाउंट उपलब्ध नहीं है।</div>';return;}
  users.forEach(user=>{
   const row=document.createElement('div');row.className='record';
   const isShopAccount=user.accountType==='shopkeeper';
@@ -272,7 +272,7 @@ function renderAdminUsers(users){
   row.append(avatar,main);list.append(row);
  });
 }
-function renderCombinedAdminUsers(){const shopUsers=allShopAccounts.map(shop=>({...shop,accountType:'shopkeeper'}));const merged=[...adminCustomerUsers,...shopUsers.filter(shop=>!adminCustomerUsers.some(user=>user.uid===shop.uid))];renderAdminUsers(merged);}
+function renderCombinedAdminUsers(){const shopEmails=new Set(allShopAccounts.flatMap(shop=>[shop.email,shop.ownerEmail].filter(Boolean).map(value=>String(value).trim().toLowerCase())));const customers=adminCustomerUsers.filter(user=>!shopEmails.has(String(user.email||'').trim().toLowerCase()));adminCustomerCount=customers.length;updateAdminDashboardStats();renderAdminUsers(customers);}
 function renderAdminProductShops(){
  const select=document.getElementById('adminProductShop');if(!select)return;
  const current=select.value;select.replaceChildren();
