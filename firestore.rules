@@ -155,9 +155,14 @@ service cloud.firestore {
         || (signedIn()
           && resource.data.deliveryUid == request.auth.uid
           && activeDelivery(request.auth.uid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
-          && ((request.resource.data.status == 'out_for_delivery' && resource.data.status == 'dispatched')
-            || (request.resource.data.status == 'delivered' && resource.data.status == 'out_for_delivery')));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt','deliveryStartedAt','deliveredAt','completedAt'])
+          && ((request.resource.data.status == 'out_for_delivery'
+              && resource.data.status == 'dispatched'
+              && request.resource.data.deliveryStartedAt is timestamp)
+            || (request.resource.data.status == 'delivered'
+              && resource.data.status == 'out_for_delivery'
+              && request.resource.data.deliveredAt is timestamp
+              && request.resource.data.completedAt is timestamp)));
       allow delete: if isAdmin();
       match /tracking/{trackingId} {
         function parentOrder() {
