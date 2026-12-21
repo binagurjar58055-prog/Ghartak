@@ -270,7 +270,6 @@ async function loadDispatchCandidates(env, order, privateOrder) {
   const lat=privateOrder.deliveryLatitude, lon=privateOrder.deliveryLongitude;
   const hasCustomerLocation=typeof lat==="number" && Number.isFinite(lat) && Math.abs(lat)<=90
     && typeof lon==="number" && Number.isFinite(lon) && Math.abs(lon)<=180;
-  if(!hasCustomerLocation) throw new Error("Customer delivery location is required to find the nearest shops");
   const shopDocuments=[];
   let pageToken=null, pageCount=0;
   do {
@@ -286,12 +285,20 @@ async function loadDispatchCandidates(env, order, privateOrder) {
       && typeof shop.latitude==="number" && Number.isFinite(shop.latitude) && Math.abs(shop.latitude)<=90
       && typeof shop.longitude==="number" && Number.isFinite(shop.longitude) && Math.abs(shop.longitude)<=180);
   const rad=x=>x*Math.PI/180;
-  const distance=shop=>{const dLat=rad(shop.latitude-lat),dLon=rad(shop.longitude-lon);
+  const distance=shop=>{
+    if(!hasCustomerLocation) return null;
+    const dLat=rad(shop.latitude-lat),dLon=rad(shop.longitude-lon);
     const a=Math.sin(dLat/2)**2+Math.cos(rad(lat))*Math.cos(rad(shop.latitude))*Math.sin(dLon/2)**2;
-    return 6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));};
-  shops.sort((a,b)=>distance(a)-distance(b)||a.uid.localeCompare(b.uid));
+    return 6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+  };
+  // Without customer GPS, still dispatch instead of leaving a saved order
+  // unassigned. The customer's chosen shop is moved to the front below;
+  // remaining eligible shops use a stable UID order as a safe fallback.
+  shops.sort((a,b)=>hasCustomerLocation
+    ? distance(a)-distance(b)||a.uid.localeCompare(b.uid)
+    : a.uid.localeCompare(b.uid));
   if(!shops.length) throw new Error("No active subscribed shops with a valid location are available");
-  return shops.map(shop=>({uid:shop.uid,name:shop.shopName||"GharTak दुकान",distanceMeters:Math.round(distance(shop))}));
+  return shops.map(shop=>({uid:shop.uid,name:shop.shopName||"GharTak दुकान",distanceMeters:hasCustomerLocation?Math.round(distance(shop)):null}));
 }
 async function appendOrderDispatchEvent(env, orderId, event) {
  const doc=await getFirestoreDocument(env,"orders",orderId);if(!doc)return;
