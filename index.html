@@ -644,29 +644,32 @@ if(profileAuth){
  document.body.classList.remove('app-loading');
 }
 let customerOrdersUnsubscribe=null,trackingUnsubscribe=null,customerOrderTimer=null;
-window.watchCartOrderState=()=>{
+window.watchCartOrderState=async()=>{
  if(!profileAuth||!profileDb)return;
- profileAuth.authStateReady().then(()=>{
+ const status=document.getElementById('orderStatus');
+ const button=document.getElementById('placeOrderButton');
+ try{
+  await profileAuth.authStateReady();
   const user=profileAuth.currentUser;
-  if(!user){window.renderCartOrderButton?.();return;}
-  const button=document.getElementById('placeOrderButton');
+  if(!user){if(status)status.textContent='अपने ऑर्डर की स्थिति देखने के लिए दोबारा Login करें।';window.renderCartOrderButton?.();return;}
   if(button){button.disabled=true;button.textContent='Checking Order…';}
-  if(window.cartOrderUnsubscribe)window.cartOrderUnsubscribe();
+  // Refresh the Firebase ID token before attaching the customer-only order listener.
+  // This prevents a stale authentication token from causing a false permission-denied.
+  await user.getIdToken(true);
+  if(window.cartOrderUnsubscribe){window.cartOrderUnsubscribe();window.cartOrderUnsubscribe=null;}
   window.cartOrderUnsubscribe=onSnapshot(query(collection(profileDb,'orders'),where('customerUid','==',user.uid)),snap=>{
    const orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>orderTimestampMillis(b.createdAt)-orderTimestampMillis(a.createdAt));
    window.setCartActiveOrder?.(orders.find(order=>!['cancelled','delivered'].includes(String(order.status||'').toLowerCase())&&(order.status==='placed'||['accepted','confirmed','preparing','out_for_delivery','dispatched'].includes(order.status)||!!order.acceptedAt))||null);
   },error=>{
    console.error('Cart order status listener failed:',error);
-   const status=document.getElementById('orderStatus'),button=document.getElementById('placeOrderButton');
-   if(status)status.textContent='ऑर्डर की स्थिति जाँची नहीं जा सकी ('+(error.code||'network-error')+')। दोबारा जाँचें।';
+   if(status)status.textContent='ऑर्डर की स्थिति जाँची नहीं जा सकी ('+(error.code||'network-error')+')। लॉगिन जाँचकर फिर कोशिश करें।';
    if(button){button.disabled=false;button.textContent='Retry Order Check';button.onclick=()=>{button.disabled=true;window.watchCartOrderState();};}
   });
- }).catch(error=>{
-  console.error('Cart auth state failed:',error);
-  const status=document.getElementById('orderStatus'),button=document.getElementById('placeOrderButton');
-  if(status)status.textContent='Login स्थिति जाँची नहीं जा सकी। इंटरनेट जाँचकर दोबारा कोशिश करें।';
+ }catch(error){
+  console.error('Cart order status check failed:',error);
+  if(status)status.textContent='ऑर्डर की स्थिति जाँची नहीं जा सकी ('+(error.code||'network-error')+')। दोबारा जाँचें।';
   if(button){button.disabled=false;button.textContent='Retry Order Check';button.onclick=()=>{button.disabled=true;window.watchCartOrderState();};}
- });
+ }
 };
 function orderTimestampMillis(value){if(value?.toMillis)return value.toMillis();if(value?.toDate)return value.toDate().getTime();if(typeof value==='string'||typeof value==='number'){const n=new Date(value).getTime();return Number.isFinite(n)?n:0;}return 0;}
 function refreshCustomerOrderTimers(){document.querySelectorAll('[data-accepted-deadline]').forEach(el=>{const left=Number(el.dataset.acceptedDeadline)-Date.now();if(left<=0){el.textContent='10 मिनट पूरे — ऑर्डर अभी भी ट्रैक हो रहा है';el.style.color='#b42318';}else{const sec=Math.ceil(left/1000);el.textContent='Dispatch का समय: '+Math.floor(sec/60)+' मिनट '+String(sec%60).padStart(2,'0')+' सेकंड';}});}
