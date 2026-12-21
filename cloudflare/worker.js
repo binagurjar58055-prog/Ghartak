@@ -705,7 +705,7 @@ export class OrderCoordinator {
       const nextIndex=rows[0].current_index+1;
       if(nextIndex>=candidates.length) {
         this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='exhausted',stage='done',updated_at=? WHERE order_id=?",Date.now(),body.orderId);
-        await patchFirestoreDocument(this.env,"orders",body.orderId,{dispatchStatus:"no_shop_accepted",dispatchSirenActive:false,dispatchUpdatedAt:new Date().toISOString()});
+        await patchFirestoreDocument(this.env,"orders",body.orderId,{shopkeeperUid:null,dispatchStatus:"no_shop_accepted",dispatchSirenActive:false,dispatchSirenActive:false,dispatchUpdatedAt:new Date().toISOString()});
         return json({ok:true,rejected:true,noMoreShops:true});
       }
       const shop=await this.assignCurrent(body.orderId,candidates,nextIndex);
@@ -750,7 +750,7 @@ export class OrderCoordinator {
     const nextIndex=row.current_index+1;
     if(nextIndex>=candidates.length) {
       this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='exhausted',stage='done',updated_at=? WHERE order_id=?",Date.now(),row.order_id);
-      await patchFirestoreDocument(this.env,"orders",row.order_id,{dispatchStatus:"no_shop_accepted",dispatchUpdatedAt:new Date().toISOString()});
+      await patchFirestoreDocument(this.env,"orders",row.order_id,{shopkeeperUid:null,dispatchStatus:"no_shop_accepted",dispatchSirenActive:false,dispatchUpdatedAt:new Date().toISOString()});
       return;
     }
     await this.assignCurrent(row.order_id,candidates,nextIndex);
