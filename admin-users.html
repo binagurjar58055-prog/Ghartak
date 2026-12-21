@@ -245,6 +245,16 @@ function renderAdminUsers(users){
   const address=document.createElement('small');address.textContent='पता: '+(user.address||user.deliveryAddress||user.locationAddress||'उपलब्ध नहीं');
   main.append(name,email,phone,address);
   if(!isShopAccount){
+   const blocked=user.customerBlocked===true;
+   const state=document.createElement('span');state.className='pill '+(blocked?'blocked':'');state.textContent=blocked?'BLOCKED · ऑर्डर बंद':'ACTIVE · ऑर्डर चालू';state.style.display='inline-block';state.style.marginTop='6px';main.append(state);
+   const block=document.createElement('button');block.type='button';block.className='btn '+(blocked?'approve':'reject');block.textContent=blocked?'Unblock ग्राहक':'Block ग्राहक';block.style.marginTop='8px';
+   block.onclick=async()=>{
+    if(!confirm(blocked?'इस ग्राहक को Unblock करके ऑर्डर करने दें?':'इस ग्राहक को Block करें? Block होने पर नया ऑर्डर नहीं कर पाएगा।'))return;
+    block.disabled=true;
+    try{await updateDoc(doc(db,'users',user.uid),{customerBlocked:!blocked,customerBlockedAt:serverTimestamp(),customerBlockedBy:adminUser.uid,updatedAt:serverTimestamp()});toast(blocked?'ग्राहक Unblock हो गया। अब ऑर्डर कर सकता है।':'ग्राहक Block हो गया। अब नया ऑर्डर नहीं कर पाएगा।');}
+    catch(e){toast('स्थिति नहीं बदली: '+(e.code||e.message));block.disabled=false;}
+   };
+   main.append(block);
    const edit=document.createElement('button');edit.type='button';edit.className='btn neutral';edit.textContent='जानकारी भरें / बदलें';
    edit.onclick=async()=>{
     const nextName=prompt('ग्राहक का पूरा नाम:',user.displayName||user.fullName||user.name||'');if(nextName===null)return;
