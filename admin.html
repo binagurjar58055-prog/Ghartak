@@ -19,6 +19,7 @@
 .sf-loc b{display:block;font-size:14px}
 .sf-delivery{margin-top:9px;background:#ffdf00;border-radius:13px;padding:9px;text-align:center;font-size:12px;font-weight:900;color:#171717}
 .sf-search{width:100%;margin-top:7px;border:1px solid #dedede;background:#f4f4f4;border-radius:18px;padding:8px 12px;font:inherit;font-size:12px}
+.sf-search-wrap{position:relative}.sf-search-results{position:absolute;z-index:1000;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid #dce6d9;border-radius:10px;box-shadow:0 8px 22px #0002;max-height:260px;overflow:auto}.sf-search-results[hidden],.admin-search-results[hidden]{display:none!important}.sf-search-results button,.admin-search-results button{display:block;width:100%;border:0;border-bottom:1px solid #eef2ec;background:#fff;text-align:left;padding:10px 12px;font:inherit;color:#203126}.sf-search-results button:last-child,.admin-search-results button:last-child{border-bottom:0}.sf-search-results small,.admin-search-results small{display:block;color:#687568;font-size:11px;margin-top:3px}.admin-search-wrap{position:relative}.admin-search-results{position:absolute;z-index:1000;top:calc(100% + 3px);left:0;right:0;background:#fff;border:1px solid #dce6d9;border-radius:10px;box-shadow:0 8px 22px #0002;max-height:240px;overflow:auto}
 .sf-banner{margin-top:11px;border-radius:17px;overflow:hidden;min-height:145px;display:grid;grid-template-columns:1fr 42%;background:linear-gradient(105deg,#07833c 0 49%,#ffdf00 49%);color:white}
 .sf-banner-copy{padding:15px 11px}
 .sf-banner h2{font-size:21px;line-height:1.08;margin:0 0 9px;color:white}
@@ -126,7 +127,7 @@ body{background:#f2f6fc;color:#14233d}
    <div class="sf-loc">📍 आपका लोकेशन<b>लोकेशन चुनें ⌄</b></div>
   </div>
   <div class="sf-delivery">🛵 10–30 मिनट में डिलीवरी</div>
-  <input class="sf-search" type="search" placeholder="🔍 सामान खोजें..." aria-label="सामान खोजें">
+  <div class="sf-search-wrap"><input class="sf-search" type="search" placeholder="🔍 सामान खोजें..." aria-label="सामान खोजें"><div class="sf-search-results" id="storefrontSearchResults" hidden></div></div>
  </div>
  <div class="sf-banner">
   <div class="sf-banner-copy"><h2>सुपर सेविंग्स<br>का मौका!</h2><p>₹100 तक की छूट पाएँ</p></div>
@@ -190,7 +191,28 @@ function show(id){screens.forEach(s=>s.classList.toggle('active',s.id===id));doc
 
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';window.setTimeout(()=>t.style.display='none',2600);}
 const profileButton=document.getElementById('adminProfileButton'),profileMenu=document.getElementById('adminProfileMenu');document.addEventListener('click',e=>{if(profileMenu&&!profileMenu.hidden&&!profileMenu.contains(e.target)&&e.target!==profileButton){profileMenu.hidden=true;profileButton?.setAttribute('aria-expanded','false');}});
-document.querySelectorAll('[data-search]').forEach(input=>input.addEventListener('input',()=>{const target=document.getElementById(input.dataset.search);const q=input.value.toLowerCase();target.querySelectorAll('.record').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'flex':'none');}));
+
+document.querySelectorAll('[data-search]').forEach(input=>{
+ const target=document.getElementById(input.dataset.search),wrap=document.createElement('div'),results=document.createElement('div');
+ wrap.className='admin-search-wrap';input.parentNode.insertBefore(wrap,input);wrap.append(input);
+ results.className='admin-search-results';results.hidden=true;wrap.append(results);
+ input.addEventListener('input',()=>{
+  const q=input.value.trim().toLocaleLowerCase('hi'),records=[...target.querySelectorAll('.record')];
+  records.forEach(record=>record.style.display=!q||record.textContent.toLocaleLowerCase('hi').includes(q)?'flex':'none');
+  results.replaceChildren();if(!q){results.hidden=true;return;}
+  const matches=records.filter(record=>record.textContent.toLocaleLowerCase('hi').includes(q)).slice(0,6);
+  matches.forEach(record=>{
+   const button=document.createElement('button');button.type='button';const title=document.createElement('strong');
+   title.textContent=record.querySelector('strong')?.textContent||record.textContent.trim().slice(0,70);
+   const detail=document.createElement('small');detail.textContent=record.textContent.trim().replace(title.textContent,'').trim().slice(0,100);
+   button.append(title,detail);button.addEventListener('click',()=>{results.hidden=true;record.scrollIntoView({behavior:'smooth',block:'center'});record.style.outline='2px solid #087f3d';setTimeout(()=>record.style.outline='',1400);});
+   results.append(button);
+  });
+  if(!matches.length){const empty=document.createElement('div');empty.textContent='कोई नतीजा नहीं मिला';empty.style.cssText='padding:11px;color:#687568;font-size:12px';results.append(empty);}
+  results.hidden=false;
+ });
+ document.addEventListener('click',event=>{if(!wrap.contains(event.target))results.hidden=true;});
+});
 let approvedDeliveryPeople=[],approvedShopkeepers=[],adminOrders=[],adminUser=null,db=null,auth=null,legacyOrderMigrationRunning=false;
 let adminCustomerCount=0,pendingShopApplicationCount=0,pendingDeliveryApplicationCount=0;
 let pendingShopApplications=[],pendingDeliveryApplications=[];
