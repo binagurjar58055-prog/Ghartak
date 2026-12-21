@@ -161,7 +161,7 @@ let adminCustomerCount=0,pendingShopApplicationCount=0,pendingDeliveryApplicatio
 let pendingShopApplications=[],pendingDeliveryApplications=[];
 function updateAdminDashboardStats(){
  const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
- const subscribedShops=approvedShopkeepers.filter(shop=>shop.subscriptionActive===true&&shop.shopOpen!==false).length;
+ const subscribedShops=approvedShopkeepers.filter(shop=>shop.status==='active'&&shop.subscriptionActive===true&&shop.shopOpen!==false&&shop.shopOpenLocked!==true).length;
  const orderValue=adminOrders.reduce((sum,order)=>{
   if(['cancelled','रद्द'].includes(String(order.status||'').toLowerCase()))return sum;
   const lines=Array.isArray(order.items)?order.items:[];
@@ -396,7 +396,7 @@ function renderAdminOrders(){
   const detail=document.createElement('small');detail.textContent=(order.customerName||'ग्राहक')+' · '+(order.customerPhone||'मोबाइल नहीं')+' · ₹'+finalTotal.toLocaleString('en-IN')+' · '+(order.status||'placed');
   const shopSelect=document.createElement('select');shopSelect.className='search';shopSelect.style.marginTop='8px';shopSelect.style.padding='9px';shopSelect.style.maxWidth='100%';
   const shopFirst=document.createElement('option');shopFirst.value='';shopFirst.textContent='दुकानदार चुनें';shopSelect.append(shopFirst);
-  approvedShopkeepers.filter(shop=>shop.subscriptionActive===true&&shop.shopOpen!==false).forEach(shop=>{const opt=document.createElement('option');opt.value=shop.uid;opt.textContent=shop.shopName||shop.ownerName||shop.uid;shopSelect.append(opt);});
+  approvedShopkeepers.filter(shop=>shop.status==='active'&&shop.subscriptionActive===true&&shop.shopOpen!==false&&shop.shopOpenLocked!==true).forEach(shop=>{const opt=document.createElement('option');opt.value=shop.uid;opt.textContent=shop.shopName||shop.ownerName||shop.uid;shopSelect.append(opt);});
   shopSelect.value=order.shopkeeperUid||'';shopSelect.disabled=order.status!=='placed'||(!!order.dispatchStatus&&order.dispatchStatus!=='no_shop_accepted');
   shopSelect.onchange=async()=>{if(!shopSelect.value)return;shopSelect.disabled=true;try{const shop=approvedShopkeepers.find(x=>x.uid===shopSelect.value);await updateDoc(doc(db,'orders',order.id),{shopkeeperUid:shop.uid,shopName:shop.shopName||shop.ownerName||'दुकान',shopSelectionMode:'manual',updatedAt:serverTimestamp()});toast('दुकानदार चुना गया। ग्राहक ऑर्डर को दोबारा भेज सकता है।');}catch(e){toast('दुकानदार असाइन नहीं हुआ: '+(e.code||e.message));shopSelect.value=order.shopkeeperUid||'';}finally{shopSelect.disabled=false;}};
   const deliverySelect=document.createElement('select');deliverySelect.className='search';deliverySelect.style.marginTop='8px';deliverySelect.style.padding='9px';deliverySelect.style.maxWidth='100%';
