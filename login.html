@@ -331,7 +331,7 @@ body{background:linear-gradient(145deg,#e8f3ff 0%,#fff 52%,#eaf5ff 100%);color:#
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, getDocs, collection, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 const notice=document.getElementById('notice');
 const continueBtn=document.getElementById('continue');
@@ -425,7 +425,12 @@ continueBtn.addEventListener('click',async()=>{
   // Enforce the account's stored role even if a different panel was selected on the login screen.
   const accountProfileRef=doc(db,'users',user.uid),accountProfile=await getDoc(accountProfileRef);
   const accountData=accountProfile.exists()?accountProfile.data():{};
+  // Customer Panel में किसी भी दुकानदार अकाउंट को प्रवेश न दें, भले ही users/{uid} में पुराना customer role हो।
+  const shopAccountsSnap=await getDocs(collection(db,'shops'));
+  const signedInEmail=(user.email||'').trim().toLowerCase();
+  const emailBelongsToShop=shopAccountsSnap.docs.some(item=>{const data=item.data();return [data.email,data.ownerEmail].some(value=>String(value||'').trim().toLowerCase()===signedInEmail);});
   const accountShopSnap=await getDoc(doc(db,'shops',user.uid));
+  if(emailBelongsToShop){message('यह दुकानदार अकाउंट है। कृपया Shopkeeper Login चुनें; Customer Panel में प्रवेश नहीं मिलेगा।');return;}
   if(accountShopSnap.exists()){
    const shopData=accountShopSnap.data();
    if(shopData.ownerUid===user.uid&&shopData.status==='active'){window.location.href='shopkeeper.html';return;}
