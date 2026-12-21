@@ -258,7 +258,7 @@ function renderAdminActivity(){
  const rows=[];
  const toDate=value=>value?.toDate?value.toDate():(typeof value==='string'||typeof value==='number'?new Date(value):null);
  const show=value=>value===undefined||value===null||String(value).trim()===''?'जानकारी उपलब्ध नहीं':String(value);
- const statusLabel=order=>({placed:'नया ऑर्डर',accepted:'स्वीकार किया गया',preparing:'तैयार हो रहा है',dispatched:'Complete',delivered:'डिलीवर हो गया',cancelled:'रद्द'}[order.status]||show(order.status));
+ const statusLabel=order=>order.status==='delivered'?'Complete':order.status==='out_for_delivery'?'Delivery':order.status==='dispatched'?'Picking':order.packingStartedAt?'Picking':order.status==='preparing'?'Processing':(['placed','accepted','confirmed'].includes(order.status)?'Pending':(order.status==='cancelled'?'रद्द':show(order.status)));
  adminOrders.forEach(order=>{
   const shop=approvedShopkeepers.find(x=>x.uid===(order.shopkeeperUid||order.preferredShopUid))||{};
   const delivery=approvedDeliveryPeople.find(x=>x.uid===order.deliveryUid)||{};
@@ -526,7 +526,7 @@ function renderAdminOrders(){
   const title=document.createElement('strong');title.textContent='ऑर्डर '+(order.orderNumber||order.id);
   const unavailable=Array.isArray(order.unavailableItemIndexes)?order.unavailableItemIndexes:[];const adjusted=Array.isArray(order.shopkeeperQuantities)?order.shopkeeperQuantities:(order.items||[]).map((line,index)=>unavailable.includes(index)?0:(Number(line.quantity)||0));const finalTotal=Array.isArray(order.items)?order.items.reduce((sum,line,index)=>sum+(Number(line.unitPrice)||0)*Math.max(0,Number(adjusted[index]??line.quantity)||0),0):Number(order.total||0);
   const queue=queuePosition.get(order.id);
-  const displayStatus=order.status==='dispatched'?'Complete':order.status==='preparing'?(order.packingStartedAt?'Packing':(order.packingComplete?'Packing Complete':'Processing')):order.status==='accepted'?(queue?.isHead?'Processing':'Using'):(order.status||'placed');
+  const displayStatus=order.status==='delivered'?'Complete':order.status==='out_for_delivery'?'Delivery':order.status==='dispatched'?'Picking':order.packingStartedAt?'Picking':order.status==='preparing'?'Processing':order.status==='accepted'?(queue?.isHead?'Processing':'Pending'):(['placed','confirmed'].includes(order.status)?'Pending':(order.status||'Pending'));
   const detail=document.createElement('small');detail.textContent='₹'+finalTotal.toLocaleString('en-IN')+' · '+displayStatus+(queue?' · Using Orders '+queue.position+'/'+queue.total:'');
   const shopSelect=document.createElement('select');shopSelect.className='search';shopSelect.style.marginTop='8px';shopSelect.style.padding='9px';shopSelect.style.maxWidth='100%';
   const shopFirst=document.createElement('option');shopFirst.value='';shopFirst.textContent='दुकानदार चुनें';shopSelect.append(shopFirst);
