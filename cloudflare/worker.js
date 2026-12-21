@@ -293,6 +293,24 @@ async function loadDispatchCandidates(env, order, privateOrder) {
   if(!shops.length) throw new Error("No active subscribed shops with a valid location are available");
   return shops.map(shop=>({uid:shop.uid,name:shop.shopName||"GharTak दुकान",distanceMeters:Math.round(distance(shop))}));
 }
+async function appendOrderDispatchEvent(env, orderId, event) {
+ const doc=await getFirestoreDocument(env,"orders",orderId);if(!doc)return;
+ const order=firestoreFields(doc.fields),history=Array.isArray(order.dispatchLog)?order.dispatchLog:[];
+ history.push({...event,at:new Date().toISOString()});
+ await patchFirestoreDocument(env,"orders",orderId,{dispatchLog:history.slice(-60),dispatchLastEvent:event.label||event.type||"अपडेट",dispatchLastEventAt:new Date().toISOString()});
+}
+async function loadDeliveryCandidates(env, shopUid) {
+ const shopDoc=await getFirestoreDocument(env,"shops",shopUid);if(!shopDoc)throw new Error("Assigned shop location is unavailable");
+ const shop=firestoreFields(shopDoc.fields),lat=shop.latitude,lon=shop.longitude;
+ if(typeof lat!=="number"||!Number.isFinite(lat)||Math.abs(lat)>90||typeof lon!=="number"||!Number.isFinite(lon)||Math.abs(lon)>180)throw new Error("Shop location is required to find nearest delivery partners");
+ const docs=[];let pageToken=null,pages=0;
+ do{const page=await firestoreAdminRequest(env,"/users?pageSize=1000"+(pageToken?"&pageToken="+encodeURIComponent(pageToken):""));docs.push(...(page.documents||[]));pageToken=page.nextPageToken||null;pages++;if(pageToken&&pages>=100)throw new Error("Delivery partner list is too large");}while(pageToken);
+ const now=Date.now(),rad=x=>x*Math.PI/180;
+ const distance=p=>{const dLat=rad(p.deliveryLatitude-lat),dLon=rad(p.deliveryLongitude-lon),a=Math.sin(dLat/2)**2+Math.cos(rad(lat))*Math.cos(rad(p.deliveryLatitude))*Math.sin(dLon/2)**2;return 6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));};
+ const people=docs.map(d=>({uid:d.name.split("/").pop(),...firestoreFields(d.fields)})).filter(p=>(p.role==="delivery"||p.deliveryActive===true)&&p.deliveryActive===true&&p.isOnline===true&&typeof p.deliveryLatitude==="number"&&Number.isFinite(p.deliveryLatitude)&&Math.abs(p.deliveryLatitude)<=90&&typeof p.deliveryLongitude==="number"&&Number.isFinite(p.deliveryLongitude)&&Math.abs(p.deliveryLongitude)<=180&&p.locationUpdatedAt&&Math.abs(now-new Date(p.locationUpdatedAt).getTime())<=180000);
+ people.sort((a,b)=>distance(a)-distance(b)||a.uid.localeCompare(b.uid));
+ return people.map(p=>({uid:p.uid,name:p.displayName||p.name||"डिलीवरी पार्टनर",distanceMeters:Math.round(distance(p))}));
+}
 async function beginOrderDispatch(env, uid, orderId) {
   const orderDoc=await getFirestoreDocument(env,"orders",orderId);
   if(!orderDoc) throw new Error("Order not found");
@@ -500,7 +518,7 @@ export default {
     const cors = corsHeaders(origin);
 
     if (request.method === "OPTIONS" &&
-        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper", "/v1/membership/create-order", "/v1/membership/verify-payment", "/v1/orders/dispatch", "/v1/orders/accept", "/v1/orders/reject", "/v1/orders/cancel", "/v1/admin/demo-setup"].includes(url.pathname)) {
+        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper", "/v1/membership/create-order", "/v1/membership/verify-payment", "/v1/orders/dispatch", "/v1/orders/accept", "/v1/orders/reject", "/v1/orders/accept-delivery", "/v1/orders/reject-delivery", "/v1/orders/cancel", "/v1/admin/demo-setup"].includes(url.pathname)) {
       if (!ALLOWED_ORIGINS.has(origin)) return json({ ok: false }, 403);
       return new Response(null, { status: 204, headers: cors });
     }
@@ -562,7 +580,7 @@ export default {
     }
 
 
-    if (request.method === "POST" && ["/v1/orders/dispatch","/v1/orders/accept","/v1/orders/reject","/v1/orders/cancel"].includes(url.pathname)) {
+    if (request.method === "POST" && ["/v1/orders/dispatch","/v1/orders/accept","/v1/orders/reject","/v1/orders/accept-delivery","/v1/orders/reject-delivery","/v1/orders/cancel"].includes(url.pathname)) {
       if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ok:false,error:"Origin not allowed"},403);
       const authorization=request.headers.get("authorization")||"";
       const match=authorization.match(/^Bearer\s+(.+)$/i);
@@ -588,11 +606,25 @@ export default {
           result=cancelResult;
         } else if(url.pathname==="/v1/orders/reject") {
           result=await rejectDispatchedOrder(env,identity.uid,payload.orderId);
+        } else if(url.pathname==="/v1/orders/accept-delivery"||url.pathname==="/v1/orders/reject-delivery") {
+          const coordinatorId=env.ORDER_COORDINATOR.idFromName("order-"+payload.orderId),coordinator=env.ORDER_COORDINATOR.get(coordinatorId);
+          const action=url.pathname.endsWith("accept-delivery")?"accept-delivery":"reject-delivery";
+          const response=await coordinator.fetch("https://coordinator/"+action,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId:payload.orderId,deliveryUid:identity.uid})});
+          result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"Delivery response failed");
         } else {
-          // The coordinator verifies that this signed-in UID is the shop
-          // currently assigned to the order; avoid a second, stricter shop
-          // profile check that can reject valid active shopkeepers.
           result=await acceptDispatchedOrder(env,identity.uid,payload.orderId);
+          if(result.accepted) {
+            try {
+              const candidates=await loadDeliveryCandidates(env,identity.uid),coordinatorId=env.ORDER_COORDINATOR.idFromName("order-"+payload.orderId),coordinator=env.ORDER_COORDINATOR.get(coordinatorId);
+              const response=await coordinator.fetch("https://coordinator/start-delivery",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId:payload.orderId,shopUid:identity.uid,candidates})});
+              const deliveryResult=await response.json();if(!response.ok||!deliveryResult.ok)throw new Error(deliveryResult.error||"Delivery assignment failed");
+              result.deliveryAssignment=deliveryResult;
+            }catch(deliveryError){
+              await patchFirestoreDocument(env,"orders",payload.orderId,{deliveryUid:null,deliveryDispatchStatus:"no_online_delivery",deliverySirenActive:false});
+              await appendOrderDispatchEvent(env,payload.orderId,{type:"delivery_unavailable",label:"ऑर्डर स्वीकार हुआ, लेकिन ऑनलाइन डिलीवरी पार्टनर उपलब्ध नहीं"});
+              result.deliveryAssignment={noDeliveryAvailable:true};
+            }
+          }
         }
         return json({ok:true,...result},200,cors);
       } catch(error) {
@@ -662,8 +694,16 @@ export class OrderCoordinator {
     // Update coordinator state before exposing the new shop assignment in Firestore.
     this.ctx.storage.sql.exec("UPDATE order_dispatch SET current_index=?, stage='first', state='waiting', updated_at=? WHERE order_id=?",index,Date.now(),orderId);
     await patchFirestoreDocument(this.env,"orders",orderId,{shopkeeperUid:shop.uid,shopName:shop.name,dispatchStatus:"waiting",dispatchSirenActive:true,dispatchAttempt:index+1,dispatchUpdatedAt:new Date().toISOString()});
+    await appendOrderDispatchEvent(this.env,orderId,{type:"shop_offer",label:"दुकान को ऑर्डर भेजा",recipient:shop.name,recipientUid:shop.uid,attempt:index+1,distanceMeters:shop.distanceMeters});
     await this.ctx.storage.setAlarm(Date.now()+20000);
     return shop;
+  }
+  async assignCurrentDelivery(orderId,candidates,index) {
+    const person=candidates[index];
+    this.ctx.storage.sql.exec("UPDATE order_dispatch SET current_index=?,stage='delivery_first',state='waiting',updated_at=? WHERE order_id=?",index,Date.now(),orderId);
+    await patchFirestoreDocument(this.env,"orders",orderId,{deliveryUid:person.uid,deliveryName:person.name,deliveryDispatchStatus:"waiting",deliverySirenActive:true,deliveryDispatchAttempt:index+1,deliveryDistanceMeters:person.distanceMeters,deliveryDispatchUpdatedAt:new Date().toISOString()});
+    await appendOrderDispatchEvent(this.env,orderId,{type:"delivery_offer",label:"डिलीवरी ऑर्डर भेजा",recipient:person.name,recipientUid:person.uid,attempt:index+1,distanceMeters:person.distanceMeters});
+    await this.ctx.storage.setAlarm(Date.now()+20000);return person;
   }
   async fetch(request) {
     const url=new URL(request.url);
@@ -680,6 +720,17 @@ export class OrderCoordinator {
       this.ctx.storage.sql.exec("INSERT INTO order_dispatch(order_id,candidates,current_index,stage,state,updated_at) VALUES(?,?,0,'first','waiting',?)",body.orderId,JSON.stringify(candidates),Date.now());
       const shop=await this.assignCurrent(body.orderId,candidates,0);
       return json({ok:true,started:true,currentShop:shop.name,attempt:1,windowSeconds:20});
+    }
+    if(request.method==="POST" && url.pathname==="/start-delivery") {
+      const body=await request.json();
+      if(typeof body.orderId!=="string"||typeof body.shopUid!=="string"||!Array.isArray(body.candidates))return json({ok:false,error:"Invalid delivery dispatch request"},400);
+      const rows=this.ctx.storage.sql.exec("SELECT state FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
+      if(!rows.length||rows[0].state!=="accepted")return json({ok:false,error:"Shop must accept order first"},409);
+      if(!body.candidates.length){this.ctx.storage.sql.exec("UPDATE order_dispatch SET stage='done',updated_at=? WHERE order_id=?",Date.now(),body.orderId);await patchFirestoreDocument(this.env,"orders",body.orderId,{deliveryUid:null,deliveryDispatchStatus:"no_online_delivery",deliverySirenActive:false});await appendOrderDispatchEvent(this.env,body.orderId,{type:"delivery_unavailable",label:"कोई ऑनलाइन डिलीवरी पार्टनर उपलब्ध नहीं"});return json({ok:true,noDeliveryAvailable:true});}
+      const candidates=body.candidates.slice(0,500);
+      this.ctx.storage.sql.exec("UPDATE order_dispatch SET candidates=?,current_index=0,stage='delivery_first',state='waiting',updated_at=? WHERE order_id=?",JSON.stringify(candidates),Date.now(),body.orderId);
+      const person=await this.assignCurrentDelivery(body.orderId,candidates,0);
+      return json({ok:true,started:true,currentDelivery:person.name,attempt:1,windowSeconds:30});
     }
     if(request.method==="POST" && url.pathname==="/cancel") {
       const body=await request.json();
@@ -717,6 +768,31 @@ export class OrderCoordinator {
       const shop=await this.assignCurrent(body.orderId,candidates,nextIndex);
       return json({ok:true,rejected:true,nextShop:shop.name,attempt:nextIndex+1});
     }
+    if(request.method==="POST" && url.pathname==="/reject-delivery") {
+      const body=await request.json(),rows=this.ctx.storage.sql.exec("SELECT candidates,current_index,state,stage FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
+      if(!rows.length||rows[0].state!=="waiting"||!String(rows[0].stage).startsWith("delivery_"))return json({ok:false,error:"Delivery offer is no longer waiting"},409);
+      const candidates=JSON.parse(rows[0].candidates),current=candidates[rows[0].current_index];
+      if(!current||current.uid!==body.deliveryUid)return json({ok:false,error:"Order assigned to another delivery partner"},403);
+      const orderDoc=await getFirestoreDocument(this.env,"orders",body.orderId);if(!orderDoc)return json({ok:false,error:"Order not found"},404);
+      const order=firestoreFields(orderDoc.fields);if(order.deliveryUid!==body.deliveryUid)return json({ok:false,error:"Delivery assignment changed"},409);
+      this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='routing',stage='done',updated_at=? WHERE order_id=? AND state='waiting'",Date.now(),body.orderId);await this.ctx.storage.deleteAlarm();
+      await appendOrderDispatchEvent(this.env,body.orderId,{type:"delivery_rejected",label:"डिलीवरी पार्टनर ने मना किया",recipient:current.name,recipientUid:current.uid,attempt:rows[0].current_index+1});
+      const nextIndex=rows[0].current_index+1;
+      if(nextIndex>=candidates.length){this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='exhausted',stage='done',updated_at=? WHERE order_id=?",Date.now(),body.orderId);await patchFirestoreDocument(this.env,"orders",body.orderId,{deliveryUid:null,deliveryDispatchStatus:"no_online_delivery",deliverySirenActive:false});await appendOrderDispatchEvent(this.env,body.orderId,{type:"delivery_unavailable",label:"सभी उपलब्ध डिलीवरी पार्टनर ने मना किया"});return json({ok:true,rejected:true,noMoreDelivery:true});}
+      const person=await this.assignCurrentDelivery(body.orderId,candidates,nextIndex);return json({ok:true,rejected:true,nextDelivery:person.name,attempt:nextIndex+1});
+    }
+    if(request.method==="POST" && url.pathname==="/accept-delivery") {
+      const body=await request.json(),rows=this.ctx.storage.sql.exec("SELECT candidates,current_index,state,stage FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
+      if(!rows.length||rows[0].state!=="waiting"||!String(rows[0].stage).startsWith("delivery_"))return json({ok:false,error:"Delivery offer is no longer available"},409);
+      const candidates=JSON.parse(rows[0].candidates),current=candidates[rows[0].current_index];
+      if(!current||current.uid!==body.deliveryUid)return json({ok:false,error:"Order assigned to another delivery partner"},403);
+      const orderDoc=await getFirestoreDocument(this.env,"orders",body.orderId);if(!orderDoc)return json({ok:false,error:"Order not found"},404);
+      const order=firestoreFields(orderDoc.fields);if(order.deliveryUid!==body.deliveryUid)return json({ok:false,error:"Delivery assignment changed"},409);
+      this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='accepted',stage='done',updated_at=? WHERE order_id=?",Date.now(),body.orderId);await this.ctx.storage.deleteAlarm();
+      await patchFirestoreDocument(this.env,"orders",body.orderId,{deliveryDispatchStatus:"accepted",deliveryAcceptedAt:new Date().toISOString(),deliverySirenActive:false,updatedAt:new Date().toISOString()});
+      await appendOrderDispatchEvent(this.env,body.orderId,{type:"delivery_accepted",label:"डिलीवरी पार्टनर ने ऑर्डर स्वीकार किया",recipient:current.name,recipientUid:current.uid,attempt:rows[0].current_index+1});
+      return json({ok:true,accepted:true});
+    }
     if(request.method==="POST" && url.pathname==="/accept") {
       const body=await request.json();
       const rows=this.ctx.storage.sql.exec("SELECT candidates,current_index,state FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
@@ -738,6 +814,7 @@ export class OrderCoordinator {
       await patchFirestoreDocument(this.env,"orders",body.orderId,{status:"accepted",acceptedBy:body.shopUid,acceptedAt:new Date().toISOString(),dispatchStatus:"accepted",shopName:shop.shopName||order.shopName||"GharTak दुकान",shopAddress:shop.address||"",shopPhone:shop.alternatePhone||"",updatedAt:new Date().toISOString()});
       this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='accepted',stage='done',updated_at=? WHERE order_id=?",Date.now(),body.orderId);
       await this.ctx.storage.deleteAlarm();
+      await appendOrderDispatchEvent(this.env,body.orderId,{type:"shop_accepted",label:"दुकान ने ऑर्डर स्वीकार किया",recipient:shop.shopName||"GharTak दुकान",recipientUid:body.shopUid});
       return json({ok:true,accepted:true});
     }
     return json({ok:false,error:"Coordinator endpoint not configured"},404);
@@ -746,21 +823,22 @@ export class OrderCoordinator {
     const rows=this.ctx.storage.sql.exec("SELECT order_id,candidates,current_index,stage,state FROM order_dispatch WHERE state='waiting'").toArray();
     if(!rows.length) return;
     const row=rows[0], candidates=JSON.parse(row.candidates);
-    // Give the shop 20 seconds of siren, then 10 silent seconds to respond. The order is routed onward after 30 seconds total.
-    if(row.stage==="first") {
-      this.ctx.storage.sql.exec("UPDATE order_dispatch SET stage='second',updated_at=? WHERE order_id=?",Date.now(),row.order_id);
-      await patchFirestoreDocument(this.env,"orders",row.order_id,{dispatchStatus:"pending",dispatchSirenActive:false,dispatchUpdatedAt:new Date().toISOString()});
-      await this.ctx.storage.setAlarm(Date.now()+10000);
-      return;
+    const isDelivery=String(row.stage).startsWith("delivery_");
+    const firstStage=isDelivery?"delivery_first":"first",secondStage=isDelivery?"delivery_second":"second";
+    if(row.stage===firstStage) {
+      this.ctx.storage.sql.exec("UPDATE order_dispatch SET stage=?,updated_at=? WHERE order_id=?",secondStage,Date.now(),row.order_id);
+      await patchFirestoreDocument(this.env,"orders",row.order_id,isDelivery?{deliveryDispatchStatus:"waiting",deliverySirenActive:false,deliveryDispatchUpdatedAt:new Date().toISOString()}:{dispatchStatus:"pending",dispatchSirenActive:false,dispatchUpdatedAt:new Date().toISOString()});
+      await this.ctx.storage.setAlarm(Date.now()+10000);return;
     }
-    const currentShop=candidates[row.current_index];
-    await incrementShopRejectedOrderCount(this.env,currentShop?.uid);
+    const current=candidates[row.current_index];
+    if(isDelivery)await appendOrderDispatchEvent(this.env,row.order_id,{type:"delivery_timeout",label:"डिलीवरी पार्टनर से जवाब नहीं मिला",recipient:current?.name,recipientUid:current?.uid,attempt:row.current_index+1});
+    else{await incrementShopRejectedOrderCount(this.env,current?.uid);await appendOrderDispatchEvent(this.env,row.order_id,{type:"shop_timeout",label:"दुकान से जवाब नहीं मिला",recipient:current?.name,recipientUid:current?.uid,attempt:row.current_index+1});}
     const nextIndex=row.current_index+1;
-    if(nextIndex>=candidates.length) {
+    if(nextIndex>=candidates.length){
       this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='exhausted',stage='done',updated_at=? WHERE order_id=?",Date.now(),row.order_id);
-      await patchFirestoreDocument(this.env,"orders",row.order_id,{shopkeeperUid:null,dispatchStatus:"no_shop_accepted",dispatchSirenActive:false,dispatchUpdatedAt:new Date().toISOString()});
-      return;
+      await patchFirestoreDocument(this.env,"orders",row.order_id,isDelivery?{deliveryUid:null,deliveryDispatchStatus:"no_online_delivery",deliverySirenActive:false}:{shopkeeperUid:null,dispatchStatus:"no_shop_accepted",dispatchSirenActive:false,dispatchUpdatedAt:new Date().toISOString()});
+      if(isDelivery)await appendOrderDispatchEvent(this.env,row.order_id,{type:"delivery_unavailable",label:"सभी ऑनलाइन डिलीवरी पार्टनर से जवाब नहीं मिला"});return;
     }
-    await this.assignCurrent(row.order_id,candidates,nextIndex);
+    if(isDelivery)await this.assignCurrentDelivery(row.order_id,candidates,nextIndex);else await this.assignCurrent(row.order_id,candidates,nextIndex);
   }
 }
