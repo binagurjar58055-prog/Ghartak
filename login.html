@@ -369,7 +369,7 @@ document.getElementById('backToPanels').addEventListener('click',()=>{
  roleButtons.forEach(item=>{item.classList.remove('selected');item.setAttribute('aria-pressed','false');item.querySelector('.tick').textContent='';});
  placeLoginForm();updateMode();clearMessage();
 });
-if(requestedRole==='delivery'){const deliveryButton=roleButtons.find(b=>b.dataset.role==='delivery');if(deliveryButton)deliveryButton.click();if(new URLSearchParams(location.search).get('mode')==='signup'){createMode=true;updateMode();}}
+if(requestedRole==='delivery'||requestedRole==='customer'){const deliveryButton=roleButtons.find(b=>b.dataset.role==='delivery');if(deliveryButton)deliveryButton.click();if(new URLSearchParams(location.search).get('mode')==='signup'){createMode=true;updateMode();}}
 if(!firebaseConfigured){message('Firebase की Web App config अभी उपलब्ध नहीं है। firebase-config.js जाँचें。');continueBtn.disabled=true;}
 else{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);}
 document.getElementById('toggleMode').addEventListener('click',()=>{createMode=!createMode;updateMode();clearMessage();});
@@ -418,7 +418,10 @@ continueBtn.addEventListener('click',async()=>{
    if(application.exists()){const status=application.data().status;message(status==='pending'?'आपका डिलीवरी आवेदन Admin की मंज़ूरी का इंतज़ार कर रहा है।':'आपके आवेदन का स्टेटस: '+status);return;}
    message('इस ID का डिलीवरी आवेदन नहीं मिला। नया अकाउंट बनाने के लिए Signup चुनें और पूरी जानकारी भरें।');return;
   }
-  if(selectedRole==='shopkeeper'){
+  if(selectedRole==='customer'&&/^demo\\d+\\.shop@ghartak\\.test$/i.test((user.email||'').trim())){
+    await signOut(auth);message('यह Demo दुकान का अकाउंट है। ग्राहक पैनल खोलने के लिए Customer अकाउंट से Login करें।');return;
+   }
+   if(selectedRole==='shopkeeper'){
    const isDemoShopAccount=/^demo\\d+\\.shop@ghartak\\.test$/.test((user.email||'').trim().toLowerCase());
    if(isGharTakOwner||isDemoShopAccount){window.location.href='shopkeeper.html';return;}
    const shopSnap=await getDoc(doc(db,'shops',user.uid));
