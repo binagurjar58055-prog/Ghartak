@@ -11,6 +11,7 @@ service cloud.firestore {
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
     function customerNotBlocked(uid) {
       return !exists(/databases/$(database)/documents/users/$(uid))
+        || !('customerBlocked' in get(/databases/$(database)/documents/users/$(uid)).data)
         || get(/databases/$(database)/documents/users/$(uid)).data.customerBlocked != true;
     }
     function activeDelivery(uid) { return signedIn() && get(/databases/$(database)/documents/users/$(uid)).data.deliveryActive != false; }
