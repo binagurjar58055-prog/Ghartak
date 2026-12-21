@@ -282,7 +282,7 @@ async function loadDispatchCandidates(env, order, privateOrder) {
   } while(pageToken);
   const shops=shopDocuments
     .map(doc=>({uid:doc.name.split("/").pop(),...firestoreFields(doc.fields)}))
-    .filter(shop=>shop.status==="active" && shop.subscriptionActive===true && shop.shopOpen!==false
+    .filter(shop=>shop.status==="active" && shop.subscriptionActive===true && shop.shopOpen!==false && shop.shopOpenLocked!==true
       && typeof shop.latitude==="number" && Number.isFinite(shop.latitude) && Math.abs(shop.latitude)<=90
       && typeof shop.longitude==="number" && Number.isFinite(shop.longitude) && Math.abs(shop.longitude)<=180);
   const rad=x=>x*Math.PI/180;
