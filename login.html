@@ -417,7 +417,8 @@ continueBtn.addEventListener('click',async()=>{
    message('इस ID का डिलीवरी आवेदन नहीं मिला। नया अकाउंट बनाने के लिए Signup चुनें और पूरी जानकारी भरें।');return;
   }
   if(selectedRole==='shopkeeper'){
-   if(isGharTakOwner){window.location.href='shopkeeper.html';return;}
+   const isDemoShopAccount=/^demo\\d+\\.shop@ghartak\\.test$/.test((user.email||'').trim().toLowerCase());
+   if(isGharTakOwner||isDemoShopAccount){window.location.href='shopkeeper.html';return;}
    const shopSnap=await getDoc(doc(db,'shops',user.uid));
    if(shopSnap.exists()&&shopSnap.data().ownerUid===user.uid&&shopSnap.data().status==='active'){window.location.href='shopkeeper.html';return;}
    const applicationRef=doc(db,'shopkeeperApplications',user.uid),application=await getDoc(applicationRef);
