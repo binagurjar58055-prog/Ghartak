@@ -328,9 +328,8 @@ async function beginOrderDispatch(env, uid, orderId) {
   const preferredShopUid=typeof order.preferredShopUid==="string" ? order.preferredShopUid : "";
   if(preferredShopUid) {
     const preferredIndex=candidates.findIndex(shop=>shop.uid===preferredShopUid);
-    if(preferredIndex<0) {
-      throw new Error("ग्राहक की चुनी हुई दुकान अभी ऑर्डर लेने के लिए उपलब्ध नहीं है। कृपया दूसरी दुकान चुनकर दोबारा ऑर्डर करें।");
-    }
+    // If the selected shop is ineligible, keep its catalog visible and
+    // route the order to the nearest eligible shop instead.
     if(preferredIndex>0) candidates.unshift(candidates.splice(preferredIndex,1)[0]);
   }
   const id=env.ORDER_COORDINATOR.idFromName("order-"+orderId);
