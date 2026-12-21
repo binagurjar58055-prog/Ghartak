@@ -165,6 +165,7 @@ header.top .brand strong,header.top .brand small{color:#fff}
 <section id="shopProfileSection" style="display:none;background:#fff;border-radius:14px;padding:13px;margin:0 0 14px">
  <strong>🏪 दुकान की जानकारी</strong>
  <p style="font-size:12px;color:#687568;margin:5px 0 10px">ग्राहकों को आपकी दुकान दिखाने के लिए नाम, पता और लोकेशन भरें।</p>
+ <label for="shopOwnerName" style="display:block;font-size:12px;font-weight:700;margin:7px 0 3px">दुकानदार का नाम</label><input id="shopOwnerName" type="text" maxlength="80" placeholder="दुकानदार का पूरा नाम" style="width:100%;padding:11px;border:1px solid #dce6d9;border-radius:9px;margin:4px 0">
  <label for="shopDisplayName" style="display:block;font-size:12px;font-weight:700;margin:7px 0 3px">दुकान का नाम <span style="color:#c62828">*</span></label><input id="shopDisplayName" required aria-required="true" placeholder="दुकान का नाम भरें" style="width:100%;padding:11px;border:1px solid #dce6d9;border-radius:9px;margin:4px 0">
  <label for="shopDisplayAddress" style="display:block;font-size:12px;font-weight:700;margin:7px 0 3px">दुकान का पूरा पता <span style="color:#c62828">*</span></label><input id="shopDisplayAddress" required aria-required="true" placeholder="दुकान का पूरा पता भरें" style="width:100%;padding:11px;border:1px solid #dce6d9;border-radius:9px;margin:4px 0">
  <label for="shopAlternatePhone" style="display:block;font-size:12px;font-weight:700;margin:7px 0 3px">मोबाइल नंबर <span style="color:#c62828">*</span></label><div style="display:flex;gap:8px;align-items:center;margin:4px 0"><span style="padding:11px 13px;background:#e8f4e8;border:1px solid #ccd9cc;border-radius:9px;font-weight:bold">+91</span><input id="shopAlternatePhone" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" required aria-required="true" placeholder="10 अंकों का मोबाइल नंबर" style="flex:1;min-width:0;width:100%;padding:11px;border:1px solid #dce6d9;border-radius:9px"></div>
@@ -686,6 +687,7 @@ async function loadShopProfile(){
   const complete=shopSnap.exists()&&data.status==='active'&&data.shopName&&data.address&&typeof data.latitude==='number'&&typeof data.longitude==='number';
   document.getElementById('shopProfileSection').style.display=complete?'none':'block';
   document.getElementById('saveShopProfile').textContent=shopSnap.exists()?'दुकान की जानकारी अपडेट करें':'दुकान की जानकारी सेव करें';
+  document.getElementById('shopOwnerName').value=data.ownerName||data.ownerFullName||userData.displayName||userData.name||userData.fullName||currentUser.displayName||application.ownerName||application.name||'';
   document.getElementById('shopDisplayName').value=data.shopName||application.shopName||'';
   document.getElementById('shopDisplayAddress').value=data.address||'';
   document.getElementById('shopAlternatePhone').value=data.alternatePhone||'';
@@ -693,11 +695,12 @@ async function loadShopProfile(){
   document.getElementById('profileShopName').textContent='दुकान: '+(data.shopName||'जानकारी उपलब्ध नहीं');
   document.getElementById('profileShopAddress').textContent='पता: '+(data.address||'जानकारी उपलब्ध नहीं');
   const loc=document.getElementById('profileShopLocation');loc.textContent='';if(complete){const a=document.createElement('a');a.href='https://www.google.com/maps?q='+data.latitude+','+data.longitude;a.target='_blank';a.rel='noopener';a.textContent='📍 नक्शे पर दुकान की लोकेशन देखें';loc.append(a);}else loc.textContent='लोकेशन उपलब्ध नहीं';
-  document.getElementById('profileOwnerName').textContent='नाम: '+(userData.name||userData.fullName||application.ownerName||application.name||'जानकारी उपलब्ध नहीं');
-  const ownerPhone=[currentUser.phoneNumber,userData.phone,userData.mobile,userData.phoneNumber,userData.mobileNumber,userData.ownerPhone,application.phone,application.mobile,application.phoneNumber,application.mobileNumber,application.ownerPhone,data.ownerPhone,data.phone,data.mobile,data.phoneNumber,data.mobileNumber].find(value=>value!==undefined&&value!==null&&String(value).trim()!=='');
+  document.getElementById('profileOwnerName').textContent='नाम: '+(data.ownerName||data.ownerFullName||userData.displayName||userData.name||userData.fullName||currentUser.displayName||application.ownerName||application.name||'नाम उपलब्ध नहीं — Edit Details में भरें');
+  const ownerPhone=[currentUser.phoneNumber,userData.phoneNumber,userData.mobileNumber,userData.phone,userData.mobile,userData.ownerPhone,application.phoneNumber,application.mobileNumber,application.phone,application.mobile,application.ownerPhone,data.ownerPhone,data.phoneNumber,data.mobileNumber,data.phone,data.mobile,data.alternatePhone].find(value=>value!==undefined&&value!==null&&String(value).trim()!=='');
   const ownerPhoneText=ownerPhone?String(ownerPhone).trim().replace(/^\+91\s*/, ''):'';
   document.getElementById('profileOwnerPhone').textContent='मोबाइल: '+(ownerPhoneText?' +91 '+ownerPhoneText:'जानकारी उपलब्ध नहीं');
-  document.getElementById('profileAlternatePhone').textContent='दूसरा मोबाइल: '+(data.alternatePhone?' +91 '+String(data.alternatePhone).replace(/^\+91\s*/, ''):'नहीं दिया गया');
+  const secondPhone=data.secondPhone||data.secondaryPhone||data.alternatePhone2||'';
+  document.getElementById('profileAlternatePhone').textContent='दूसरा मोबाइल: '+(secondPhone?' +91 '+String(secondPhone).replace(/^\\+91\\s*/, ''):'नहीं दिया गया');
   document.getElementById('profileOwnerEmail').textContent='ईमेल: '+(userData.email||application.email||currentUser.email||'जानकारी उपलब्ध नहीं');
   status.textContent='दुकान की जानकारी जाँच लें और सेव करें।';
  }catch(e){status.textContent='जानकारी नहीं खुली: '+(e.code||e.message);}
@@ -710,11 +713,11 @@ document.getElementById('shopLocationButton').onclick=()=>{
  navigator.geolocation.getCurrentPosition(pos=>{shopPoint={latitude:pos.coords.latitude,longitude:pos.coords.longitude};showShopLocation();fillAddressFromLocation(shopPoint.latitude,shopPoint.longitude);},error=>{status.textContent=error.code===1?'लोकेशन की अनुमति नहीं मिली। फोन की सेटिंग में अनुमति दें।':error.code===2?'लोकेशन नहीं मिल पाई। GPS चालू करके फिर कोशिश करें।':'लोकेशन मिलने में समय लगा। फिर कोशिश करें।';},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
 };
 document.getElementById('saveShopProfile').onclick=async()=>{
- const name=document.getElementById('shopDisplayName').value.trim(),address=document.getElementById('shopDisplayAddress').value.trim(),alternatePhone=document.getElementById('shopAlternatePhone').value.replace(/\D/g,'').trim(),status=document.getElementById('shopProfileStatus'),button=document.getElementById('saveShopProfile');
+ const ownerName=document.getElementById('shopOwnerName').value.trim(),name=document.getElementById('shopDisplayName').value.trim(),address=document.getElementById('shopDisplayAddress').value.trim(),alternatePhone=document.getElementById('shopAlternatePhone').value.replace(/\D/g,'').trim(),status=document.getElementById('shopProfileStatus'),button=document.getElementById('saveShopProfile');
  if(!name||!address||!shopPoint){status.textContent='दुकान का नाम, पूरा पता और लोकेशन भरें।';return;}
  if(alternatePhone.length!==10){status.textContent='मोबाइल नंबर के 10 अंक भरना जरूरी है।';return;}
  button.disabled=true;
- try{await setDoc(doc(db,'shops',currentUser.uid),{ownerUid:currentUser.uid,status:'active',shopName:name,address,alternatePhone,latitude:shopPoint.latitude,longitude:shopPoint.longitude,updatedAt:serverTimestamp()},{merge:true});await loadShopProfile();showMessage('दुकान की जानकारी अपडेट हो गई। Store Profile में दुकान और दुकानदार की पूरी जानकारी देख सकते हैं।');openStoreProfile();}
+ try{await setDoc(doc(db,'shops',currentUser.uid),{ownerUid:currentUser.uid,status:'active',ownerName,shopName:name,address,alternatePhone,latitude:shopPoint.latitude,longitude:shopPoint.longitude,updatedAt:serverTimestamp()},{merge:true});await loadShopProfile();showMessage('दुकान की जानकारी अपडेट हो गई। Store Profile में दुकान और दुकानदार की पूरी जानकारी देख सकते हैं।');openStoreProfile();}
  catch(e){status.textContent='सेव नहीं हुआ: '+(e.code||e.message);}
  finally{button.disabled=false;}
 };
@@ -738,7 +741,7 @@ function jump(id){document.getElementById(id).scrollIntoView({behavior:'smooth',
 document.getElementById('viewOrders').onclick=()=>jump('ordersTitle');
 document.getElementById('navOrders').onclick=()=>jump('ordersTitle');
 document.getElementById('navProducts').onclick=()=>jump('products');
-function openStoreProfile(){document.getElementById('mainMenu').style.display='none';document.getElementById('storeProfileView').style.display='block';document.getElementById('storeProfileView').scrollIntoView({behavior:'smooth',block:'start'});}
+async function openStoreProfile(){document.getElementById('mainMenu').style.display='none';await loadShopProfile();document.getElementById('storeProfileView').style.display='block';document.getElementById('storeProfileView').scrollIntoView({behavior:'smooth',block:'start');}
 document.getElementById('menuToggle').onclick=()=>{const menu=document.getElementById('mainMenu');menu.style.display=menu.style.display==='none'?'block':'none';};
 
 document.getElementById('openStoreProfile').onclick=openStoreProfile;
