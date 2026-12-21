@@ -430,6 +430,8 @@ continueBtn.addEventListener('click',async()=>{
   // Enforce the account's stored role even if a different panel was selected on the login screen.
   const accountProfileRef=doc(db,'users',user.uid),accountProfile=await getDoc(accountProfileRef);
   const accountData=accountProfile.exists()?accountProfile.data():{};
+  // पहले से Customer के रूप में दर्ज खाते को दुकानदार की collections जाँचे बिना सीधे Customer Panel में भेजें।
+  if(accountData.role==='customer'||accountData.role==='user'){window.location.href='index.html';return;}
   // Firestore Rules केवल अपने UID वाले आवेदन को पढ़ने देती हैं; पूरी collections की सूची न पढ़ें।
   // इससे permission-denied नहीं आएगा और दुकानदार का Customer Panel में प्रवेश भी रुकेगा।
   const accountShopSnap=await getDoc(doc(db,'shops',user.uid));
