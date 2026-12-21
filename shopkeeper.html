@@ -683,6 +683,17 @@ function renderOrders(){
   const tag=document.createElement('span');tag.className='tag'+(accepted?' ready':'');
   tag.textContent=order.status==='delivered'?'Complete':order.status==='out_for_delivery'?'Delivery':order.status==='dispatched'?'Picking':order.packingStartedAt?'Picking':order.status==='preparing'?'Processing':accepted?(isHead?'Processing':'Pending'):'Pending';
   info.append(title,detail);item.append(info,tag);
+  if(order.status==='dispatched'){
+   detail.style.display='none';
+   tag.className='tag ready';tag.textContent='Completed';
+   item.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 8px;border-bottom:1px solid #edf1eb;cursor:pointer';
+   item.setAttribute('role','button');item.tabIndex=0;
+   item.setAttribute('aria-label','Completed ऑर्डर '+(order.orderNumber||order.id)+' की डिटेल देखें');
+   item.addEventListener('click',()=>showCompletedOrderDetails(order));
+   item.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();showCompletedOrderDetails(order);}});
+   orderList.append(item);
+   return;
+  }
   if(accepted&&order.acceptedAt&&['accepted','preparing'].includes(order.status)){
    const deadline=orderAcceptedMillis(order)+600000;
    if(Number.isFinite(deadline)){const timer=document.createElement('small');timer.dataset.shopkeeperDispatchDeadline=String(deadline);timer.style.cssText='display:block;width:100%;margin-top:5px;color:#9a6700;font-weight:800';const left=deadline-Date.now();if(left>0){const sec=Math.ceil(left/1000);timer.textContent='Dispatch Timer: '+Math.floor(sec/60)+' मिनट '+String(sec%60).padStart(2,'0')+' सेकंड';}else{timer.textContent='10 मिनट पूरे';timer.style.display='none';}item.append(timer);}
