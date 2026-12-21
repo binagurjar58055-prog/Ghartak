@@ -261,6 +261,13 @@ async function patchFirestoreDocument(env, collection, id, fields) {
   const body = {fields:Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,/(At|UpdatedAt)$/.test(k) && typeof v==="string" ? {timestampValue:v} : toFirestoreValue(v)]))};
   return firestoreAdminRequest(env, "/" + collection + "/" + encodeURIComponent(id) + "?" + mask, {method:"PATCH",body:JSON.stringify(body)});
 }
+async function incrementShopRejectedOrderCount(env, shopUid) {
+  if(!shopUid) return;
+  const shopDoc=await getFirestoreDocument(env,"shops",shopUid);
+  if(!shopDoc) return;
+  const shop=firestoreFields(shopDoc.fields);
+  await patchFirestoreDocument(env,"shops",shopUid,{rejectedOrderCount:Math.max(0,Number(shop.rejectedOrderCount)||0)+1});
+}
 async function loadDispatchCandidates(env, order, privateOrder) {
   const lat=privateOrder.deliveryLatitude, lon=privateOrder.deliveryLongitude;
   const hasCustomerLocation=typeof lat==="number" && Number.isFinite(lat) && Math.abs(lat)<=90
@@ -701,6 +708,7 @@ export class OrderCoordinator {
       if(order.status!=="placed" || order.shopkeeperUid!==body.shopUid) return json({ok:false,error:"Order is no longer available"},409);
       this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='routing',stage='done',updated_at=? WHERE order_id=? AND state='waiting'",Date.now(),body.orderId);
       await this.ctx.storage.deleteAlarm();
+      await incrementShopRejectedOrderCount(this.env,body.shopUid);
       await patchFirestoreDocument(this.env,"orders",body.orderId,{dispatchStatus:"pending",dispatchSirenActive:false,dispatchUpdatedAt:new Date().toISOString()});
       const nextIndex=rows[0].current_index+1;
       if(nextIndex>=candidates.length) {
@@ -747,6 +755,8 @@ export class OrderCoordinator {
       await this.ctx.storage.setAlarm(Date.now()+10000);
       return;
     }
+    const currentShop=candidates[row.current_index];
+    await incrementShopRejectedOrderCount(this.env,currentShop?.uid);
     const nextIndex=row.current_index+1;
     if(nextIndex>=candidates.length) {
       this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='exhausted',stage='done',updated_at=? WHERE order_id=?",Date.now(),row.order_id);
