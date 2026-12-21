@@ -178,8 +178,10 @@ function render(){
   const article=list.querySelector('[data-order-id="'+CSS.escape(o.id)+'"]');if(!article)return;
   const wrap=document.createElement('div');wrap.className='delivery-stage-control';
   const waiting=o.deliveryDispatchStatus==='waiting';
+  const assignedToThisPartner=o.deliveryUid===currentUser.uid;
   let mode='',label='',hint='',disabled=false;
-  if(waiting){mode='offer';label='स्वीकार करें';hint='स्वीकार करने के लिए दाईं ओर • मना करने के लिए बाईं ओर स्लाइड करें';}
+  if(o.status==='dispatched'&&assignedToThisPartner&&o.deliveryStage!=='picked'){mode='pick';label='Picking';hint='दुकान से सामान प्राप्त करने के बाद दबाएँ';}
+  else if(waiting){mode='offer';label='स्वीकार करें';hint='स्वीकार करने के लिए दाईं ओर • मना करने के लिए बाईं ओर स्लाइड करें';}
   else if(o.deliveryDispatchStatus==='accepted'&&o.status==='dispatched'&&o.deliveryStage!=='picked'){mode='pick';label='Picking';hint='दुकान से सामान प्राप्त करने के बाद दबाएँ';}
   else if(o.deliveryStage==='picked'&&o.status==='dispatched'){mode='delivery';label='Delivery';hint='डिलीवरी शुरू करने के लिए दाईं ओर स्लाइड करें';}
   else if(o.status==='out_for_delivery'){mode='delivered';label='Delivered';hint='ग्राहक को सामान देने के बाद दबाएँ';}
