@@ -616,8 +616,27 @@ if(profileAuth){
  // Wait for Firebase Auth's own initialization promise, then read the persisted session.
  profileAuth.authStateReady().then(async()=>{
   const user=profileAuth.currentUser;
-  if(user)await loadCustomerShops();
-  else document.getElementById('shopStatus').textContent='दुकानें देखने के लिए लॉगिन करें।';
+  if(user){
+   // Customer panel is protected independently of the login-page redirect.
+   // A shop document, shopkeeper application, or shopkeeper role means this is not a customer account.
+   const [shopAccount,shopApplication,accountProfile]=await Promise.all([
+    getDoc(doc(profileDb,'shops',user.uid)),
+    getDoc(doc(profileDb,'shopkeeperApplications',user.uid)),
+    getDoc(doc(profileDb,'users',user.uid))
+   ]);
+   const storedRole=accountProfile.exists()?String(accountProfile.data().role||'').toLowerCase():'';
+   if(shopAccount.exists()||shopApplication.exists()||storedRole==='shopkeeper'){
+    await signOut(profileAuth);
+    window.location.replace('login.html?role=shopkeeper');
+    return;
+   }
+   if(storedRole&&storedRole!=='customer'&&storedRole!=='user'){
+    await signOut(profileAuth);
+    window.location.replace('login.html');
+    return;
+   }
+   await loadCustomerShops();
+  }else document.getElementById('shopStatus').textContent='दुकानें देखने के लिए लॉगिन करें।';
  }).catch(e=>{
   document.getElementById('shopStatus').textContent='लॉगिन जाँच पूरी नहीं हुई: '+(e.code||'कनेक्शन की समस्या');
  }).finally(()=>document.body.classList.remove('app-loading'));
