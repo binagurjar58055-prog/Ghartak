@@ -622,6 +622,10 @@ if(profileAuth){
    return;
   }
   await loadCustomerShops();
+  if(new URLSearchParams(window.location.search).get('openProfile')==='1'){
+   window.history.replaceState({},document.title,window.location.pathname);
+   window.openCustomerProfile?.();
+  }
  }).catch(e=>{
   const status=document.getElementById('shopStatus');
   if(status)status.textContent='ग्राहक पैनल की जाँच पूरी नहीं हुई: '+(e.code||e.message||'कनेक्शन की समस्या');
@@ -852,7 +856,7 @@ window.openCustomerProfile=async()=>{
   const user=profileAuth.currentUser;
   if(!user){
    overlay.style.display='none';
-   window.location.href='login.html';
+   window.location.href='login.html?next=profile';
    return;
   }
   email.textContent=user.email||'आपकी जानकारी';
