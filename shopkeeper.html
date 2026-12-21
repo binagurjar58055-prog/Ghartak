@@ -665,11 +665,11 @@ function renderOrders(){
  const orderScrollY=window.scrollY;
  if(orderList.contains(document.activeElement))document.activeElement.blur();
  orderList.replaceChildren();
- const activeQueue=orders.filter(o=>orderIsAccepted(o)&&['accepted','preparing'].includes(o.status)).sort((a,b)=>orderAcceptedMillis(a)-orderAcceptedMillis(b));
+ const isShopkeeperCompleted=o=>o.packingComplete===true||['dispatched','out_for_delivery','delivered','completed'].includes(String(o.status||'').toLowerCase());
+ const activeQueue=orders.filter(o=>!isShopkeeperCompleted(o)&&orderIsAccepted(o)&&['accepted','preparing'].includes(o.status)).sort((a,b)=>orderAcceptedMillis(a)-orderAcceptedMillis(b));
  const activeIds=new Set(activeQueue.map(o=>o.id));
  const queueHead=activeQueue[0]||null;
- const placed=orders.filter(o=>o.status==='placed'&&!orderIsAccepted(o)).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
- const isShopkeeperCompleted=o=>o.packingComplete===true||['dispatched','out_for_delivery','delivered','completed'].includes(String(o.status||'').toLowerCase());
+ const placed=orders.filter(o=>!isShopkeeperCompleted(o)&&o.status==='placed'&&!orderIsAccepted(o)).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
  const ordered=[...activeQueue,...placed];
  if(!ordered.length){orderList.innerHTML='<p style="padding:14px 0;color:#687568;font-size:12px">अभी कोई नया ऑर्डर नहीं है।</p>';syncOrderSiren();}
  ordered.forEach((order,index)=>{
