@@ -435,7 +435,7 @@ function showApplications(applications){
    try{
     const applicationRef=doc(db,'shopkeeperApplications',application.uid),shopRef=doc(db,'shops',application.uid),batch=writeBatch(db);
     batch.update(applicationRef,{status:decision==='approve'?'approved':'rejected',reviewedAt:serverTimestamp(),reviewedBy:adminUser.uid});
-    batch.set(shopRef,decision==='approve'?{ownerUid:application.uid,status:'active',approvedAt:serverTimestamp()}:{ownerUid:application.uid,status:'rejected',subscriptionActive:false,shopOpen:false,updatedAt:serverTimestamp()},{merge:true});
+    batch.set(shopRef,decision==='approve'?{ownerUid:application.uid,status:'active',shopName:application.shopName||'GharTak दुकान',shopPhoto:application.shopPhoto||'',address:application.address||'',subscriptionActive:false,shopOpen:true,approvedAt:serverTimestamp()}:{ownerUid:application.uid,status:'rejected',subscriptionActive:false,shopOpen:false,updatedAt:serverTimestamp()},{merge:true});
     await batch.commit();
     toast(decision==='approve'?'दुकानदार अप्रूव हो गया।':'आवेदन रिजेक्ट हो गया।');
    }catch(error){toast('कार्रवाई नहीं हुई: '+(error.code||error.message));approve.disabled=false;reject.disabled=false;}
