@@ -634,7 +634,7 @@ function showCompletedOrderDetails(order){
  addLine('ग्राहक का नाम:',order.customerName||order.name||order.userName);
  addLine('मोबाइल नंबर:',order.customerPhone||order.phoneNumber||order.phone||order.mobileNumber);
  addLine('डिलीवरी का पता:',order.deliveryAddress||order.address||order.fullAddress);
- addLine('भुगतान का तरीका:',order.paymentMethod||order.paymentMode||order.paymentType);
+ const paymentRaw=String(order.paymentMethod||order.paymentMode||order.paymentType||'').toLowerCase().replace(/[ -]/g,'_');addLine('भुगतान का तरीका:',(['cod','cash_on_delivery','cashondelivery'].includes(paymentRaw)?'Cash on Delivery (COD)':(['prepaid','online','online_payment','paid','upi','card','netbanking','prepaid_online'].includes(paymentRaw)?'Prepaid (ऑनलाइन भुगतान)':'उपलब्ध नहीं'));
  const created=order.createdAt?.toDate?order.createdAt.toDate():order.createdAt?new Date(order.createdAt):null;
  if(created&&!Number.isNaN(created.getTime()))addLine('ऑर्डर की तारीख:',created.toLocaleString('hi-IN'));
  if(order.status==='dispatched'&&order.deliveryDispatchStatus!=='accepted'&&order.deliveryStage!=='picked'){
@@ -650,7 +650,7 @@ function renderOrderHistory(){
  const historyList=document.getElementById('shopOrderHistory');
  if(!historyList)return;
  historyList.replaceChildren();
- const completedOrders=orders.filter(order=>order.packingComplete===true||['dispatched','out_for_delivery','delivered','completed'].includes(String(order.status||'').toLowerCase())).sort((a,b)=>(b.dispatchedAt?.seconds||b.packedAt?.seconds||b.updatedAt?.seconds||0)-(a.dispatchedAt?.seconds||a.packedAt?.seconds||a.updatedAt?.seconds||0));
+ const completedOrders=orders.filter(order=>['dispatched','out_for_delivery','delivered','completed'].includes(String(order.status||'').toLowerCase())).sort((a,b)=>(b.dispatchedAt?.seconds||b.packedAt?.seconds||b.updatedAt?.seconds||0)-(a.dispatchedAt?.seconds||a.packedAt?.seconds||a.updatedAt?.seconds||0));
  if(!completedOrders.length){const empty=document.createElement('p');empty.textContent='अभी कोई Complete ऑर्डर नहीं है।';empty.style.cssText='padding:12px 0;color:#687568;font-size:12px';historyList.append(empty);return;}
  completedOrders.forEach(order=>{
   const item=document.createElement('button');item.type='button';item.className='order';item.style.cssText='width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #edf1eb;cursor:pointer;color:inherit';item.setAttribute('aria-label','ऑर्डर की पूरी डिटेल देखें');item.addEventListener('click',()=>showCompletedOrderDetails(order));
@@ -670,7 +670,7 @@ function renderOrders(){
  const orderScrollY=window.scrollY;
  if(orderList.contains(document.activeElement))document.activeElement.blur();
  orderList.replaceChildren();
- const isShopkeeperCompleted=o=>o.packingComplete===true||['dispatched','out_for_delivery','delivered','completed'].includes(String(o.status||'').toLowerCase());
+ const isShopkeeperCompleted=o=>['dispatched','out_for_delivery','delivered','completed'].includes(String(o.status||'').toLowerCase());
  const activeQueue=orders.filter(o=>!isShopkeeperCompleted(o)&&orderIsAccepted(o)&&['accepted','preparing'].includes(o.status)).sort((a,b)=>orderAcceptedMillis(a)-orderAcceptedMillis(b));
  const activeIds=new Set(activeQueue.map(o=>o.id));
  const queueHead=activeQueue[0]||null;
