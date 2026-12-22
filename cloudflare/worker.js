@@ -650,6 +650,18 @@ export default {
           result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"Delivery response failed");
         } else {
           result=await acceptDispatchedOrder(env,identity.uid,payload.orderId);
+          if(result.accepted) {
+            try {
+              const candidates=await loadDeliveryCandidates(env,identity.uid),coordinatorId=env.ORDER_COORDINATOR.idFromName("order-"+payload.orderId),coordinator=env.ORDER_COORDINATOR.get(coordinatorId);
+              const response=await coordinator.fetch("https://coordinator/start-delivery",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId:payload.orderId,shopUid:identity.uid,candidates})});
+              const deliveryResult=await response.json();if(!response.ok||!deliveryResult.ok)throw new Error(deliveryResult.error||"Delivery assignment failed");
+              result.deliveryAssignment=deliveryResult;
+            }catch(deliveryError){
+              await patchFirestoreDocument(env,"orders",payload.orderId,{deliveryUid:null,deliveryDispatchStatus:"no_online_delivery",deliverySirenActive:false});
+              await appendOrderDispatchEvent(env,payload.orderId,{type:"delivery_unavailable",label:"ऑर्डर स्वीकार हुआ, लेकिन ऑनलाइन डिलीवरी पार्टनर उपलब्ध नहीं"});
+              result.deliveryAssignment={noDeliveryAvailable:true};
+            }
+          }
         }
         return json({ok:true,...result},200,cors);
       } catch(error) {
