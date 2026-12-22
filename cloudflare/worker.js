@@ -766,7 +766,8 @@ export class OrderCoordinator {
       const orderDoc=await getFirestoreDocument(this.env,"orders",body.orderId);
       if(!orderDoc)return json({ok:false,error:"Order not found"},404);
       const order=firestoreFields(orderDoc.fields);
-      if(order.status!=="dispatched"||order.packingComplete!==true)return json({ok:false,error:"Shop must complete packing first"},409);
+      if(!["accepted","preparing","dispatched"].includes(order.status))return json({ok:false,error:"Shop must accept order first"},409);
+      if((order.acceptedBy||order.shopkeeperUid)!==body.shopUid)return json({ok:false,error:"Order shop assignment mismatch"},403);
       if(order.deliveryDispatchStatus==="accepted"||order.deliveryStage==="picked")return json({ok:true,alreadyAccepted:true});
       if(rows[0].state==="waiting"&&String(rows[0].stage).startsWith("delivery_"))return json({ok:true,alreadyStarted:true});
       if(!["accepted","exhausted"].includes(rows[0].state))return json({ok:false,error:"Order is not ready for delivery dispatch"},409);
