@@ -634,7 +634,7 @@ function showCompletedOrderDetails(order){
  addLine('ग्राहक का नाम:',order.customerName||order.name||order.userName);
  addLine('मोबाइल नंबर:',order.customerPhone||order.phoneNumber||order.phone||order.mobileNumber);
  addLine('डिलीवरी का पता:',order.deliveryAddress||order.address||order.fullAddress);
- const paymentRaw=String(order.paymentMethod||order.paymentMode||order.paymentType||'').toLowerCase().replace(/[ -]/g,'_');addLine('भुगतान का तरीका:',(['cod','cash_on_delivery','cashondelivery'].includes(paymentRaw)?'Cash on Delivery (COD)':(['prepaid','online','online_payment','paid','upi','card','netbanking','prepaid_online'].includes(paymentRaw)?'Prepaid (ऑनलाइन भुगतान)':'उपलब्ध नहीं'));
+ const paymentRaw=String(order.paymentMethod||order.paymentMode||order.paymentType||'').toLowerCase().replace(/[ -]/g,'_');const paymentText=['cod','cash_on_delivery','cashondelivery'].includes(paymentRaw)?'Cash on Delivery (COD)':['prepaid','online','online_payment','paid','upi','card','netbanking','prepaid_online'].includes(paymentRaw)?'Prepaid (ऑनलाइन भुगतान)':'उपलब्ध नहीं';addLine('भुगतान का तरीका:',paymentText);
  const created=order.createdAt?.toDate?order.createdAt.toDate():order.createdAt?new Date(order.createdAt):null;
  if(created&&!Number.isNaN(created.getTime()))addLine('ऑर्डर की तारीख:',created.toLocaleString('hi-IN'));
  if(order.status==='dispatched'&&order.deliveryDispatchStatus!=='accepted'&&order.deliveryStage!=='picked'){
