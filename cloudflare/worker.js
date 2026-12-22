@@ -761,13 +761,18 @@ export class OrderCoordinator {
     if(request.method==="POST" && url.pathname==="/start-delivery") {
       const body=await request.json();
       if(typeof body.orderId!=="string"||typeof body.shopUid!=="string"||!Array.isArray(body.candidates))return json({ok:false,error:"Invalid delivery dispatch request"},400);
-      const rows=this.ctx.storage.sql.exec("SELECT state,stage FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
-      if(!rows.length)return json({ok:false,error:"Shop must accept order first"},409);
+      let rows=this.ctx.storage.sql.exec("SELECT state,stage FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
       const orderDoc=await getFirestoreDocument(this.env,"orders",body.orderId);
       if(!orderDoc)return json({ok:false,error:"Order not found"},404);
       const order=firestoreFields(orderDoc.fields);
       if(!["accepted","preparing","dispatched"].includes(order.status))return json({ok:false,error:"Shop must accept order first"},409);
       if((order.acceptedBy||order.shopkeeperUid)!==body.shopUid)return json({ok:false,error:"Order shop assignment mismatch"},403);
+      // Admin/manual assignments may not have a normal shop-dispatch queue row.
+      // Recreate the accepted state so immediate delivery offers work for them too.
+      if(!rows.length){
+        this.ctx.storage.sql.exec("INSERT INTO order_dispatch(order_id,candidates,current_index,stage,state,updated_at) VALUES(?,?,0,'done','accepted',?)",body.orderId,"[]",Date.now());
+        rows=this.ctx.storage.sql.exec("SELECT state,stage FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
+      }
       if(order.deliveryDispatchStatus==="accepted"||order.deliveryStage==="picked")return json({ok:true,alreadyAccepted:true});
       if(rows[0].state==="waiting"&&String(rows[0].stage).startsWith("delivery_"))return json({ok:true,alreadyStarted:true});
       if(!["accepted","exhausted"].includes(rows[0].state))return json({ok:false,error:"Order is not ready for delivery dispatch"},409);
