@@ -276,10 +276,11 @@ header .delivery{font-size:10px;font-weight:700;padding:6px 10px;line-height:1.2
 <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=500" alt="ताज़ा सब्जियां">
 </section>
 
-<section id="shopChooser" style="background:#fff;border:1px solid #e5ebe5;border-radius:12px;padding:8px 9px;margin:7px 0">
- <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap"><h2 style="margin:0;font-size:15px">🏪 दुकान चुनें</h2><div style="display:flex;gap:5px;flex-wrap:wrap"><button type="button" id="preferredShops" style="border:0;border-radius:7px;background:#174ea6;color:#fff;padding:6px 7px;font-size:11px;font-weight:800">❤️ पसंद की दुकानें</button><button type="button" id="nearbyShops" style="border:0;border-radius:7px;background:#087f3d;color:#fff;padding:6px 7px;font-size:11px;font-weight:800">📍 नज़दीकी दुकान</button></div></div>
- <p id="shopStatus" class="muted" style="font-size:10px;margin:4px 0">दुकानें लोड हो रही हैं…</p>
- <div id="shopChoices" style="display:grid;gap:5px"></div>
+<section id="shopChooser" style="background:#fff;border:1px solid #e5ebe5;border-radius:14px;padding:12px;margin:8px 0">
+ <h2 style="margin:0 0 8px;font-size:17px">🟢 सक्रियता सूची</h2><p id="shopStatus" class="muted" style="font-size:11px;margin:4px 0">दुकानें लोड हो रही हैं…</p>
+ <div id="shopChoices" style="display:flex;gap:10px;overflow-x:auto;padding:8px 2px;scrollbar-width:thin"></div>
+ <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><b>❤️ पसंद की दुकानें</b><button type="button" id="preferredShops" style="border:0;background:#eef7f0;color:#087f3d;padding:7px 10px;border-radius:8px;font-weight:800">सभी देखें</button></div><div id="favoriteShopChoices" style="display:flex;gap:10px;overflow-x:auto;padding:10px 2px"></div>
+ <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><b>📍 नज़दीकी दुकानें</b><button type="button" id="nearbyShops" style="border:0;background:#eef7f0;color:#087f3d;padding:7px 10px;border-radius:8px;font-weight:800">लोकेशन देखें</button></div><div id="nearbyShopChoices" style="display:flex;gap:10px;overflow-x:auto;padding:10px 2px"></div>
 </section>
 <div id="shopListOverlay" style="display:none;position:fixed;inset:0;background:#0008;z-index:30;align-items:center;justify-content:center;padding:12px" onclick="if(event.target===this)closeShopList()"><section style="width:min(520px,100%);max-height:85vh;overflow:auto;background:#fff;border-radius:16px;padding:15px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 id="shopListTitle" style="margin:0;font-size:19px">दुकान चुनें</h2><button type="button" onclick="closeShopList()" style="border:0;border-radius:8px;background:#eee;padding:9px 12px;font-weight:800">✕ बंद करें</button></div><p id="shopListStatus" class="muted" style="font-size:12px;margin:9px 0">दुकानें लोड हो रही हैं…</p><div id="shopListChoices" style="display:grid;gap:8px"></div></section></div>
 
@@ -716,10 +717,15 @@ async function loadCustomerShops(){
 function renderShopChoices(shops,targetId='shopChoices',statusId='shopStatus'){
  const status=document.getElementById(statusId),holder=document.getElementById(targetId);
  if(targetId==='shopChoices'){
-  holder.style.display='grid';
-  holder.innerHTML=shops.length?shops.map((s,i)=>'<div style="border:1px solid #e2e8e2;border-radius:9px;padding:8px 10px;background:#fff;font-size:12px;font-weight:700">'+(i+1)+'. '+escapeHtml(s.shopName||'GharTak दुकान')+' <span style="color:#087f3d;font-weight:800">· ऑर्डर उपलब्ध</span></div>').join(''):'<div class="muted"></div>';
-  status.textContent=shops.length+' उपलब्ध दुकानें दिखाई जा रही हैं।';
-  return;
+  const favorites=JSON.parse(localStorage.getItem('ghartakFavoriteShops')||'[]');
+  const card=s=>'<div style="flex:0 0 88px;width:88px;text-align:center"><button type="button" data-shop="'+s.uid+'" style="width:76px;height:76px;border-radius:50%;padding:3px;border:2px solid #12a85a;background:#fff"><img src="'+escapeHtml(s.shopPhoto||'')+'" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover" onerror="this.style.display=\'none\'"></button><div style="font-size:11px;font-weight:700;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escapeHtml(s.shopName||'GharTak दुकान')+'</div><button type="button" data-fav="'+s.uid+'" style="border:0;background:transparent;color:#d12b56;font-size:12px">'+(favorites.includes(s.uid)?'♥ पसंदीदा':'♡ पसंद करें')+'</button></div>';
+  holder.innerHTML=shops.length?shops.map(card).join(''):'<span class="muted">अभी सदस्यता वाली सक्रिय दुकानें नहीं हैं।</span>';
+  const fav=shops.filter(s=>favorites.includes(s.uid));
+  document.getElementById('favoriteShopChoices').innerHTML=fav.length?fav.map(card).join(''):'<span class="muted" style="font-size:12px">दुकान के ♡ बटन से पसंदीदा सूची बनाएँ।</span>';
+  const near=nearbyCustomerPoint?[...shops].sort((a,b)=>distance(a)-distance(b)):shops;
+  document.getElementById('nearbyShopChoices').innerHTML=near.length?near.map(card).join(''):'<span class="muted">अभी दुकानें नहीं हैं।</span>';
+  [holder,document.getElementById('favoriteShopChoices'),document.getElementById('nearbyShopChoices')].forEach(el=>{el.querySelectorAll('[data-shop]').forEach(b=>b.addEventListener('click',()=>{const shop=shops.find(s=>s.uid===b.dataset.shop);if(shop)selectCustomerShop(shop,true);}));el.querySelectorAll('[data-fav]').forEach(b=>b.addEventListener('click',()=>{let ids=JSON.parse(localStorage.getItem('ghartakFavoriteShops')||'[]');ids=ids.includes(b.dataset.fav)?ids.filter(id=>id!==b.dataset.fav):[...ids,b.dataset.fav];localStorage.setItem('ghartakFavoriteShops',JSON.stringify(ids));renderShopChoices(shops);}));});
+  status.textContent=shops.length+' सदस्यता वाली सक्रिय दुकानें। फोटो दबाकर सामान देखें।';return;
  }
  if(!shops.length){status.textContent='अभी कोई उपलब्ध दुकान नहीं है।';holder.innerHTML='';return;}
  const sorted=[...shops];
@@ -762,8 +768,8 @@ async function selectCustomerShop(shop,manual=false,restoring=false){
   if(!rows.length)document.getElementById('products').innerHTML='<div class="empty">इस दुकान ने अभी सामान नहीं जोड़ा है। दूसरी दुकान चुनें।</div>';
  },e=>{document.getElementById('shopStatus').textContent='सामान नहीं खुला: '+(e.code||e.message);});
 }
-document.getElementById('preferredShops').textContent='🏪 सभी दुकानें';
-document.getElementById('preferredShops').addEventListener('click',()=>openShopList('all'));
+document.getElementById('preferredShops').textContent='❤️ पसंदीदा दुकानें';
+document.getElementById('preferredShops').addEventListener('click',()=>openShopList('favorites'));
 document.getElementById('nearbyShops').addEventListener('click',()=>{
  window.shopListMode='nearby';
  const status=document.getElementById('shopListStatus');
