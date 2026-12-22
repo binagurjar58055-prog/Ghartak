@@ -562,6 +562,11 @@ window.renderCartOrderButton=renderCartOrderButton;
 window.setCartActiveOrder=orders=>{
  // Every active/new order is shown in the cart; completed/old orders remain in Orders.
  const activeOrders=Array.isArray(orders)?orders:(orders?[orders]:[]);
+ // Keep the just-submitted order at the top while Firestore serverTimestamp settles.
+ if(window.latestCustomerOrderId){
+  const latestIndex=activeOrders.findIndex(order=>order.id===window.latestCustomerOrderId);
+  if(latestIndex>0)activeOrders.unshift(activeOrders.splice(latestIndex,1)[0]);
+ }
  cartActiveOrder=activeOrders[0]||null;
  const status=document.getElementById('orderStatus');
  if(status){
@@ -669,7 +674,10 @@ window.watchCartOrderState=async()=>{
   await user.getIdToken(true);
   if(window.cartOrderUnsubscribe){window.cartOrderUnsubscribe();window.cartOrderUnsubscribe=null;}
   window.cartOrderUnsubscribe=onSnapshot(query(collection(profileDb,'orders'),where('customerUid','==',user.uid)),snap=>{
-   const orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>orderTimestampMillis(b.createdAt)-orderTimestampMillis(a.createdAt));
+   const orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{
+    if(window.latestCustomerOrderId){if(a.id===window.latestCustomerOrderId)return -1;if(b.id===window.latestCustomerOrderId)return 1;}
+    return orderTimestampMillis(b.createdAt,b.createdAtClientMs)-orderTimestampMillis(a.createdAt,a.createdAtClientMs);
+   });
    const activeOrders=orders.filter(order=>{
     const state=String(order.status||'').toLowerCase();
     return !['cancelled','delivered','completed'].includes(state)&&(state==='placed'||['accepted','confirmed','preparing','out_for_delivery','dispatched','picking'].includes(state)||!!order.acceptedAt);
@@ -686,7 +694,7 @@ window.watchCartOrderState=async()=>{
   if(button){button.disabled=false;button.textContent='Retry Order Check';button.onclick=()=>{button.disabled=true;window.watchCartOrderState();};}
  }
 };
-function orderTimestampMillis(value){if(value?.toMillis)return value.toMillis();if(value?.toDate)return value.toDate().getTime();if(typeof value==='string'||typeof value==='number'){const n=new Date(value).getTime();return Number.isFinite(n)?n:0;}return 0;}
+function orderTimestampMillis(value,fallback=0){if(value?.toMillis)return value.toMillis();if(value?.toDate)return value.toDate().getTime();if(typeof value==='string'||typeof value==='number'){const n=new Date(value).getTime();if(Number.isFinite(n))return n;}return Number(fallback)||0;}
 function refreshCustomerOrderTimers(){document.querySelectorAll('[data-accepted-deadline]').forEach(el=>{const left=Number(el.dataset.acceptedDeadline)-Date.now();if(left<=0){el.textContent='10 मिनट पूरे — ऑर्डर अभी भी ट्रैक हो रहा है';el.style.color='#b42318';}else{const sec=Math.ceil(left/1000);el.textContent='Dispatch का समय: '+Math.floor(sec/60)+' मिनट '+String(sec%60).padStart(2,'0')+' सेकंड';}});}
 async function loadCustomerShops(){
  const status=document.getElementById('shopStatus');
@@ -1022,7 +1030,7 @@ window.placeOrder=async()=>{
   const now=new Date();
   const orderRef=doc(collection(profileDb,'orders'));
   const orderNumber='GH-'+now.getFullYear().toString().slice(-2)+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+orderRef.id.toUpperCase();
-  const orderData={orderNumber,customerUid:user.uid,privateReady:true,items,total,paymentMethod:'cash_on_delivery',status:'placed',createdAt:serverTimestamp(),orderSelectionContext:{category:active,search:document.getElementById('search')?.value||'',scrollY:window.scrollY||0},...(selectedShop?{preferredShopUid:selectedShop.uid}:{}),shopSelectionMode:selectedShopManually?'manual':'auto'};
+  const orderData={orderNumber,customerUid:user.uid,privateReady:true,items,total,paymentMethod:'cash_on_delivery',status:'placed',createdAt:serverTimestamp(),createdAtClientMs:now.getTime(),orderSelectionContext:{category:active,search:document.getElementById('search')?.value||'',scrollY:window.scrollY||0},...(selectedShop?{preferredShopUid:selectedShop.uid}:{}),shopSelectionMode:selectedShopManually?'manual':'auto'};
   const privateData={customerUid:user.uid,customerName:name,customerPhone:phone,deliveryAddress:address,...(hasDeliveryLocation?{deliveryLatitude,deliveryLongitude}:{})};
   const batch=writeBatch(profileDb);
   batch.set(orderRef,orderData);
@@ -1041,7 +1049,9 @@ window.placeOrder=async()=>{
    dispatchMessage='ऑर्डर सेव हो गया है, लेकिन दुकान तक नहीं पहुँचा: '+(dispatchError.message||'कनेक्शन की समस्या')+'। कृपया सहायता से संपर्क करें।';
   }
   cart={};render();updateCount();saveCustomerCart();status.textContent=dispatchMessage;
-  cartActiveOrder={id:orderRef.id,status:'placed',orderNumber};renderCartOrderButton();
+  window.latestCustomerOrderId=orderRef.id;
+  cartActiveOrder={id:orderRef.id,status:'placed',orderNumber};
+  window.setCartActiveOrder?.([cartActiveOrder]);
  }catch(error){
   status.textContent='ऑर्डर सेव नहीं हुआ: '+(error.code||error.message);
   button.disabled=false;
