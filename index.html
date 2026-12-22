@@ -554,9 +554,9 @@ function cartOrderIsActive(order){
 }
 function renderCartOrderButton(){
  const button=document.getElementById('placeOrderButton');if(!button)return;
- if(cartOrderIsActive(cartActiveOrder)&&cartActiveOrder.status==='placed'&&!cartActiveOrder.acceptedAt){button.textContent='Cancel Order';button.disabled=false;button.onclick=window.cancelCartOrder;}
- else if(cartOrderIsActive(cartActiveOrder)){button.textContent='Order Confirmed';button.disabled=true;button.onclick=window.placeOrder;}
- else{button.textContent='ऑर्डर करें';button.disabled=false;button.onclick=window.placeOrder;}
+ button.textContent='नया ऑर्डर करें';
+ button.disabled=false;
+ button.onclick=window.placeOrder;
 }
 window.renderCartOrderButton=renderCartOrderButton;
 window.setCartActiveOrder=order=>{
@@ -970,8 +970,6 @@ window.cancelCartOrder=async()=>{
 window.placeOrder=async()=>{
  const status=document.getElementById('orderStatus');
  const button=document.getElementById('placeOrderButton');
- if(cartOrderIsActive(cartActiveOrder)&&cartActiveOrder.status==='placed'&&!cartActiveOrder.acceptedAt){window.cancelCartOrder();return;}
- if(cartOrderIsActive(cartActiveOrder)){renderCartOrderButton();return;}
  const keys=Object.keys(cart).filter(k=>Number.isInteger(Number(k))&&p[Number(k)]&&Number(cart[k])>0);
  if(!keys.length){status.textContent='आपका कार्ट खाली है या सामान उपलब्ध नहीं है। पहले सामान जोड़ें।';return;}
  if(!profileAuth||!profileDb){status.textContent='सर्वर कनेक्ट नहीं है। कृपया बाद में कोशिश करें।';return;}
