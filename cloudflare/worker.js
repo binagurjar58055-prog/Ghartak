@@ -354,6 +354,27 @@ async function acceptDispatchedOrder(env, shopUid, orderId) {
   if(!response.ok) throw new Error(result.error||"Order could not be accepted");
   return result;
 }
+async function beginDeliveryDispatch(env, shopUid, orderId) {
+  const orderDoc=await getFirestoreDocument(env,"orders",orderId);
+  if(!orderDoc) throw new Error("Order not found");
+  const order=firestoreFields(orderDoc.fields);
+  if(order.status!=="dispatched" || order.packingComplete!==true) throw new Error("दुकान के Complete करने के बाद ही डिलीवरी पार्टनर भेज सकते हैं");
+  if((order.acceptedBy||order.shopkeeperUid)!==shopUid) throw new Error("आप इस ऑर्डर की दुकान नहीं हैं");
+  if(order.deliveryDispatchStatus==="accepted" || order.deliveryStage==="picked") return {ok:true,alreadyAccepted:true};
+  try {
+    const candidates=await loadDeliveryCandidates(env,shopUid);
+    const coordinatorId=env.ORDER_COORDINATOR.idFromName("order-"+orderId),coordinator=env.ORDER_COORDINATOR.get(coordinatorId);
+    const response=await coordinator.fetch("https://coordinator/start-delivery",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId,shopUid,candidates})});
+    const result=await response.json();
+    if(!response.ok||!result.ok) throw new Error(result.error||"Delivery assignment failed");
+    return result;
+  } catch(error) {
+    await patchFirestoreDocument(env,"orders",orderId,{deliveryUid:null,deliveryDispatchStatus:"no_online_delivery",deliverySirenActive:false});
+    await appendOrderDispatchEvent(env,orderId,{type:"delivery_unavailable",label:"ऑर्डर Complete है, लेकिन अभी ऑनलाइन डिलीवरी पार्टनर उपलब्ध नहीं"});
+    if(String(error.message||"").includes("Shop must") || String(error.message||"").includes("Order is not ready")) throw error;
+    return {ok:true,noDeliveryAvailable:true};
+  }
+}
 async function rejectDispatchedOrder(env, shopUid, orderId) {
   const id=env.ORDER_COORDINATOR.idFromName("order-"+orderId);
   const coordinator=env.ORDER_COORDINATOR.get(id);
@@ -528,7 +549,7 @@ export default {
     const cors = corsHeaders(origin);
 
     if (request.method === "OPTIONS" &&
-        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper", "/v1/membership/create-order", "/v1/membership/verify-payment", "/v1/orders/dispatch", "/v1/orders/accept", "/v1/orders/reject", "/v1/orders/accept-delivery", "/v1/orders/reject-delivery", "/v1/orders/pick-delivery", "/v1/orders/cancel", "/v1/admin/demo-setup"].includes(url.pathname)) {
+        ["/v1/auth/verify", "/v1/auth/verify-shopkeeper", "/v1/membership/create-order", "/v1/membership/verify-payment", "/v1/orders/dispatch", "/v1/orders/dispatch-delivery", "/v1/orders/accept", "/v1/orders/reject", "/v1/orders/accept-delivery", "/v1/orders/reject-delivery", "/v1/orders/pick-delivery", "/v1/orders/cancel", "/v1/admin/demo-setup"].includes(url.pathname)) {
       if (!ALLOWED_ORIGINS.has(origin)) return json({ ok: false }, 403);
       return new Response(null, { status: 204, headers: cors });
     }
@@ -590,7 +611,7 @@ export default {
     }
 
 
-    if (request.method === "POST" && ["/v1/orders/dispatch","/v1/orders/accept","/v1/orders/reject","/v1/orders/accept-delivery","/v1/orders/reject-delivery","/v1/orders/pick-delivery","/v1/orders/cancel"].includes(url.pathname)) {
+    if (request.method === "POST" && ["/v1/orders/dispatch","/v1/orders/dispatch-delivery","/v1/orders/accept","/v1/orders/reject","/v1/orders/accept-delivery","/v1/orders/reject-delivery","/v1/orders/pick-delivery","/v1/orders/cancel"].includes(url.pathname)) {
       if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ok:false,error:"Origin not allowed"},403);
       const authorization=request.headers.get("authorization")||"";
       const match=authorization.match(/^Bearer\s+(.+)$/i);
@@ -602,6 +623,8 @@ export default {
         let result;
         if(url.pathname==="/v1/orders/dispatch") {
           result=await beginOrderDispatch(env,identity.uid,payload.orderId);
+        } else if(url.pathname==="/v1/orders/dispatch-delivery") {
+          result=await beginDeliveryDispatch(env,identity.uid,payload.orderId);
         } else if(url.pathname==="/v1/orders/cancel") {
           const orderDoc=await getFirestoreDocument(env,"orders",payload.orderId);
           if(!orderDoc) throw new Error("Order not found");
@@ -627,18 +650,6 @@ export default {
           result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"Delivery response failed");
         } else {
           result=await acceptDispatchedOrder(env,identity.uid,payload.orderId);
-          if(result.accepted) {
-            try {
-              const candidates=await loadDeliveryCandidates(env,identity.uid),coordinatorId=env.ORDER_COORDINATOR.idFromName("order-"+payload.orderId),coordinator=env.ORDER_COORDINATOR.get(coordinatorId);
-              const response=await coordinator.fetch("https://coordinator/start-delivery",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId:payload.orderId,shopUid:identity.uid,candidates})});
-              const deliveryResult=await response.json();if(!response.ok||!deliveryResult.ok)throw new Error(deliveryResult.error||"Delivery assignment failed");
-              result.deliveryAssignment=deliveryResult;
-            }catch(deliveryError){
-              await patchFirestoreDocument(env,"orders",payload.orderId,{deliveryUid:null,deliveryDispatchStatus:"no_online_delivery",deliverySirenActive:false});
-              await appendOrderDispatchEvent(env,payload.orderId,{type:"delivery_unavailable",label:"ऑर्डर स्वीकार हुआ, लेकिन ऑनलाइन डिलीवरी पार्टनर उपलब्ध नहीं"});
-              result.deliveryAssignment={noDeliveryAvailable:true};
-            }
-          }
         }
         return json({ok:true,...result},200,cors);
       } catch(error) {
@@ -738,8 +749,16 @@ export class OrderCoordinator {
     if(request.method==="POST" && url.pathname==="/start-delivery") {
       const body=await request.json();
       if(typeof body.orderId!=="string"||typeof body.shopUid!=="string"||!Array.isArray(body.candidates))return json({ok:false,error:"Invalid delivery dispatch request"},400);
-      const rows=this.ctx.storage.sql.exec("SELECT state FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
-      if(!rows.length||rows[0].state!=="accepted")return json({ok:false,error:"Shop must accept order first"},409);
+      const rows=this.ctx.storage.sql.exec("SELECT state,stage FROM order_dispatch WHERE order_id=?",body.orderId).toArray();
+      if(!rows.length)return json({ok:false,error:"Shop must accept order first"},409);
+      const orderDoc=await getFirestoreDocument(this.env,"orders",body.orderId);
+      if(!orderDoc)return json({ok:false,error:"Order not found"},404);
+      const order=firestoreFields(orderDoc.fields);
+      if(order.status!=="dispatched"||order.packingComplete!==true)return json({ok:false,error:"Shop must complete packing first"},409);
+      if(order.deliveryDispatchStatus==="accepted"||order.deliveryStage==="picked")return json({ok:true,alreadyAccepted:true});
+      if(rows[0].state==="waiting"&&String(rows[0].stage).startsWith("delivery_"))return json({ok:true,alreadyStarted:true});
+      if(!["accepted","exhausted"].includes(rows[0].state))return json({ok:false,error:"Order is not ready for delivery dispatch"},409);
+      if(rows[0].state==="exhausted")this.ctx.storage.sql.exec("UPDATE order_dispatch SET state='accepted',stage='done',updated_at=? WHERE order_id=?",Date.now(),body.orderId);
       if(!body.candidates.length){this.ctx.storage.sql.exec("UPDATE order_dispatch SET stage='done',updated_at=? WHERE order_id=?",Date.now(),body.orderId);await patchFirestoreDocument(this.env,"orders",body.orderId,{deliveryUid:null,deliveryDispatchStatus:"no_online_delivery",deliverySirenActive:false});await appendOrderDispatchEvent(this.env,body.orderId,{type:"delivery_unavailable",label:"कोई ऑनलाइन डिलीवरी पार्टनर उपलब्ध नहीं"});return json({ok:true,noDeliveryAvailable:true});}
       const candidates=body.candidates.slice(0,500);
       this.ctx.storage.sql.exec("UPDATE order_dispatch SET candidates=?,current_index=0,stage='delivery_first',state='waiting',updated_at=? WHERE order_id=?",JSON.stringify(candidates),Date.now(),body.orderId);
