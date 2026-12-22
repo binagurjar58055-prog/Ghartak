@@ -389,7 +389,7 @@ continueBtn.addEventListener('click',async()=>{
  if(password.length<6){message('पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।');return;}
  if(createMode&&selectedRole==='admin'){message('Admin अकाउंट केवल अधिकृत तरीके से बनाया जा सकता है।');return;}
  if(createMode&&selectedRole==='shopkeeper'&&(!shopName||!shopPhotoFile)){message('दुकान का नाम और फोटो दोनों ज़रूरी हैं।');return;}
- if(createMode&&selectedRole==='shopkeeper'&&(!shopPhotoFile.type.startsWith('image/')||shopPhotoFile.size>400*1024)){message('फोटो 400 KB से छोटी image होनी चाहिए।');return;}
+ if(selectedRole==='shopkeeper'&&shopPhotoFile&&(!shopPhotoFile.type.startsWith('image/')||shopPhotoFile.size>400*1024)){message('फोटो 400 KB से छोटी image होनी चाहिए।');return;}
  if(createMode&&selectedRole==='delivery'&&(!partnerName||!/^\+?[0-9 ()-]{10,15}$/.test(partnerPhone)||!partnerAddress||!partnerVehicle)){message('डिलीवरी आवेदन के लिए पूरा नाम, सही मोबाइल नंबर, पूरा पता और वाहन का प्रकार व नंबर भरें।');return;}
  continueBtn.disabled=true;
  try{
