@@ -560,8 +560,17 @@ function renderCartOrderButton(){
 }
 window.renderCartOrderButton=renderCartOrderButton;
 window.setCartActiveOrder=order=>{
- // Active/previous orders are shown only in the dedicated Orders section, never in the cart.
+ // Show only the newest active order in the cart; older/completed orders stay in Orders.
  cartActiveOrder=order;
+ const status=document.getElementById('orderStatus');
+ if(status){
+  if(order){
+   const labels={placed:'दुकान खोजी जा रही है',accepted:'दुकान ने ऑर्डर स्वीकार किया',confirmed:'ऑर्डर स्वीकार हुआ',preparing:'सामान तैयार हो रहा है',dispatched:'दुकान से भेज दिया गया',out_for_delivery:'डिलीवरी के लिए निकल गया'};
+   status.textContent='नया ऑर्डर '+(order.orderNumber||order.id)+' · स्थिति: '+(labels[order.status]||order.status||'अपडेट हो रहा है');
+  }else{
+   status.textContent='अभी कोई नया सक्रिय ऑर्डर नहीं है।';
+  }
+ }
  renderCartOrderButton();
 };
 function watchCartOrderState(){
@@ -580,8 +589,8 @@ function renderCart(){
 }
 function openCart(){
  setNav('cartNav');document.getElementById('overlay').style.display='block';
- const status=document.getElementById('orderStatus');if(status)status.textContent='';
- saveCustomerCart();renderCartOrderButton();renderCart();
+ const status=document.getElementById('orderStatus');if(status)status.textContent='नया ऑर्डर और उसकी स्थिति लोड हो रही है…';
+ saveCustomerCart();watchCartOrderState();renderCartOrderButton();renderCart();
 }
 
 function closeCart(){
