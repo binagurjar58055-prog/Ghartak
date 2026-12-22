@@ -559,17 +559,17 @@ function renderCartOrderButton(){
  button.onclick=window.placeOrder;
 }
 window.renderCartOrderButton=renderCartOrderButton;
-window.setCartActiveOrder=order=>{
- // Show only the newest active order in the cart; older/completed orders stay in Orders.
- cartActiveOrder=order;
+window.setCartActiveOrder=orders=>{
+ // Every active/new order is shown in the cart; completed/old orders remain in Orders.
+ const activeOrders=Array.isArray(orders)?orders:(orders?[orders]:[]);
+ cartActiveOrder=activeOrders[0]||null;
  const status=document.getElementById('orderStatus');
  if(status){
-  if(order){
-   const labels={placed:'दुकान खोजी जा रही है',accepted:'दुकान ने ऑर्डर स्वीकार किया',confirmed:'ऑर्डर स्वीकार हुआ',preparing:'सामान तैयार हो रहा है',dispatched:'दुकान से भेज दिया गया',out_for_delivery:'डिलीवरी के लिए निकल गया'};
-   status.textContent='नया ऑर्डर '+(order.orderNumber||order.id)+' · स्थिति: '+(labels[order.status]||order.status||'अपडेट हो रहा है');
-  }else{
-   status.textContent='अभी कोई नया सक्रिय ऑर्डर नहीं है।';
-  }
+  const labels={placed:'दुकान खोजी जा रही है',accepted:'दुकान ने ऑर्डर स्वीकार किया',confirmed:'ऑर्डर स्वीकार हुआ',preparing:'सामान तैयार हो रहा है',dispatched:'दुकान से भेज दिया गया',out_for_delivery:'डिलीवरी के लिए निकल गया'};
+  status.innerHTML=activeOrders.length?'<div style="font-weight:800;margin:8px 0">आपके नए / चालू ऑर्डर</div>'+activeOrders.map(order=>{
+   const state=String(order.status||'').toLowerCase();
+   return '<div style="border:1px solid #dce8df;border-radius:10px;padding:10px;margin:8px 0;background:#f8fbf8"><b>ऑर्डर '+escapeHtml(order.orderNumber||order.id)+'</b><div style="margin-top:5px">स्थिति: '+escapeHtml(labels[state]||state||'अपडेट हो रहा है')+'</div></div>';
+  }).join(''):'अभी कोई नया सक्रिय ऑर्डर नहीं है।';
  }
  renderCartOrderButton();
 };
@@ -670,7 +670,11 @@ window.watchCartOrderState=async()=>{
   if(window.cartOrderUnsubscribe){window.cartOrderUnsubscribe();window.cartOrderUnsubscribe=null;}
   window.cartOrderUnsubscribe=onSnapshot(query(collection(profileDb,'orders'),where('customerUid','==',user.uid)),snap=>{
    const orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>orderTimestampMillis(b.createdAt)-orderTimestampMillis(a.createdAt));
-   window.setCartActiveOrder?.(orders.find(order=>!['cancelled','delivered'].includes(String(order.status||'').toLowerCase())&&(order.status==='placed'||['accepted','confirmed','preparing','out_for_delivery','dispatched'].includes(order.status)||!!order.acceptedAt))||null);
+   const activeOrders=orders.filter(order=>{
+    const state=String(order.status||'').toLowerCase();
+    return !['cancelled','delivered','completed'].includes(state)&&(state==='placed'||['accepted','confirmed','preparing','out_for_delivery','dispatched','picking'].includes(state)||!!order.acceptedAt);
+   });
+   window.setCartActiveOrder?.(activeOrders);
   },error=>{
    console.error('Cart order status listener failed:',error);
    if(status)status.textContent='ऑर्डर की स्थिति जाँची नहीं जा सकी ('+(error.code||'network-error')+')। लॉगिन जाँचकर फिर कोशिश करें।';
