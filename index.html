@@ -704,13 +704,13 @@ async function loadCustomerShops(){
   if(shopListUnsubscribe)shopListUnsubscribe();
   shopListUnsubscribe=onSnapshot(query(collection(profileDb,'shops'),where('status','==','active')),snap=>{
    const allShops=snap.docs.map(d=>({uid:d.id,...d.data()}));
-   // Hide closed, unsubscribed, and admin-locked shops from customers.
-   const shops=allShops.filter(s=>s.status==='active'&&s.subscriptionActive===true&&s.shopOpen!==false&&s.shopOpenLocked!==true).sort((x,y)=>(x.subscriptionStartedAt?.seconds||0)-(y.subscriptionStartedAt?.seconds||0));
+   // Show all Admin-approved open shops in discovery; membership shops alone power the home feed.
+   const shops=allShops.filter(s=>s.status==='active'&&s.shopOpen!==false&&s.shopOpenLocked!==true).sort((x,y)=>(x.subscriptionStartedAt?.seconds||0)-(y.subscriptionStartedAt?.seconds||0));
    window.ghartakShops=shops;
+   window.ghartakMemberShops=shops.filter(s=>s.subscriptionActive===true);
    if(selectedShop){const latest=shops.find(s=>s.uid===selectedShop.uid);if(latest){selectedShop=latest;}else{selectedShop=null;selectedShopManually=false;cart={};p=[];if(shopProductsUnsubscribe){shopProductsUnsubscribe();shopProductsUnsubscribe=null;}}}
    renderShopChoices(shops);if(window.shopListMode)renderShopChoices(shops,'shopListChoices','shopListStatus');
-   if(!selectedShop&&shops.length){const savedCart=readSavedCustomerCart();const savedShop=shops.find(x=>x.uid===savedCart?.shopUid);if(savedShop&&savedCart?.manualSelection===true)selectCustomerShop(savedShop,true,true);else{document.getElementById('shopStatus').textContent='दुकान चुनें — किसी दुकान को चुने बिना उसका सामान नहीं खुलेगा।';renderProducts();}}
-   else if(!shops.length){document.getElementById('shopStatus').textContent='अभी सदस्यता वाली कोई सक्रिय दुकान उपलब्ध नहीं है।';renderProducts();}
+   if(!selectedShop){const savedCart=readSavedCustomerCart();const savedShop=shops.find(x=>x.uid===savedCart?.shopUid);const homeShop=savedShop&&savedCart?.manualSelection===true?savedShop:(window.ghartakMemberShops||[])[0];if(homeShop)selectCustomerShop(homeShop,savedShop===homeShop,true);else{document.getElementById('shopStatus').textContent='अभी सदस्यता वाली कोई सक्रिय दुकान उपलब्ध नहीं है।';renderProducts();}}
   },e=>{status.textContent='दुकानें लोड नहीं हुईं: '+(e.code||e.message);});
  }catch(e){status.textContent='दुकानें लोड नहीं हुईं: '+(e.code||e.message);}
 }
