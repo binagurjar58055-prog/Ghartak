@@ -65,9 +65,10 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if isAdmin() || (signedIn() && request.auth.uid == shopId
         && get(/databases/$(database)/documents/shopkeeperApplications/$(shopId)).data.status == 'approved'
-        && request.resource.data.keys().hasOnly(['ownerUid','status','shopName','address','alternatePhone','latitude','longitude','updatedAt'])
+        && request.resource.data.keys().hasOnly(['ownerUid','status','shopName','shopPhoto','address','alternatePhone','latitude','longitude','updatedAt'])
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.status == 'active'
+        && request.resource.data.shopPhoto is string
         && request.resource.data.shopName is string && request.resource.data.shopName.size() > 0
         && request.resource.data.address is string && request.resource.data.address.size() > 0
         && request.resource.data.latitude is number
@@ -77,7 +78,7 @@ service cloud.firestore {
       allow update: if isAdmin() || (signedIn() && request.auth.uid == shopId
         && resource.data.ownerUid == request.auth.uid
         && resource.data.status == 'active'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerName','ownerPhone','phoneNumber','shopName','address','alternatePhone','latitude','longitude','shopOpen','updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerName','ownerPhone','phoneNumber','shopName','shopPhoto','address','alternatePhone','latitude','longitude','shopOpen','updatedAt'])
         && (resource.data.shopOpenLocked != true || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['shopOpen']))
         && request.resource.data.shopName is string && request.resource.data.shopName.size() > 0
         && request.resource.data.address is string && request.resource.data.address.size() > 0
